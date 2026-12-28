@@ -15,7 +15,7 @@ export function leistungText(ws, map, gewichte, voll, ab) {
   for (const u of map.values()) {
     const p = L.verlauf(ws, u, gewichte).filter(x => x.d >= ab); if (!p.length) continue;
     const l = p[p.length - 1], a = L.aenderung(p), s = l.satz;
-    z.push(`${voll(u)}: zuletzt ${L.fmt(s.kg || 0, 2)} kg × ${s.w} am ${l.d}${a == null ? '' : `, seit ${p[0].d} ${a >= 0 ? '+' : ''}${L.fmt(a, 0)} %`}`);
+    z.push(`${voll(u)}: zuletzt ${L.fmt(s.kg || 0, 2)} kg × ${s.w}${s.rir == null ? '' : ` mit ${s.rir} in Reserve`} am ${l.d}${a == null ? '' : `, seit ${p[0].d} ${a >= 0 ? '+' : ''}${L.fmt(a, 0)} %`}`);
   }
   return z.length ? z.slice(0, 40).join('\n') : 'Noch keine Einträge.';
 }
@@ -35,12 +35,12 @@ export function text(art, d) {
     'Wenn ich Schmerzen oder Beschwerden beschreibe, sag mir, dass ich das ärztlich abklären lassen soll.',
     `Meine Frage: ${wunsch || '(hier Frage ergänzen)'}`,
     `Mein Trainingsplan:\n${d.plan}`, `Meine Leistungen der letzten drei Monate:\n${d.leistung}`,
-    d.volumen && `Sätze pro Muskel in den letzten 7 Tagen: ${d.volumen}`, d.essen && `Essen: ${d.essen}`, d.gewicht && `Körpergewicht: ${d.gewicht}`,
+    d.volumen && `Sätze pro Muskel in den letzten 7 Tagen: ${d.volumen}`, d.phase, d.momentum && `Momentum in meiner App: ${d.momentum}`, d.essen && `Essen: ${d.essen}`, d.gewicht && `Körpergewicht: ${d.gewicht}${d.modus ? `, Ziel: ${d.modus}` : ''}`,
   ].filter(Boolean).join('\n\n');
   if (art === 'plan') return [
     'Du bist mein Krafttrainer. Passe meinen Trainingsplan an oder erstelle einen neuen.',
     `Mein Wunsch: ${wunsch || 'Prüfe meinen Plan und verbessere ihn, wo es sinnvoll ist.'}`,
-    `Mein aktueller Plan:\n${d.plan}`, `Meine Leistungen der letzten drei Monate:\n${d.leistung}`, d.geraete,
+    [`Mein aktueller Plan:\n${d.plan}`, d.phase].filter(Boolean).join('\n'), `Meine Leistungen der letzten drei Monate:\n${d.leistung}`, d.geraete,
     'Nimm möglichst Übungen aus der Liste und übernimm ihre id. Begründe die Änderungen in höchstens fünf Sätzen.',
     `${EIN_BLOCK}\n${block({ typ: 'trainingsplan', tage: [{ name: 'Oberkörper A', wochentag: 'Montag', uebungen: [{ id: 'hs-brust', name: 'Brustpresse', saetze: 3, wdh_von: 6, wdh_bis: 10, pause_s: 150 }] }] })}`,
   ].join('\n\n');

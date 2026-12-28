@@ -34,5 +34,6 @@ export async function alles() {
   return new Map(k.map((x, i) => [x, v[i]]));
 }
 export const schreibe = (k, v) => tue('readwrite', s => s.put(v, k));
+export const schreibeAlle = paare => tue('readwrite', s => paare.map(([k, v]) => s.put(v, k)));
 export const loesche = k => tue('readwrite', s => s.delete(k));
 export const ersetzeAlles = paare => tue('readwrite', s => [s.clear(), ...paare.map(([k, v]) => s.put(v, k))]);

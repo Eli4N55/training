@@ -1,7 +1,7 @@
 // Offline-Betrieb: Beim ersten Öffnen werden alle Dateien gespeichert.
 // Bei Änderungen an der App die VERSION hochzählen, dann holt sich das Handy die neuen Dateien.
-const VERSION = 'training-1.0.0';
-const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'logik.js', 'uebungen.js', 'vorlagen.js', 'speicher.js', 'bild.js', 'koerper.js', 'coach.js', 'scanner.js', 'zxing-reader.js', 'zxing_reader.wasm', 'lebensmittel.json', 'saira-500.woff2', 'saira-700.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
+const VERSION = 'training-2.0.0';
+const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'logik.js', 'uebungen.js', 'vorlagen.js', 'speicher.js', 'bild.js', 'koerper.js', 'coach.js', 'steigerung.js', 'momentum.js', 'kalorien.js', 'erklaerung.js', 'figur.js', 'posen.js', 'scanner.js', 'zxing-reader.js', 'zxing_reader.wasm', 'lebensmittel.json', 'saira-500.woff2', 'saira-700.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(DATEIEN.map(d => new Request(d, { cache: 'reload' })))).then(() => self.skipWaiting()));

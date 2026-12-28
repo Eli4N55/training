@@ -1,0 +1,104 @@
+// Momentum: Volumen, Progression und Körpergewicht, jeweils 0 bis 100, mit Begründung.
+import { plus, wtag, abstand, fmt, e1rm, koerpergewichtAm, TAGE } from './logik.js';
+import { phase, last } from './steigerung.js';
+
+export const GRUPPEN6 = {
+  ruecken: ['Rücken', ['la', 'or']], schultern: ['Schultern', ['sv', 'ss', 'sh']], arme: ['Arme', ['bi', 'tr', 'ua']],
+  beine: ['Beine', ['qu', 'bb', 'ge', 'ad', 'ab', 'wa']], core: ['Core', ['ba', 'ur']], brust: ['Brust', ['br']],
+};
+export const ampel = x => x == null ? 'grau' : x >= 80 ? 'gruen' : x >= 50 ? 'gelb' : 'rot';
+const klemme = (x, a, b) => Math.min(b, Math.max(a, x)), mittel = l => l.reduce((a, b) => a + b, 0) / l.length;
+const satz = n => `${fmt(n, 1)} ${n === 1 ? 'Satz' : 'Sätze'}`;
+
+// Ein Satz zählt je Gruppe voll, wenn sie Hauptmuskel ist, sonst halb
+const anteil = (u, teile) => u.prim.some(m => teile.includes(m)) ? 1 : u.sek.some(m => teile.includes(m)) ? 0.5 : 0;
+function zaehle(liste, map) {
+  const v = Object.fromEntries(Object.keys(GRUPPEN6).map(k => [k, 0]));
+  for (const { id, n } of liste) { const u = map.get(id); if (u) for (const [k, [, t]] of Object.entries(GRUPPEN6)) v[k] += n * anteil(u, t); }
+  return v;
+}
+export const planSaetze = (s, art) => art === 'deload' ? Math.max(1, Math.round(s * 0.6)) : s;
+
+/* ---------- Volumen: letzte 7 Tage gegen den Plan ---------- */
+export function volumenStand({ ws, plan, map, zyklus, datum, heuteOffen = true }) {
+  // Steht das heutige Training noch aus, zählen die sieben Tage bis gestern. So steckt immer eine ganze Trainingswoche drin.
+  const offen = heuteOffen && plan.tage.some(t => t.wtag === wtag(datum)) && !ws.some(w => w.ende && !w.start0 && w.datum === datum), bis = offen ? plus(datum, -1) : datum;
+  const von = plus(bis, -6), da = ws.filter(w => w.ende && !w.start0 && w.datum >= von && w.datum <= bis);
+  // w.ohne: Übungen aus der alten App, die trainiert wurden, deren Werte aber fehlen
+  const ist = zaehle(da.flatMap(w => [...w.ueb.map(e => ({ id: e.id, n: e.saetze.filter(s => s.ok && s.w > 0).length })), ...(w.ohne || [])]), map);
+  const soll = Object.fromEntries(Object.keys(GRUPPEN6).map(k => [k, 0])), fehlt = [];
+  for (let i = 0; i < 7; i++) {
+    const d = plus(von, i), art = phase(zyklus, d).art;
+    for (const t of plan.tage) if (t.wtag === wtag(d)) {
+      const fertig = da.some(w => w.tag === t.id);
+      const x = zaehle(t.ueb.map(p => ({ id: p.id, n: planSaetze(p.s, art) })), map); for (const k in soll) soll[k] += x[k];
+      if (!fertig) fehlt.push({ name: t.name, datum: d });
+    }
+  }
+  const g = Object.entries(GRUPPEN6).map(([k, [name]]) => ({ k, name, ist: ist[k], soll: soll[k], wert: soll[k] > 0 ? Math.round(klemme(ist[k] / soll[k], 0, 1) * 100) : ist[k] > 0 ? 100 : null }));
+  const w = g.filter(x => x.wert != null);
+  // Übernommene Trainings, von denen nur einzelne Übungen bekannt sind, taugen nicht für das Volumen
+  const erst = ws.some(x => x.teil) && ws.filter(x => !x.teil && !x.start0).reduce((a, x) => x.datum < a ? x.datum : a, '9999'); if (erst && von < erst) return { wert: null, gruppen: g.map(x => ({ ...x, wert: null })), fehlt: [], teil: true };
+  return { wert: da.length || fehlt.length ? w.length ? Math.round(mittel(w.map(x => x.wert))) : null : null, gruppen: g, fehlt };
+}
+
+/* ---------- Progression: Steigung der geschätzten Maximalkraft ---------- */
+function reihe(ws, u, von, bis, gewichte) {
+  const p = [];
+  for (const w of ws) {
+    if (!w.ende || w.start0 || w.phase === 'deload' || w.datum < von || w.datum > bis) continue;
+    const s = w.ueb.find(e => e.id === u.id)?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
+    const kg = koerpergewichtAm(gewichte, w.datum), v = u.art === 'zeit' ? Math.max(...s.map(x => x.w)) : u.art === 'cardio' ? 0 : mittel(s.map(x => e1rm(last(u, x.kg, kg), x.w + (x.rir || 0))));
+    if (v > 0) p.push({ x: abstand(von, w.datum), v, d: w.datum });
+  }
+  return p.sort((a, b) => a.x - b.x);
+}
+export function steigung(p) { // Prozent pro Woche
+  if (p.length < 2 || p[p.length - 1].x - p[0].x < 6) return null;
+  const mx = mittel(p.map(a => a.x)), my = mittel(p.map(a => a.v)), sxx = p.reduce((a, b) => a + (b.x - mx) ** 2, 0);
+  return p.reduce((a, b) => a + (b.x - mx) * (b.v - my), 0) / sxx / my * 700;
+}
+export function progressionStand({ ws, plan, map, gewichte = [], datum }) {
+  const von = plus(datum, -41), ids = [...new Set(plan.tage.flatMap(t => t.ueb.map(p => p.id)))], l = [];
+  for (const id of ids) {
+    const u = map.get(id); if (!u) continue; const p = reihe(ws, u, von, datum, gewichte), s = steigung(p); if (s == null) continue;
+    l.push({ id, name: u.name, proWoche: s, wert: Math.round(klemme(50 + s * 50, 0, 100)), n: p.length, steht: p.length >= 4 && p[p.length - 1].x - p[0].x >= 20 && s < 0.1 });
+  }
+  l.sort((a, b) => b.proWoche - a.proWoche);
+  return { wert: l.length >= 2 ? Math.round(mittel(l.map(x => x.wert))) : null, uebungen: l, proWoche: l.length ? mittel(l.map(x => x.proWoche)) : null };
+}
+
+/* ---------- Körpergewicht: Trend gegen das Ziel ---------- */
+// Zielkorridor in Prozent pro Woche
+export const KORRIDOR = { reko: [-0.25, 0.25], halten: [-0.25, 0.25], aufbau: [0.15, 0.5], abnehmen: [-0.8, -0.3] };
+export function gewichtStand({ gewichte, modus = 'reko', datum }) {
+  const g = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 27).map(x => ({ x: abstand(plus(datum, -27), x.d), v: x.kg })).sort((a, b) => a.x - b.x), neu = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 13).length;
+  if (g.length < 4 || g[g.length - 1].x - g[0].x < 9) return { wert: null, n: neu, proWoche: null, korridor: KORRIDOR[modus] };
+  const s = steigung(g), [a, b] = KORRIDOR[modus] || KORRIDOR.reko, daneben = s < a ? a - s : s > b ? s - b : 0;
+  return { wert: Math.round(klemme(100 - daneben / 0.8 * 100, 0, 100)), n: neu, proWoche: s, korridor: [a, b], richtung: s < a ? 'tief' : s > b ? 'hoch' : 'ok' };
+}
+
+export function momentum(ctx) {
+  const v = volumenStand(ctx), p = progressionStand(ctx), g = gewichtStand(ctx), t = [[v.wert, 0.4], [p.wert, 0.4], [g.wert, 0.2]].filter(([x]) => x != null), s = t.reduce((a, [, w]) => a + w, 0);
+  return { wert: t.length ? Math.round(t.reduce((a, [x, w]) => a + x * w, 0) / s) : null, volumen: v, progression: p, gewicht: g };
+}
+export const momentumReihe = (ctx, n = 8) => Array.from({ length: n }, (_, i) => { const d = plus(ctx.datum, -7 * (n - 1 - i)); const m = momentum({ ...ctx, datum: d }); return { d, v: m.volumen.wert == null ? null : m.wert }; });
+
+/* ---------- Begründungen in ganzen Sätzen ---------- */
+export function erklaere(m, { modus = 'reko' } = {}) {
+  const l = [], v = m.volumen, p = m.progression, g = m.gewicht;
+  for (const x of v.gruppen) if (x.wert != null) {
+    const f = Math.max(0, x.soll - x.ist);
+    l.push({ teil: 'volumen', k: x.k, titel: x.name, wert: x.wert, zahl: `${fmt(x.ist, 1)} von ${fmt(x.soll, 1)}`, text: x.wert >= 95 ? 'Alles geschafft.' : `Es ${f === 1 ? 'fehlt' : 'fehlen'} ${satz(f)}.` });
+  }
+  if (v.fehlt.length) l.push({ teil: 'volumen', k: 'fehlt', titel: 'Ausgelassen', wert: null, text: v.fehlt.map(f => `${f.name} am ${TAGE[wtag(f.datum)]}`).join(', ') + '.' });
+  if (p.wert == null) l.push({ teil: 'progression', k: 'p0', titel: 'Progression', wert: null, text: 'Dafür brauchst du mindestens zwei Übungen mit Einträgen aus zwei Wochen.' });
+  else {
+    const auf = p.uebungen.filter(x => x.proWoche > 0.1), steht = p.uebungen.filter(x => x.steht), ab = p.uebungen.filter(x => x.proWoche < -0.3);
+    l.push({ teil: 'progression', k: 'p', titel: 'Kraft', wert: p.wert, zahl: `${p.proWoche >= 0 ? '+' : ''}${fmt(p.proWoche, 1)} % pro Woche`, text: `${auf.length} von ${p.uebungen.length} Übungen steigen${p.uebungen[0]?.proWoche > 0.1 ? `, am stärksten ${p.uebungen[0].name}` : ''}.` });
+    for (const x of [...ab, ...steht].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3)) l.push({ teil: 'progression', k: x.id, titel: x.name, wert: x.wert, zahl: `${fmt(x.proWoche, 1)} %`, text: x.proWoche < -0.3 ? 'Wird gerade schwächer. Prüf Schlaf, Essen und Technik.' : 'Steht seit drei Wochen. Tausch die Übung oder gönn dir einen Satz mehr.' });
+  }
+  if (g.wert == null) l.push({ teil: 'gewicht', k: 'g0', titel: 'Körpergewicht', wert: null, text: `Noch zu wenig Daten: Wieg dich mindestens dreimal pro Woche morgens.` });
+  else l.push({ teil: 'gewicht', k: 'g', titel: 'Körpergewicht', wert: g.wert, zahl: `${g.proWoche >= 0 ? '+' : ''}${fmt(g.proWoche, 2)} % pro Woche`, text: g.richtung === 'ok' ? 'Passt genau zu deinem Ziel.' : modus === 'aufbau' ? (g.richtung === 'tief' ? 'Du nimmst zu langsam zu.' : 'Du nimmst zu schnell zu.') : modus === 'abnehmen' ? (g.richtung === 'hoch' ? 'Du nimmst zu langsam ab.' : 'Du nimmst zu schnell ab.') : g.richtung === 'hoch' ? 'Dein Gewicht steigt etwas zu schnell.' : 'Dein Gewicht sinkt, obwohl es gleich bleiben soll.' });
+  return l;
+}

@@ -16,11 +16,25 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Safari und das S
 | Datei | Inhalt |
 | --- | --- |
 | `uebungen.js` | Geräte und Übungen |
+| `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
+| `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
+| `steigerung.js` | Wochenphasen, Gewichtsschritte und Vorschläge für Gewicht und Wiederholungen |
+| `momentum.js` | Volumen, Progression und Körpergewicht von 0 bis 100 |
+| `kalorien.js` | Verbrauch, Ziele und Wochen-Check-in |
 | `vorlagen.js` | Startplan, häufige Lebensmittel, Mahlzeiten für den Essensplan |
 | `coach.js` | Texte für Claude |
 | `style.css` | Aussehen |
 
-Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-1.0.1`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
+Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.0.1`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
+
+## So rechnet die App
+
+- **Vorschläge:** Wiederholungen plus Reserve ergeben, wie viel bis zum Muskelversagen möglich war. Mit der Formel von Epley rechnet die App das auf andere Gewichte um. Ist der Wiederholungsbereich geschafft, kommt der nächste Gewichtsschritt des Geräts. Ist der Schritt zu groß oder der Stack voll, steigen stattdessen die Wiederholungen.
+- **Wochenphasen:** normale Wochen, Overreaching, Peak Week, Deload. Jede Phase hat ihre eigene Reserve.
+- **Momentum:** Sätze der letzten sieben Tage gegen den Plan, Kraftentwicklung über sechs Wochen, Gewichtstrend gegen das Ziel.
+- **Kalorien:** Verbrauch aus gegessenen Kalorien und Gewichtstrend, höchstens 150 kcal Änderung pro Woche. Unter 18 plant die App kein Defizit.
+
+Das sind Richtwerte für gesunde Trainierende und kein ärztlicher Rat.
 
 ## Daten sichern
 
@@ -31,5 +45,7 @@ In der App unter **Einstellungen > Sicherung speichern**. Die Datei enthält all
 - Lebensmittelliste: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0. DOI [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0). Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Die Werte sind gerundet und auf wenige Nährstoffe gekürzt.
 - Barcodes und Marken: [Open Food Facts](https://de.openfoodfacts.org), Lizenz [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - Barcode-Leser: zxing-wasm (MIT) mit ZXing-C++ (Apache 2.0). Schrift: Saira Semi Condensed (SIL OFL 1.1). Die Lizenztexte stehen in `LIZENZEN.txt`.
+- Deload: [Rogerson und andere 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10948666). Mehr Wiederholungen statt mehr Gewicht: [Plotkin und andere 2022](https://doi.org/10.7717/peerj.14142).
+- 3D-Figur und Übungstexte sind für diese App entstanden.
 
 Die Geräteliste ist von Hand zusammengestellt und keine offizielle Liste eines Studios.

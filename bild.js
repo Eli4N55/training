@@ -15,12 +15,35 @@ const P = {
   punkte: 'M5.5 12h.01M12 12h.01M18.5 12h.01', tausch: 'M7 4.5 3.5 8 7 11.5M3.5 8H17M17 12.5l3.5 3.5-3.5 3.5M20.5 16H7',
   licht: 'M13 3 6 13.5h5L10 21l7.5-11h-5z', loeschen: 'M9.5 4.5l-6 7.5 6 7.5H19a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 19 4.5zM12 9.5l5 5M17 9.5l-5 5',
   stern: 'M12 4l2.4 5 5.5.7-4 3.8 1 5.5L12 16.3 7.1 19l1-5.5-4-3.8 5.5-.7z', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.3l3 1.8',
+  figur: 'M12 3.6a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2zM4.8 10l7.2 1.3L19.2 10M12 11.3v4.2M12 15.5 8.6 21M12 15.5l3.4 5.5', auf: 'M12 19V6M6.5 11.5 12 6l5.5 5.5', gleich: 'M6 9.5h12M6 14.5h12', ab: 'M12 5v13M6.5 12.5 12 18l5.5-5.5',
+  welle: 'M3 15.5c2.2 0 2.8-7 5.2-7s3 9 5.4 9 2.6-11.5 5-11.5c1 0 1.6.6 2.4 1.6', spielen: 'M8 5.5v13l10.5-6.5z', pause: 'M8.5 5.5v13M15.5 5.5v13', drehen: 'M4.5 12c0-2 3.4-3.7 7.5-3.7s7.5 1.7 7.5 3.7-3.4 3.7-7.5 3.7M14.5 12.8 12 15.7l3 2.4', ziel: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z', stapel: 'M6 5.5h12M6 9.5h12M6 13.5h12M6 17.5h12M12 3v18',
   waage: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5zM8 10.5a5.5 5.5 0 0 1 8 0l-2 2a2.8 2.8 0 0 0-4 0zM12 11l1-2',
 };
 export const symbol = (n, k = '') => `<svg class="sym ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
 const REGION = { o: 'var(--blau)', u: 'var(--rot)', r: 'var(--gelb)', g: 'var(--gelb)' };
 export const regionFarbe = r => REGION[r] || 'var(--stahl)';
+// Kräftige Töne für die 3D-Figur, passend zu den Scheibenfarben
+export const FIGURTON = { o: '#4f9dff', u: '#ff5f57', r: '#ffc933', g: '#ffc933' };
+export const AMPEL = { gruen: 'var(--gruen2)', gelb: 'var(--gelb2)', rot: 'var(--rot2)', grau: 'var(--stahl2)' };
+
+/* ---------- Ring, Netz, Hantelscheibe ---------- */
+export function ring(w, { g = 76, s = 8, f = 'var(--akzent)', mitte = '' } = {}) {
+  const c = g / 2, r = (g - s) / 2, u = 2 * Math.PI * r, a = Math.max(0, Math.min(1, (w ?? 0) / 100));
+  return `<span class="ring" style="width:${g}px;height:${g}px"><svg width="${g}" height="${g}" viewBox="0 0 ${g} ${g}" aria-hidden="true"><circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="var(--spur)" stroke-width="${s}"/>${a > 0.004 ? `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${f}" stroke-width="${s}" stroke-linecap="round" stroke-dasharray="${(a * u).toFixed(1)} ${u.toFixed(1)}" transform="rotate(-90 ${c} ${c})"/>` : ''}</svg><span>${mitte}</span></span>`;
+}
+// Netzdiagramm: l = [{ name, wert, ampel }], Linie in den Ampelfarben der Ecken
+export function netz(l) {
+  const n = l.length, cx = 180, cy = 152, R = 100, w = i => i / n * 2 * Math.PI - Math.PI / 2, pt = (i, r) => [cx + Math.cos(w(i)) * r, cy + Math.sin(w(i)) * r], f = v => v.toFixed(1);
+  const q = l.map((x, i) => [...pt(i, R * Math.max(0.05, Math.min(100, x.wert ?? 0) / 100)), AMPEL[x.ampel]]);
+  return `<svg class="netz" viewBox="0 0 360 306" role="img" aria-label="Volumen je Muskelgruppe: ${l.map(x => `${x.name} ${x.wert ?? 'keine Daten'}`).join(', ')}"><defs>${q.map((a, i) => { const b = q[(i + 1) % n]; return `<linearGradient id="nz${i}" gradientUnits="userSpaceOnUse" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"><stop offset=".15" stop-color="${a[2]}"/><stop offset=".85" stop-color="${b[2]}"/></linearGradient>`; }).join('')}</defs>
+    <circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--eisen)" stroke="var(--linie2)" stroke-width="1.5"/>${[0.5, 0.8].map(k => `<circle cx="${cx}" cy="${cy}" r="${R * k}" fill="none" stroke="var(--linie2)" stroke-width="1" ${k === 0.8 ? 'stroke-dasharray="3 5"' : ''}/>`).join('')}
+    ${l.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${f(x)}" y2="${f(y)}" stroke="var(--linie2)" stroke-width="1"/>`; }).join('')}
+    <polygon points="${q.map(a => `${f(a[0])},${f(a[1])}`).join(' ')}" fill="var(--text)" fill-opacity=".09"/>${q.map((a, i) => { const b = q[(i + 1) % n]; return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0] + 0.01)}" y2="${f(b[1] + 0.01)}" stroke="url(#nz${i})" stroke-width="5" stroke-linecap="round"/>`; }).join('')}
+    ${q.map(a => `<circle cx="${f(a[0])}" cy="${f(a[1])}" r="6.5" fill="${a[2]}" stroke="#000" stroke-width="2.5"/>`).join('')}
+    ${l.map((x, i) => { const [a, b] = pt(i, R + 22), c = Math.cos(w(i)), an = Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end', y = b + (Math.abs(c) < 0.2 ? (Math.sin(w(i)) < 0 ? -12 : 8) : -2); return `<text x="${f(a)}" y="${f(y)}" text-anchor="${an}" class="netzname">${x.name}</text><text x="${f(a)}" y="${f(y + 19)}" text-anchor="${an}" class="netzwert" fill="${AMPEL[x.ampel]}">${x.wert ?? '–'}</text>`; }).join('')}</svg>`;
+}
+export const scheibeGross = () => '<svg class="scheibegross" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="149" fill="#000" fill-opacity=".16"/><circle cx="150" cy="150" r="126" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2.5"/><circle cx="150" cy="150" r="96" fill="#fff" fill-opacity=".09"/><circle cx="150" cy="150" r="42" fill="#000" fill-opacity=".28"/><circle cx="150" cy="150" r="18" fill="#000" fill-opacity=".55"/></svg>';
 
 // Die Woche als Hantel: Jedes geschaffte Training steckt eine Scheibe auf.
 export function wochenhantel(tage) {
@@ -80,7 +103,7 @@ export function saeulen(id, t, { b = 360, h = 170, ziel }) {
   const o = 14, u = 24, r = 46, max = Math.max(ziel || 0, ...t.map(x => x.v)) * 1.12 || 1, Y = v => o + (1 - v / max) * (h - o - u), w = (b - r) / t.length, sb = Math.min(20, w - 3);
   daten.set(id, { pt: t.map((q, i) => ({ x: i * w + w / 2, y: Y(q.v), q: { d: q.d, v: q.v, t: q.v ? '' : 'nichts eingetragen' } })), einheit: 'kcal', stellen: 0, b, h });
   return `<div class="diagramm" data-diagramm="${id}"><svg width="${b}" height="${h}" viewBox="0 0 ${b} ${h}" role="img" aria-label="Kalorien der letzten ${t.length} Tage"><line x1="0" x2="${b - r}" y1="${h - u}" y2="${h - u}" class="gitter"/>
-    ${t.map((q, i) => q.v ? `<path d="M${(i * w + (w - sb) / 2).toFixed(1)} ${h - u}V${(Y(q.v) + 4).toFixed(1)}q0-4 4-4h${(sb - 8).toFixed(1)}q4 0 4 4V${h - u}z" fill="var(--blau)"/>` : '').join('')}
+    ${t.map((q, i) => q.v ? `<path d="M${(i * w + (w - sb) / 2).toFixed(1)} ${h - u}V${(Y(q.v) + 4).toFixed(1)}q0-4 4-4h${(sb - 8).toFixed(1)}q4 0 4 4V${h - u}z" fill="${!ziel ? 'var(--gruen)' : Math.abs(q.v / ziel - 1) <= 0.1 ? 'var(--gruen)' : 'var(--gelb)'}"/>` : '').join('')}
     ${ziel ? `<line x1="0" x2="${b - r}" y1="${Y(ziel).toFixed(1)}" y2="${Y(ziel).toFixed(1)}" class="ziellinie"/><text x="${b - r + 6}" y="${(Y(ziel) + 4).toFixed(1)}" class="achse">${L.fmt(ziel)}</text><text x="${b - r + 6}" y="${(Y(ziel) + 18).toFixed(1)}" class="achse">Ziel</text>` : ''}
     <g class="faden" hidden><line y1="${o - 6}" y2="${h - u}" class="fadenlinie"/><circle r="5" fill="var(--text)" stroke="#000" stroke-width="2"/></g>
     ${t.map((q, i) => i % Math.ceil(t.length / 7) === 0 ? `<text x="${(i * w + w / 2).toFixed(1)}" y="${h - 6}" class="achse" text-anchor="middle">${L.KURZ[L.wtag(q.d)]}</text>` : '').join('')}</svg><p class="ablesen" aria-live="polite"></p></div>`;

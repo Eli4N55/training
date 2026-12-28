@@ -43,15 +43,17 @@ export function koerpergewichtAm(gewichte, datum) {
   return bester ? bester.kg : null;
 }
 
-// Vergleichswert eines Satzes je Geräteart
+// Vergleichswert eines Satzes je Geräteart. Wiederholungen in Reserve zählen mit, sonst sähe eine
+// leichtere Woche wie ein Rückschritt aus.
 export function satzWert(u, s, kg) {
   if (!s.ok || !(s.w > 0)) return null;
+  const w = s.w + (s.rir || 0);
   switch (u.art) {
     case 'zeit': return { v: s.w, e: 's' };
     case 'cardio': return { v: s.w, e: 'min' };
-    case 'zusatz': return kg ? { v: e1rm(kg + (s.kg || 0), s.w), e: 'kg' } : { v: s.w, e: 'Wdh.' };
-    case 'hilfe': return kg ? { v: e1rm(Math.max(1, kg - (s.kg || 0)), s.w), e: 'kg' } : null;
-    default: return s.kg > 0 ? { v: e1rm(s.kg, s.w), e: 'kg' } : null;
+    case 'zusatz': return kg ? { v: e1rm(kg + (s.kg || 0), w), e: 'kg' } : { v: s.w, e: 'Wdh.' };
+    case 'hilfe': return kg ? { v: e1rm(Math.max(1, kg - (s.kg || 0)), w), e: 'kg' } : null;
+    default: return s.kg > 0 ? { v: e1rm(s.kg, w), e: 'kg' } : null;
   }
 }
 
@@ -64,13 +66,14 @@ export function verlauf(ws, u, gewichte = []) {
     const kg = koerpergewichtAm(gewichte, w.datum);
     let best = null, satz = null;
     for (const s of e.saetze) { const r = satzWert(u, s, kg); if (r && (!best || r.v > best.v)) { best = r; satz = s; } }
-    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz, saetze: e.saetze.filter(s => s.ok), start: !!w.start0 });
+    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz, saetze: e.saetze.filter(s => s.ok), start: !!w.start0, leicht: w.phase === 'deload' });
   }
   const e = p.length ? p[p.length - 1].e : 'kg';
   return p.filter(x => x.e === e);
 }
 
 export function aenderung(punkte) {
+  punkte = punkte.filter(x => !x.leicht);
   if (punkte.length < 2) return null;
   const n = Math.min(2, Math.floor(punkte.length / 2));
   const a = mittel(punkte.slice(0, n).map(x => x.v)), b = mittel(punkte.slice(-n).map(x => x.v));
@@ -88,20 +91,6 @@ export function letztes(ws, id, ohne) {
   return null;
 }
 
-// Doppelte Steigerung: erst Wiederholungen bis zur Obergrenze, dann Gewicht
-export function vorschlag(u, p, l) {
-  if (!l) return { saetze: Array.from({ length: p.s }, () => ({ kg: null, w: p.von })), mehr: false, neu: true };
-  const s = l.saetze, zeitArt = u.art === 'zeit' || u.art === 'cardio';
-  const geschafft = !l.start && s.length >= p.s && s.every(x => x.w >= p.bis);
-  const max = Math.max(...s.map(x => x.kg || 0));
-  if (geschafft && u.schritt > 0 && !zeitArt) {
-    const neu = u.art === 'hilfe' ? Math.max(0, Math.min(...s.map(x => x.kg || 0)) - u.schritt) : max + u.schritt;
-    const gleich = u.art === 'hilfe' && neu === Math.min(...s.map(x => x.kg || 0));
-    return { saetze: Array.from({ length: p.s }, () => ({ kg: neu, w: gleich ? p.bis : p.von })), mehr: !gleich, neu: false };
-  }
-  return { saetze: Array.from({ length: p.s }, (_, i) => { const q = s[Math.min(i, s.length - 1)]; return { kg: q.kg, w: q.w }; }), mehr: false, neu: false };
-}
-
 export function volumen(ws, von, bis, map) {
   const v = {};
   for (const w of ws) {
@@ -112,6 +101,7 @@ export function volumen(ws, von, bis, map) {
       for (const m of u.prim) v[m] = (v[m] || 0) + n;
       for (const m of u.sek) v[m] = (v[m] || 0) + n * 0.5;
     }
+    for (const { id, n } of w.ohne || []) { const u = map.get(id); if (u) { for (const m of u.prim) v[m] = (v[m] || 0) + n; for (const m of u.sek) v[m] = (v[m] || 0) + n * 0.5; } }
   }
   return v;
 }
