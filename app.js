@@ -10,7 +10,7 @@ import * as K from './kalorien.js';
 import { erklaerung } from './erklaerung.js';
 import { koerperBild, FARBSTUFEN } from './koerper.js';
 
-const VERSION = '2.0.1';
+const VERSION = '2.1.0';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -52,6 +52,8 @@ function uebernimm(m) {
   S.zyk = { ...T.ZYKLUS0, ...S.zyk, rir: { ...T.ZYKLUS0.rir, ...(S.zyk?.rir || {}) } };
   // Aus Version 1: neues Farbschema und Ziel als Modus
   if (!(S.einst.v >= 2)) { if (S.einst.farbe === 'kreide') S.einst.farbe = 'bunt'; S.einst.modus ||= { mehr: 'aufbau', halten: 'halten', weniger: 'abnehmen' }[S.einst.person?.ziel] || 'reko'; S.einst.v = 2; if (m.size) sichere('einst'); }
+  // Bis Version 2.0 gab es statt der Schritte drei grobe Stufen
+  if (S.einst.person?.alltag) { const { alltag, ...p } = S.einst.person; S.einst.person = { ...(alltag === 'gemischt' ? { schritte: 9500 } : alltag === 'schwer' ? { hart: true } : {}), ...p }; }
   if (!S.plan) { S.plan = { tage: START_PLAN.tage.map(t => ({ ...t, ueb: t.ueb.map(([id, s]) => { const u = U(id); return { id, s, von: u.von, bis: u.bis, p: u.pause }; }) })) }; sichere('plan'); }
   document.documentElement.dataset.farbe = S.einst.farbe;
 }
@@ -184,10 +186,10 @@ const satzZahl = w => w.ueb.reduce((a, e) => a + e.saetze.filter(s => s.ok).leng
 function aktivStand() { const a = S.aktiv, g = a.ueb.reduce((x, e) => x + e.saetze.length, 0); return `${satzZahl(a)} von ${g} Sätzen erledigt`; }
 function einrichten() {
   const w = S.einst.weg, l = [
-    !(S.einst.ziel && S.einst.person?.alter) && !w.ziel && ['ziel', S.einst.ziel ? 'Alter eintragen' : 'Kalorienziel ausrechnen', S.einst.ziel ? 'Dann stimmen Verbrauch und Zielgewicht' : 'Größe, Gewicht und Ziel eintragen'],
+    !(S.einst.ziel && S.einst.person?.alter && S.einst.person.schritte) && !w.ziel && ['ziel', S.einst.ziel ? S.einst.person?.alter ? 'Schritte eintragen' : 'Alter und Schritte eintragen' : 'Kalorienziel ausrechnen', S.einst.ziel ? 'Dann stimmen Verbrauch und Zielgewicht' : 'Größe, Gewicht und Ziel eintragen'],
     !S.zyk.start && S.zyk.an && !w.zyklus && ['zyklus', 'Wochenphasen festlegen', 'Normal, Overreaching, Peak Week, Deload'],
     !Object.keys(S.gew).length && !w.gewichte && ['gewichte', 'Gewichte der Geräte eintragen', 'Schritte und höchstes Gewicht, für genaue Vorschläge'],
-    !w.alt && !alleW().some(x => x.alt || x.start0) && ['alt', 'Bisherige Daten übernehmen', 'Aus Screenshots oder als Startgewichte'],
+    !w.alt && !alleW().some(x => x.alt || x.start0) && ['alt', 'Bisherige Daten übernehmen', 'Als Text, aus Screenshots oder als Startgewichte'],
     !w.geraete && ['geraete', 'Geräte prüfen', 'Ausblenden, was es in deinem Studio nicht gibt'],
   ].filter(Boolean);
   return l.length ? `<section class="block"><h2>Noch einrichten</h2><ul class="liste">${l.map(([k, t, u]) => `<li class="r"><button class="t" data-a="einrichten" data-w="${k}">${t}<span>${u}</span></button><button class="rund" data-a="weglassen" data-w="${k}" aria-label="${t} ausblenden">${sym('kreuz', 's')}</button></li>`).join('')}</ul></section>` : '';
@@ -449,7 +451,14 @@ function zielTafel() {
   const z = K.zielgewicht(p), e = empfehlung(), kf = S.kfa.at(-1), a = z && Math.min(z.normVon - 2, kg - 2), b = z && Math.max(z.normBis + 2, kg + 2), x = v => `${((v - a) / (b - a) * 100).toFixed(1)}%`;
   return `<section class="tafel" style="margin:4px 0 18px"><div class="zeile"><h2>${z ? 'Zielgewicht' : 'Dein Ziel'}</h2><span class="marke">${K.MODI[S.einst.modus].name}</span></div>${z ? `<div class="skala"><i style="left:${x(z.von)};width:${((z.bis - z.von) / (b - a) * 100).toFixed(1)}%"></i><b style="left:${x(kg)}">${fmt(kg, 1)} kg</b><span style="left:${x(z.von)}">${z.von}</span><span style="left:${x(z.bis)}">${z.bis}</span></div><p class="leise klein">Grün ist der Bereich, der mit Krafttraining gut zu ${fmt(p.cm)} cm passt${kf ? `. Körperfett zuletzt ${fmt(kf.v, 1)} % ${L.relativ(kf.d)}` : ''}.</p>` : ''}<p style="margin-top:10px">${esc(e.text)}</p>${e.modus !== S.einst.modus ? `<button class="knopf kl auto" style="margin-top:12px" data-a="modus" data-w="${e.modus}">Zu ${K.MODI[e.modus].name} wechseln</button>` : ''}</section>`;
 }
-const verbrauchFuer = p => K.verbrauch({ tage: [...S.f.keys()].map(d => ({ d, kcal: tagesSumme(d).kcal })), gewichte: S.kg, start: S.verb?.kcal || K.formel(p), startSd: S.verb?.sd || 250, heute: iso() });
+// Ohne eigene Angabe zählen die Trainingstage aus dem Plan
+const persVoll = p => p && { ...p, sport: p.sport ?? S.plan.tage.length };
+// Der gelernte Verbrauch ist der Start. Ändern sich Schritte oder Trainings, wandert er um den Unterschied mit.
+function startKcal(p) {
+  const f = K.formel(persVoll(p)), a = S.einst.person; if (!S.verb?.kcal) return f;
+  const vorher = a?.schritte && p?.schritte ? K.formel(persVoll({ ...p, schritte: a.schritte, sport: a.sport, hart: a.hart })) : null; return S.verb.kcal + (f && vorher ? f - vorher : 0);
+}
+const verbrauchFuer = p => K.verbrauch({ tage: [...S.f.keys()].map(d => ({ d, kcal: tagesSumme(d).kcal })), gewichte: S.kg, start: startKcal(p), startSd: S.verb?.sd || 250, heute: iso() });
 const SICHER = { gut: 'gut gemessen', mittel: 'wird genauer', niedrig: 'noch grob geschätzt' };
 function verbrauchTafel() {
   const v = verbrauchFuer(S.einst.person); if (!v.kcal) return '';
@@ -488,18 +497,20 @@ const BL = {
     return { t: 'Einstellungen', r: `${liste([zeileKnopf('blatt', 'Ziel und Kalorien', e.ziel ? `${K.MODI[e.modus].name}, ${fmt(e.ziel.kcal)} kcal, ${e.ziel.e} g Eiweiß` : 'Noch nicht festgelegt', 'data-w="ziel"'), zeileKnopf('blatt', 'Wochenphasen', S.zyk.an ? S.zyk.start ? `Gerade ${T.PHASEN[ph.art].name}, Woche ${ph.nr} von ${ph.von}` : 'Noch nicht festgelegt' : 'Aus', 'data-w="zyklus"'), zeileKnopf('blatt', 'Gewichte der Geräte', 'Schritte und höchstes Gewicht', 'data-w="gewichte"'), zeileKnopf('blatt', 'Bisherige Daten übernehmen', 'Screenshots, Tabelle oder Startgewichte', 'data-w="alt"')])}
       <section class="block"><h2>Farbe</h2><div class="farben">${Object.entries(F).map(([k, c]) => `<button data-a="farbe" data-w="${k}" class="${k}" style="--c:${c}" aria-pressed="${e.farbe === k}" aria-label="${N[k]}"></button>`).join('')}</div></section>
       <section class="block"><h2>Beim Training</h2><label class="schalter"><span>Ton am Ende der Pause<br><small class="leise">Nur bei offener App</small></span><input type="checkbox" data-i="ton" ${e.ton ? 'checked' : ''}></label><label class="schalter"><span>Bildschirm anlassen<br><small class="leise">Braucht mehr Akku</small></span><input type="checkbox" data-i="wach" ${e.wach ? 'checked' : ''}></label></section>
-      <section class="block"><h2>Sicherung</h2><p class="leise" style="margin-bottom:12px">Alle Einträge liegen nur auf diesem Gerät. ${e.sicherung ? `Letzte Sicherung ${punkt(L.relativ(e.sicherung))}` : 'Es gibt noch keine Sicherung.'}</p><div class="stapel"><button class="knopf" data-a="sichern">Sicherung speichern</button><label class="knopf zwei">Sicherung einspielen<input type="file" data-i="einspielen" accept=".json,application/json" hidden></label></div></section>
+      <section class="block"><h2>Sicherung</h2><p class="leise" style="margin-bottom:12px">Alle Einträge liegen nur auf diesem Gerät. ${e.sicherung ? `Letzte Sicherung ${punkt(L.relativ(e.sicherung))}` : 'Es gibt noch keine Sicherung.'}</p><div class="stapel"><button class="knopf" data-a="sichern">Sicherung speichern</button><label class="knopf zwei">Sicherung einspielen<input type="file" data-i="einspielen" accept=".json,application/json" hidden></label><button class="knopf zwei" data-a="blatt" data-w="textdazu">Text aus WhatsApp einfügen</button></div></section>
       <section class="block">${liste([zeileKnopf('blatt', 'Datenquellen und Lizenzen', '', 'data-w="quellen"')])}<button class="knopf weg" style="margin-top:14px" data-a="alles-weg">Alle Daten löschen</button><p class="leise klein" style="text-align:center;margin-top:10px">Version ${VERSION}</p></section>` };
   },
-  quellen: () => ({ t: 'Datenquellen', r: `<div class="stapel"><p><b>Lebensmittelliste:</b> Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, DOI 10.25826/Data20251217-134202-0. Lizenz CC BY 4.0. Die Werte sind gerundet und auf wenige Nährstoffe gekürzt.</p><p><b>Barcodes und Marken:</b> Open Food Facts, Lizenz ODbL 1.0. Freiwillige pflegen die Daten ein, deshalb können Werte falsch sein. Beim Scannen und bei der Online-Suche geht nur die Nummer oder das Suchwort an Open Food Facts.</p><p><b>Kalorienziel:</b> Startwert nach Mifflin-St Jeor für Erwachsene und Schofield für 10 bis 17 Jahre. Danach rechnet die App mit deinem Essen und deinem Gewichtstrend, 7.700 kcal je Kilogramm.</p><p><b>Trainingssteuerung:</b> Maximalkraft nach Epley, Wiederholungen in Reserve zählen mit. Eine leichte Woche etwa alle fünf bis sechs Wochen ist im Kraftsport üblich (Rogerson und andere 2024, Sports Medicine Open). Mehr Wiederholungen bringen ähnlich viel wie mehr Gewicht (Plotkin und andere 2022, PeerJ).</p><p><b>3D-Figur und Übungstexte:</b> für diese App gemacht.</p><p><b>Barcode-Leser:</b> zxing-wasm (MIT) mit ZXing-C++ (Apache 2.0). <b>Schrift:</b> Saira (SIL OFL 1.1).</p><p>Die Geräteliste ist von Hand zusammengestellt und keine offizielle Liste von McFit.</p></div>` }),
+  quellen: () => ({ t: 'Datenquellen', r: `<div class="stapel"><p><b>Lebensmittelliste:</b> Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0, DOI 10.25826/Data20251217-134202-0. Lizenz CC BY 4.0. Die Werte sind gerundet und auf wenige Nährstoffe gekürzt.</p><p><b>Barcodes und Marken:</b> Open Food Facts, Lizenz ODbL 1.0. Freiwillige pflegen die Daten ein, deshalb können Werte falsch sein. Beim Scannen und bei der Online-Suche geht nur die Nummer oder das Suchwort an Open Food Facts.</p><p><b>Kalorienziel:</b> Startwert nach Mifflin-St Jeor für Erwachsene und Schofield für 10 bis 17 Jahre, dazu Schritte und Trainings. Die Formel rechnet absichtlich etwas vorsichtig, weil man beim Eintragen leicht etwas vergisst. Danach rechnet die App mit deinem Essen und deinem Gewichtstrend, 7.700 kcal je Kilogramm. Richtwert für Fett: Deutsche Zeitschrift für Sportmedizin, September 2020.</p><p><b>Trainingssteuerung:</b> Maximalkraft nach Epley, Wiederholungen in Reserve zählen mit. Eine leichte Woche etwa alle fünf bis sechs Wochen ist im Kraftsport üblich (Rogerson und andere 2024, Sports Medicine Open). Mehr Wiederholungen bringen ähnlich viel wie mehr Gewicht (Plotkin und andere 2022, PeerJ).</p><p><b>3D-Figur und Übungstexte:</b> für diese App gemacht.</p><p><b>Barcode-Leser:</b> zxing-wasm (MIT) mit ZXing-C++ (Apache 2.0). <b>Schrift:</b> Saira (SIL OFL 1.1).</p><p>Die Geräteliste ist von Hand zusammengestellt und keine offizielle Liste eines Studios.</p></div>` }),
   ziel() {
     const p = V.pers ||= persNeu();
     return { t: 'Ziel und Kalorien', r: `<div class="stapel"><div class="segment">${[['m', 'Mann'], ['w', 'Frau']].map(([k, t]) => `<button data-a="pers" data-k="g" data-w="${k}" aria-pressed="${p.g === k}">${t}</button>`).join('')}</div>
       <div class="paar">${zahlfeld('Alter', 'pers', p.alter, 'data-k="alter"')}${zahlfeld('Größe in cm', 'pers', p.cm, 'data-k="cm"')}</div><div class="paar">${zahlfeld('Körpergewicht in kg', 'pers', p.kg, 'data-k="kg"')}${zahlfeld('Körperfett in %', 'pers', p.kfa, 'data-k="kfa" placeholder="wenn bekannt"')}</div>
-      <div class="feld"><span>Dein Alltag, vier Trainings sind eingerechnet</span><div class="chips um">${Object.entries(L.ALLTAG).map(([k, [t]]) => chip('pers', k, t, p.alltag === k, 'data-k="alltag"')).join('')}</div></div></div>
+      <div class="feld"><span>Schritte am Tag, im Schnitt</span><div class="chips um">${L.SCHRITTE.map(([n, t]) => chip('pers', n, t, L.schrittStufe(p.schritte) === n, 'data-k="schritte"')).join('')}</div></div>
+      <div class="feld"><span>Trainings pro Woche</span><div class="chips um">${[0, 1, 2, 3, 4, 5, 6].map(n => chip('pers', n, n === 6 ? '6 oder mehr' : n, Math.min(6, p.sport ?? S.plan.tage.length) === n, 'data-k="sport"')).join('')}</div></div>
+      <label class="schalter"><span>Körperlich harte Arbeit<br><small class="leise">Zum Beispiel auf dem Bau oder in der Pflege</small></span><input type="checkbox" data-i="hart" ${p.hart ? 'checked' : ''}></label></div>
       <section class="block"><h2>Dein Ziel</h2><div id="modi">${modi()}</div></section>
       <div id="zielwerte" class="block">${zielwerte()}</div>
-      <label class="schalter" style="margin-top:14px"><span>Ziel jede Woche anpassen<br><small class="leise">Der Check-in schlägt vor, du entscheidest</small></span><input type="checkbox" data-i="auto" ${S.einst.auto !== false ? 'checked' : ''}></label>`, f: '<button class="knopf" data-a="ziel-ok">Ziel übernehmen</button>' };
+      <label class="schalter" style="margin-top:14px"><span>Ziel jede Woche anpassen<br><small class="leise">Der Check-in schlägt vor, du entscheidest</small></span><input type="checkbox" data-i="auto" ${S.einst.auto !== false ? 'checked' : ''}></label>`, f: '<button class="knopf" data-a="ziel-ok">Speichern</button>' };
   },
   checkin() {
     const h = iso(), jetzt = S.einst.auto === false || checkFaellig(h), c = V.check = checkinRechnen(), d = c.neu ? c.neu.kcal - (c.alt?.kcal || 0) : 0, e = S.einst.person?.alter && S.einst.person?.cm ? empfehlung() : null;
@@ -601,7 +612,7 @@ const BL = {
   mzmenue({ mz }) {
     return { t: MZ[mz], r: `<div class="stapel"><button class="knopf" data-a="suchen" data-w="${mz}">Lebensmittel hinzufügen</button>${feld('Als eigene Mahlzeit speichern', 'mzname', '', 'placeholder="z. B. Mein Frühstück" maxlength="50"')}<button class="knopf zwei" data-a="mz-merken" data-w="${mz}">Mahlzeit speichern</button><button class="knopf weg" data-a="mz-leeren" data-w="${mz}">Alle Einträge löschen</button></div>` };
   },
-  alt: () => ({ t: 'Bisherige Daten', r: `<p style="margin-bottom:14px">So kommen deine Trainings aus der bisherigen App hierher:</p>${liste([zeileKnopf('coach', 'Screenshots mit Claude auslesen', 'Für alte Trainings und Körpergewicht', 'data-w="altdaten"'), zeileKnopf('blatt', 'Startgewichte eintragen', 'Schnell: letztes Gewicht je Übung', 'data-w="startwerte"'), zeileKnopf('blatt', 'Tabelle einfügen', 'Zeilen mit Datum; Übung; kg; Wiederholungen', 'data-w="einfuegen"')])}<p class="leise klein" style="margin-top:16px">Du kannst beim Support der alten App auch eine Kopie deiner Daten anfordern. Eine Tabelle daraus lässt sich hier einfügen.</p>` }),
+  alt: () => ({ t: 'Bisherige Daten', r: `<p style="margin-bottom:14px">So kommen deine Trainings aus der bisherigen App hierher:</p>${liste([zeileKnopf('blatt', 'Text aus WhatsApp einfügen', 'Wenn dir jemand den fertigen Text geschickt hat', 'data-w="textdazu"'), zeileKnopf('coach', 'Screenshots mit Claude auslesen', 'Für alte Trainings und Körpergewicht', 'data-w="altdaten"'), zeileKnopf('blatt', 'Startgewichte eintragen', 'Schnell: letztes Gewicht je Übung', 'data-w="startwerte"'), zeileKnopf('blatt', 'Tabelle einfügen', 'Zeilen mit Datum; Übung; kg; Wiederholungen', 'data-w="einfuegen"')])}<p class="leise klein" style="margin-top:16px">Du kannst beim Support der alten App auch eine Kopie deiner Daten anfordern. Eine Tabelle daraus lässt sich hier einfügen.</p>` }),
   startwerte() {
     const ids = [...new Set(S.plan.tage.flatMap(t => t.ueb.map(p => p.id)))]; V.start ||= {};
     return { t: 'Startgewichte', r: `<p class="leise" style="margin-bottom:12px">Was hast du zuletzt geschafft? Lass leer, was du nicht weißt.</p><ul class="liste">${ids.map(id => { const u = U(id), a = V.start[id] || {}; return `<li style="padding:10px 0"><p>${esc(u.name)} <span class="leise klein">${GRUPPEN[u.gruppe]}</span></p><div class="paar" style="margin-top:6px">${zahlfeld(ARTEN[u.art].kg, 'start', a.kg, `data-id="${id}" data-k="kg"`)}${zahlfeld(ARTEN[u.art].wdh || 'Wdh.', 'start', a.w, `data-id="${id}" data-k="w"`)}</div></li>`; }).join('')}</ul>`, f: '<button class="knopf" data-a="start-ok">Startgewichte speichern</button>' };
@@ -612,6 +623,7 @@ const BL = {
       <ol class="schritte" style="margin-top:20px"><li><button class="knopf" data-a="c-kopieren">Text kopieren</button>${navigator.share ? '<button class="knopf leer kl" style="margin-top:8px;width:100%" data-a="c-teilen">Oder direkt teilen</button>' : ''}</li><li>Öffne deine Claude-App, füge den Text ein${foto} und schick alles ab.</li>${T.antwort ? '<li>Kopiere die ganze Antwort und komm hierher zurück.<button class="knopf zwei" style="margin-top:8px" data-a="blatt" data-w="einfuegen">Antwort einfügen</button></li>' : '<li>Lies die Antwort in Claude. Hier musst du nichts einfügen.</li>'}</ol>
       <h3 style="margin:10px 0 8px">Das wird kopiert</h3><div class="vorschau" id="ctext" tabindex="0">${esc(coachText(art, wunsch, gesamt))}</div>` };
   },
+  textdazu: p => ({ t: 'Text einfügen', r: `<div class="stapel"><p>Halte die Nachricht in WhatsApp gedrückt und tippe auf „Kopieren“. Dann hier weiter:</p><button class="knopf" data-a="ablage">Kopierten Text einfügen</button>${p.fehler ? `<div class="hinweis warn">${esc(p.fehler)}</div>` : ''}<label class="feld"><span>Oder hier hineinkopieren</span><textarea data-i="antwort" rows="6" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(p.text || '')}</textarea></label></div>`, f: '<button class="knopf zwei" data-a="pruefen">Text übernehmen</button>' }),
   einfuegen: p => ({ t: 'Antwort einfügen', r: `<div class="stapel"><button class="knopf" data-a="ablage">Aus der Zwischenablage einfügen</button><label class="feld"><span>Oder hier hineinkopieren</span><textarea data-i="antwort" rows="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(p.text || '')}</textarea></label>${p.fehler ? `<div class="hinweis warn">${esc(p.fehler)}</div>` : ''}</div>`, f: '<button class="knopf zwei" data-a="pruefen">Text prüfen</button>' }),
   vorschau: () => vorschau(V.imp),
 };
@@ -636,10 +648,29 @@ function checkinRechnen() {
   const p = S.einst.person || {}, v = verbrauchFuer(p), kg = kgJetzt(), alt = S.einst.ziel, neu = kg && v.kcal ? K.neuesZiel({ v, modus: S.einst.modus, kg, cm: p.cm, alter: p.alter, altes: alt, person: p.alter && p.cm ? { ...p, kg } : null }) : null, modus = neu?.modus || S.einst.modus;
   return { v, neu, alt, modus, text: K.checkinText(v, modus, alt, neu) };
 }
+const MAKRO = ['kcal', 'e', 'k', 'f'], makroText = z => `${z.e} g Eiweiß, ${z.k} g Kohlenhydrate, ${z.f} g Fett`;
+// Welche Zahlen gelten gerade im Blatt: von Hand, das bisherige Ziel oder frisch gerechnet?
+function zielStand() {
+  const p = V.pers, z = zielRechnung(p), alt = S.einst.ziel, anders = !!(z && alt) && MAKRO.some(k => Math.abs(z[k] - alt[k]) > 2), wahl = V.zielwahl || (S.verb && p.modus === S.einst.modus ? 'alt' : 'neu');
+  return { z, alt, anders, wahl, w: V.zielneu || (alt && (wahl === 'alt' || !z) ? alt : z) };
+}
 function zielwerte() {
-  const p = V.pers, z = zielRechnung(p), w = V.zielneu || z || S.einst.ziel, ab = p.modus === 'abnehmen';
-  return `<h2 style="margin-bottom:8px">Ziel pro Tag</h2><p class="leise" style="margin-bottom:12px">${z ? `Dein Verbrauch liegt ${z.v.gemessen ? 'nach deinen Einträgen' : 'geschätzt'} bei ${fmt(Math.round(z.v.kcal / 10) * 10)} kcal am Tag.${ab && z.modus !== 'abnehmen' ? z.leicht ? ' Für deine Größe bist du schon leicht, darum plant die App kein Defizit.' : p.alter ? ' Unter 18 rechnet die App kein Kaloriendefizit. Wenn du abnehmen willst, besprich das mit einer Ärztin oder einem Arzt.' : ' Für ein Kaloriendefizit braucht die App dein Alter.' : ''}` : 'Trag Alter, Größe und Gewicht ein, dann rechnet die App dein Ziel aus.'}</p>
-    <div class="paar">${zahlfeld('Kalorien', 'zielneu', w?.kcal, 'data-k="kcal"')}${zahlfeld('Eiweiß in g', 'zielneu', w?.e, 'data-k="e"')}</div><div class="paar" style="margin-top:10px">${zahlfeld('Kohlenhydrate in g', 'zielneu', w?.k, 'data-k="k"')}${zahlfeld('Fett in g', 'zielneu', w?.f, 'data-k="f"')}</div><p class="leise klein" style="margin-top:10px">${S.einst.ziel && w && ['kcal', 'e', 'k', 'f'].some(k => w[k] !== S.einst.ziel[k]) ? `Bisher: ${fmt(S.einst.ziel.kcal)} kcal, ${S.einst.ziel.e} g Eiweiß, ${S.einst.ziel.k} g Kohlenhydrate, ${S.einst.ziel.f} g Fett. ` : ''}Du kannst jeden Wert von Hand ändern.</p>`;
+  const p = V.pers, { z, alt, anders, wahl, w } = zielStand(), t = L.umsatzTeile(persVoll(p)), r10 = x => fmt(Math.round(x / 10) * 10), ab = p.modus === 'abnehmen';
+  const woher = !z ? 'Trag Alter, Größe und Gewicht ein, dann rechnet die App dein Ziel aus.'
+    : z.v.gemessen || S.verb ? `Dein Verbrauch liegt nach ${z.v.gemessen ? 'deinen Einträgen' : 'deinem bisherigen Ziel'} bei etwa ${r10(z.v.kcal)} kcal am Tag.${t ? ` Die Formel schätzt ${r10(t.umsatz)}. Genauer als jede Formel ist dein Gewicht: ${{ aufbau: 'Steigt es langsam', abnehmen: 'Sinkt es langsam' }[p.modus] || 'Bleibt es über zwei bis drei Wochen gleich'}, stimmt dein Ziel.` : ''}`
+    : `Dein Verbrauch liegt geschätzt bei ${r10(z.v.kcal)} kcal am Tag${t ? `: ${r10(t.alltag)} für Körper und Alltag, ${r10(t.gehen)} für Schritte und ${r10(t.training)} fürs Training` : ''}. Das kann um einige hundert kcal danebenliegen. Mit Essen und Wiegen wird es jede Woche genauer.`;
+  const grenze = ab && z && z.modus !== 'abnehmen' ? z.leicht ? ' Für deine Größe bist du schon leicht, darum plant die App kein Defizit.' : p.alter ? ' Unter 18 rechnet die App kein Kaloriendefizit. Wenn du abnehmen willst, besprich das mit einer Ärztin oder einem Arzt.' : ' Für ein Kaloriendefizit braucht die App dein Alter.' : '';
+  const karte = (k, titel, x) => `<button class="wahl" data-a="zielwahl" data-w="${k}" aria-pressed="${!V.zielneu && wahl === k}"><span><b>${titel}: ${fmt(x.kcal)} kcal</b><small>${makroText(x)}</small></span></button>`;
+  return `<h2 style="margin-bottom:8px">Ziel pro Tag</h2><p class="leise" style="margin-bottom:12px">${woher}${grenze}</p>${anders ? `<div style="margin-bottom:14px">${karte('alt', 'Behalten', alt)}${karte('neu', 'Neu gerechnet', z)}</div>` : ''}
+    <div class="paar">${zahlfeld('Kalorien', 'zielneu', w?.kcal, 'data-k="kcal"')}${zahlfeld('Eiweiß in g', 'zielneu', w?.e, 'data-k="e"')}</div><div class="paar" style="margin-top:10px">${zahlfeld('Kohlenhydrate in g', 'zielneu', w?.k, 'data-k="k"')}${zahlfeld('Fett in g', 'zielneu', w?.f, 'data-k="f"')}</div><p class="leise klein" style="margin-top:10px">Du kannst jeden Wert von Hand ändern, zum Beispiel auf dein Ziel aus einer anderen App. Die App rechnet dann damit weiter.</p><div id="zielhinweis">${zielHinweis(w, t)}</div>`;
+}
+// Nur melden, was wirklich auffällt
+function zielHinweis(w, t) {
+  if (!(w?.kcal > 0)) return ''; const l = [], q = w.f * 9 / w.kcal;
+  if (t?.jung && w.kcal < t.umsatz * 0.85) l.push('Für dein Alter ist das eher wenig. Unter 18 solltest du nicht abnehmen: Sinkt dein Gewicht, iss mehr.');
+  else if (t && w.kcal < t.grund) l.push(`Das ist weniger, als dein Körper schon in Ruhe braucht (${fmt(Math.round(t.grund / 10) * 10)} kcal).`);
+  if (w.f > 0 && q < 0.195) l.push(`Fett macht hier nur ${Math.round(q * 100)} % der Kalorien aus. In der Sportmedizin gelten 20 bis 30 % als Richtwert, das wären mindestens ${Math.round(w.kcal * 0.2 / 9)} g.`);
+  return l.map(x => `<div class="hinweis" style="margin-top:12px">${x}</div>`).join('');
 }
 function waehleListe(p) { const l = filtere(da(), p.q || '', p.g, p.m).filter(u => u.id !== p.ausser); return `<ul class="liste">${l.map(u => uebZeile(u, 'gewaehlt', sym('plus', 's'))).join('') || '<li class="r leise">Nichts gefunden</li>'}</ul>`; }
 const mengenWerte = () => { const m = V.menge, g = zahl(m.g) || 0, n = L.naehr(m.x.p, g); return [['kcal', n.kcal, 0], ['Eiweiß', n.e, 1], ['Kohlenh.', n.k, 1], ['Fett', n.f, 1]].map(([t, v, d]) => `<div>${fmt(v, v < 10 ? d : 0)}<small>${t}</small></div>`).join(''); };
@@ -764,6 +795,7 @@ function tabellenWert(z) {
 /* ==================== Eingefügten Text prüfen und übernehmen ==================== */
 async function pruefe(text) {
   const p = V.blatt.at(-1), nein = t => { p.text = text; p.fehler = t; blatt(); };
+  try { const st = await standAusText(text); if (st) return standDazu(st); } catch (e) { return nein(e.message); }
   let o = L.jsonAusText(text); if (Array.isArray(o)) o = o.length && o[0]?.datum ? { trainings: o } : { tage: o };
   if (!o) o = L.csvAltdaten(text);
   if (!o) return nein(text.trim() ? 'Darin steckt kein Datenblock. Kopiere die ganze Antwort von Claude, auch den grauen Kasten.' : 'Das Feld ist noch leer.');
@@ -815,9 +847,20 @@ async function sichern() {
 }
 async function einspielen(datei) {
   let o; try { o = JSON.parse(await datei.text()); } catch { return toast('Diese Datei ist keine Sicherung.'); }
-  const k = o?.daten; if (o?.app !== 'training' || !k || typeof k !== 'object' || !k.plan?.tage) return toast('Diese Datei ist keine Sicherung aus dieser App.');
+  if (!istStand(o)) return toast('Diese Datei ist keine Sicherung aus dieser App.'); return standDazu(o);
+}
+const istStand = o => o?.app === 'training' && !!o.daten && typeof o.daten === 'object' && !!o.daten.plan?.tage;
+// Stand als Text, zum Beispiel aus WhatsApp: TRAINING1:<gepackt>:ENDE. Gibt null zurück, wenn der Text etwas anderes ist
+async function standAusText(t) {
+  const i = t.indexOf('TRAINING1:'); if (i < 0) { const o = L.jsonAusText(t); return istStand(o) ? o : null; }
+  const m = /^TRAINING1:([A-Za-z0-9+/=\s]+):ENDE/.exec(t.slice(i)); if (!m) throw new Error('Der Text ist nicht vollständig. Kopiere die ganze Nachricht.');
+  let o; try { const b = Uint8Array.from(atob(m[1].replace(/\s+/g, '')), c => c.charCodeAt(0)); o = JSON.parse(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).text()); } catch { /* unten */ }
+  if (!istStand(o)) throw new Error('Der Text ist beschädigt. Kopiere die Nachricht noch einmal ganz.'); return o;
+}
+async function standDazu(o) {
+  const k = o.daten;
   const n = Object.keys(k).filter(x => x.startsWith('w:')).length, t = Object.keys(k).filter(x => x.startsWith('f:')).length, wann = `${L.tagMonat(o.datum)}${o.datum.slice(0, 4)}`, inhalt = `${mehrzahl(n, 'Training', 'Trainings')} und ${mehrzahl(t, 'Tag', 'Tage')} Essen`, leer = !alleW().length && !S.f.size && !S.kg.length;
-  const wie = o.art === 'uebernahme' ? await frage('Alte Daten übernehmen?', `Die Datei bringt ${inhalt} mit, dazu Plan, Ziel und Gewichte der Geräte. Was du hier schon eingetragen hast, bleibt.`, 'Übernehmen') && 'dazu'
+  const wie = o.art === 'uebernahme' ? await frage('Alte Daten übernehmen?', `Dabei sind ${inhalt}, dazu Plan, Kalorienziel und Gewichte der Geräte. Deine eigenen Trainings und Einträge bleiben.`, 'Übernehmen') && 'dazu'
     : leer ? await frage('Sicherung einspielen?', `Stand vom ${wann}: ${inhalt}.`, 'Einspielen') && 'alles'
     : { true: 'alles', zwei: 'dazu' }[await frage('Sicherung einspielen?', `Stand vom ${wann}: ${inhalt}. Ersetzen löscht, was jetzt in der App steht. Zusammenführen ergänzt nur, was fehlt.`, 'Alles ersetzen', '', 'Zusammenführen')];
   if (!wie) return;
@@ -831,7 +874,7 @@ function zusammen(k, neuAn) {
     if (n.startsWith('w:')) { if (neuAn && v.id !== 'start' || !S.w.has(v.id)) p.push([n, v]); }
     else if (n.startsWith('f:')) { const d = S.f.get(n.slice(2)); if (!d?.length || d.every(x => x.q === 'alt')) p.push([n, v]); }
     else if (n === 'kg' || n === 'kfa') p.push([n, jeTag(v, S[n])]);
-    else if (n === 'einst') { const e = { ...S.einst, weg: { ...(v.weg || {}), ...S.einst.weg }, person: { ...(v.person || {}), ...(S.einst.person || {}) } }; if (neuAn || !S.einst.ziel) for (const x of ['ziel', 'modus', 'modusSeit', 'zielSeit']) if (v[x]) e[x] = v[x]; if (neuAn) e.sicherung ||= v.sicherung; p.push([n, e]); }
+    else if (n === 'einst') { const e = { ...S.einst, weg: { ...(v.weg || {}), ...S.einst.weg }, person: { ...(v.person || {}), ...Object.fromEntries(Object.entries(S.einst.person || {}).filter(([, x]) => x != null)) } }; if (neuAn || !S.einst.ziel) for (const x of ['ziel', 'modus', 'modusSeit', 'zielSeit']) if (v[x]) e[x] = v[x]; if (neuAn) e.sicherung ||= v.sicherung; p.push([n, e]); }
     else if (['ueig', 'eigen', 'mahl'].includes(n)) p.push([n, jeId(v, S[n])]);
     else if (n === 'uaus') p.push([n, [...new Set([...v, ...S.uaus])]]);
     else if (['unotiz', 'gew', 'off', 'merk'].includes(n)) p.push([n, { ...v, ...S[n] }]);
@@ -848,7 +891,7 @@ const A = {
   undo: () => { zuruecknehmen?.(); toastEl.hidden = true; }, zu: () => { if (V.blatt.at(-1)?.typ === 'uebneu') V.uneu = null; zu(); zeichne(); },
   momentum: () => { V.tab = 'verlauf'; V.verlauf = 'momentum'; V.woche = L.montag(iso()); zeichne(true); },
   tab: ({ w }) => { if (w === 'essen' && V.tab !== 'essen') V.etag = iso(); if (w === V.tab) { scrollTo(0, 0); return; } V.tab = w; zeichne(true); },
-  blatt: ({ w, id }) => { if (w === 'wiegen') V.kgneu = null; if (w === 'ziel') { V.pers = null; V.zielneu = null; } if (w === 'uebneu') V.uneu = null; if (w === 'startwerte') V.start = {}; if (w === 'tagplan') V.planoffen = null; oeffne(w, { id }); },
+  blatt: ({ w, id }) => { if (w === 'wiegen') V.kgneu = null; if (w === 'ziel') { V.pers = null; V.zielneu = V.zielwahl = null; } if (w === 'uebneu') V.uneu = null; if (w === 'startwerte') V.start = {}; if (w === 'tagplan') V.planoffen = null; oeffne(w, { id }); },
   planteil: ({ w }) => { V.plan = w; zeichne(); }, essenteil: ({ w }) => { V.essen = w; zeichne(); }, verlaufteil: ({ w }) => { V.verlauf = w; zeichne(true); },
   monat: ({ w }) => { const [j, m] = V.monat.split('-').map(Number); V.monat = iso(new Date(j, m - 1 + Number(w), 1, 12)).slice(0, 7); zeichne(); },
   tag: ({ w }) => { V.tag = w; if (w.slice(0, 7) !== V.monat) V.monat = w.slice(0, 7); zeichne(); }, woche: ({ w }) => { V.woche = L.plus(V.woche, Number(w)); zeichne(); }, spanne: ({ w }) => { V.spanne = w; neuzeichnen(); },
@@ -859,13 +902,19 @@ const A = {
     await DB.ersetzeAlles([]); uebernimm(new Map()); alleZu(); V.tab = 'heute'; zeichne(true); toast('Alles gelöscht');
   },
   /* Kalorienziel und Gewicht */
-  pers: ({ k, w }) => { V.pers[k] = w; V.zielneu = null; blatt(); }, modus: ({ w }) => { V.pers = persNeu(w); V.zielneu = null; oeffne('ziel'); },
+  pers: ({ k, w }) => { V.pers[k] = k === 'schritte' || k === 'sport' ? Number(w) : w; if (k === 'modus') V.zielwahl = null; V.zielneu = null; blatt(); }, modus: ({ w }) => { V.pers = persNeu(w); V.zielneu = V.zielwahl = null; oeffne('ziel'); },
+  zielwahl: ({ w }) => { V.zielwahl = w; V.zielneu = null; $('#zielwerte').innerHTML = zielwerte(); $(`[data-a=zielwahl][data-w=${w}]`)?.focus(); },
   'ziel-ok': () => {
-    const p = V.pers, z = V.zielneu || zielRechnung(p) || S.einst.ziel, w = z && ['kcal', 'e', 'k', 'f'].map(k => z[k]);
-    if (!w || w.some(x => !(x >= 0)) || !(z.kcal >= 800 && z.kcal <= 8000)) return toast('Trag Kalorien und Nährstoffe als Zahlen ein.');
-    const { modus: m0, kfa, ...person } = p, modus = V.zielneu ? m0 : zielRechnung(p)?.modus || m0; if (modus !== S.einst.modus || !S.einst.modusSeit) S.einst.modusSeit = iso(); S.einst.modus = modus; S.einst.zielSeit = iso(); S.einst.person = person;
-    S.einst.ziel = { kcal: Math.round(z.kcal), e: Math.round(z.e), k: Math.round(z.k), f: Math.round(z.f) }; if (p.kg > 25 && !S.kg.length) { gewichtSetzen(iso(), p.kg); sichere('kg'); } if (kfa > 3 && kfa < 60 && kfa !== S.kfa.at(-1)?.v) kfaSetzen(iso(), kfa);
-    if (S.eplan?.art === 'vorlage') S.eplan = null, sichere('eplan'); sichere('einst'); zu(); zeichne(); toast('Ziel gespeichert');
+    const p = V.pers, { z: frisch, alt, w: z } = zielStand();
+    if (!z || MAKRO.some(k => !(z[k] >= 0)) || !(z.kcal >= 800 && z.kcal <= 8000)) return toast('Trag Kalorien und Nährstoffe als Zahlen ein.');
+    const { modus: m0, kfa, ...person } = p, modus = V.zielneu || z === alt ? m0 : frisch?.modus || m0, neu = Object.fromEntries(MAKRO.map(k => [k, Math.round(z[k])]));
+    // Schritte oder Trainings geändert: Der gelernte Verbrauch wandert mit
+    const mit = S.verb?.kcal ? startKcal(p) - S.verb.kcal : 0; if (Math.abs(mit) > 1) { S.verb = { ...S.verb, kcal: S.verb.kcal + mit }; sichere('verb'); }
+    // Ziel von Hand, zum Beispiel aus einer anderen App: Daraus lernt die App den Verbrauch
+    if (V.zielneu && (!S.verb || S.verb.hand) && Math.abs(neu.kcal - (frisch?.kcal || 0)) > 40) { S.verb = { kcal: neu.kcal / (1 + K.MODI[modus].faktor), sd: 180, d: iso(), hand: true }; sichere('verb'); }
+    if (modus !== S.einst.modus || !S.einst.modusSeit) S.einst.modusSeit = iso(); if (!alt || modus !== S.einst.modus || MAKRO.some(k => neu[k] !== alt[k])) S.einst.zielSeit = iso();
+    S.einst.modus = modus; S.einst.person = person; S.einst.ziel = neu; if (p.kg > 25 && !S.kg.length) { gewichtSetzen(iso(), p.kg); sichere('kg'); } if (kfa > 3 && kfa < 60 && kfa !== S.kfa.at(-1)?.v) kfaSetzen(iso(), kfa);
+    if (S.eplan?.art === 'vorlage') S.eplan = null, sichere('eplan'); sichere('einst'); zu(); zeichne(); toast('Gespeichert');
   },
   'checkin-ok': ({ w }) => {
     const c = V.check, z = w === 'neu' ? c.neu : c.alt; S.einst.ziel = { kcal: z.kcal, e: z.e, k: z.k, f: z.f }; S.check = { letzter: iso(), liste: [...(S.check?.liste || []), { d: iso(), kcal: z.kcal, v: Math.round(c.v.kcal / 10) * 10 }].slice(-60) };
@@ -997,7 +1046,7 @@ const A = {
   ablage: async () => { try { const t = await navigator.clipboard.readText(); V.blatt.at(-1).text = t; pruefe(t); } catch { toast('Halte den Finger ins Textfeld und tippe auf Einfügen.'); } }, pruefen: () => pruefe($('[data-i=antwort]').value),
   tellertab: ({ w, t }) => { V.imp.d[w].tab = !!t; blatt(); }, impmz: ({ w }) => { V.imp.mz = w; blatt(); }, 'imp-ok': uebernehmen, neuladen: () => location.reload(), trotzdem: () => { sessionStorage.setItem('browser', '1'); los(); },
 };
-const persNeu = modus => ({ g: 'm', alltag: 'sitzend', ...(S.einst.person || {}), kg: kgJetzt() ? Math.round(kgJetzt() * 10) / 10 : S.einst.person?.kg, kfa: S.kfa.at(-1)?.v, modus: modus || S.einst.modus || 'reko' });
+const persNeu = modus => ({ g: 'm', ...(S.einst.person || {}), kg: kgJetzt() ? Math.round(kgJetzt() * 10) / 10 : S.einst.person?.kg, kfa: S.kfa.at(-1)?.v, modus: modus || S.einst.modus || 'reko' });
 // Phase oder Gerät geändert: Übungen ohne erledigten Satz im laufenden Training neu vorschlagen
 function aktivNeu(id) {
   const a = S.aktiv; if (!a || a.bearb) return; const ph = phaseAm(a.datum); a.phase = ph.art; a.rir = ph.rir;
@@ -1014,7 +1063,8 @@ const I = {
   satz: (v, { n, j, k }) => { const e = S.aktiv.ueb[n], x = e.saetze[j], z = zahl(v); if (v.trim() === '') { if (k === 'kg' && x.kg != null) x.kv = x.kg; x[k] = null; } else if (z >= 0 && z <= 3600) { if (k === 'kg') { kgSetzen(e, Number(j), z); saetzeZeigen(n); } else { x.w = Math.round(z); x.hand = true; } } if (k === 'kg') scheibenNeu(n, j); aktivBald(); },
   pers: (v, { k }) => { const z = zahl(v); V.pers[k] = z > 0 ? z : undefined; V.zielneu = null; $('#zielwerte').innerHTML = zielwerte(); $('#modi').innerHTML = modi(); },
   gew: (v, { id, k }) => { const g = { ...(S.gew[id] || {}) }, z = zahl(v); if (k === 'liste') { const l = v.split(/[;\s]+/).map(zahl).filter(x => x >= 0); if (l.length > 1) g.liste = l; else delete g.liste; } else if (z > 0 || z === 0 && k !== 'schritt') g[k] = z; else delete g[k]; if (Object.keys(g).length) S.gew[id] = g; else delete S.gew[id]; clearTimeout(sucheUhr); sucheUhr = setTimeout(() => { sichere('gew'); aktivNeu(id); }, 400); },
-  zielneu: (v, { k }) => { const z = zielRechnung(V.pers) || S.einst.ziel || {}; V.zielneu = { ...{ kcal: z.kcal, e: z.e, k: z.k, f: z.f }, ...(V.zielneu || {}), [k]: zahl(v) }; },
+  zielneu: (v, { k }) => { const z = zielStand().w || {}; V.zielneu = { ...Object.fromEntries(MAKRO.map(m => [m, z[m]])), [k]: zahl(v) }; $$('[data-a=zielwahl]').forEach(b => b.setAttribute('aria-pressed', 'false')); $('#zielhinweis').innerHTML = zielHinweis(V.zielneu, L.umsatzTeile(persVoll(V.pers))); },
+  hart: (v, d, el) => { V.pers.hart = el.checked || undefined; V.zielneu = null; $('#zielwerte').innerHTML = zielwerte(); },
   kgneu: v => { V.kgneu = { ...V.kgneu, kg: zahl(v) }; }, kfaneu: v => { V.kgneu = { ...V.kgneu, kfa: zahl(v) || undefined }; }, kgdatum: v => { V.kgneu = { ...V.kgneu, d: v }; }, tagname: (v, { id }) => { planTag(id).name = v.slice(0, 40) || 'Training'; sichere('plan'); zeichne(); $('#blatt-titel').textContent = planTag(id).name; },
   unotiz: (v, { id }) => { if (v.trim()) S.unotiz[id] = v; else delete S.unotiz[id]; clearTimeout(sucheUhr); sucheUhr = setTimeout(() => sichere('unotiz'), 400); }, uneu: (v, { k }) => { V.uneu[k] = v; }, ess: (v, { k }) => { if (k === 'n' || k === 'marke') V.ess[k] = v; else if (k === 'pg') V.ess.pg = zahl(v); else V.ess.p[k] = zahl(v); },
   start: (v, { id, k }) => { (V.start[id] ||= {})[k] = zahl(v); }, cwunsch: v => { const p = V.blatt.at(-1); p.wunsch = v; $('#ctext').textContent = coachText(p.art, p.wunsch, p.gesamt); }, cgesamt: v => { const p = V.blatt.at(-1), z = zahl(v); p.gesamt = z > 0 ? z : ''; $('#ctext').textContent = coachText(p.art, p.wunsch, p.gesamt); },

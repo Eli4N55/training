@@ -151,23 +151,17 @@ export function glatt(gewichte) {
 }
 
 /* ---------- Kalorienziel ---------- */
-export const ALLTAG = { sitzend: ['Meist sitzend', 1.5], gemischt: ['Viel auf den Beinen', 1.65], schwer: ['Körperlich harte Arbeit', 1.8] };
-export function ziele(p) {
-  const { g, kg, cm, alter, alltag, ziel } = p;
-  if (![kg, cm, alter].every(x => x > 0) || !ALLTAG[alltag]) return null;
-  const jung = alter < 18;
-  // Erwachsene: Mifflin-St Jeor. 10 bis 17 Jahre: Schofield
-  const grund = jung ? (g === 'w' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2)
-    : 10 * kg + 6.25 * cm - 5 * alter + (g === 'w' ? -161 : 5);
-  const umsatz = grund * ALLTAG[alltag][1];
-  const z = jung && ziel === 'weniger' ? 'halten' : ziel;
-  let kcal = z === 'mehr' ? umsatz * 1.1 : z === 'weniger' ? Math.max(umsatz * 0.85, grund * 1.2) : umsatz;
-  kcal = runde(kcal, 10);
-  const m = cm / 100, ref = kg / (m * m) > 30 ? 27 * m * m : kg;
-  const e = runde(ref * (z === 'mehr' ? 1.8 : z === 'weniger' ? 2 : 1.6), 5);
-  const f = runde(Math.max(ref * 0.9, kcal * 0.25 / 9), 5);
-  const k = Math.max(0, runde((kcal - e * 4 - f * 9) / 4, 5));
-  return { kcal, e, k, f, grund: Math.round(grund), umsatz: Math.round(umsatz), jung, angepasst: z !== ziel };
+// Schritte je Tag in vier Stufen. Wer den genauen Schnitt kennt, bekommt damit gerechnet.
+export const SCHRITTE = [[4000, 'unter 5.000'], [6500, '5.000 bis 8.000'], [9500, '8.000 bis 11.000'], [13000, 'über 11.000']];
+export const schrittStufe = n => !(n > 0) ? null : n < 5000 ? 4000 : n < 8000 ? 6500 : n < 11000 ? 9500 : 13000;
+// Verbrauch in Teilen. Ruhe: Mifflin-St Jeor für Erwachsene, Schofield für 10 bis 17 Jahre.
+// Alltag: Ruhe mal 1,3 für Sitzen, Stehen und Verdauung, bis 17 mal 1,45, weil der Körper wächst. Harte Arbeit zählt extra.
+// Gehen kostet je Kilogramm etwa 0,36 kcal auf 1.000 Schritte, ein Krafttraining etwa 3,5 kcal je Kilogramm.
+export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart } = {}) {
+  if (![kg, cm, alter].every(x => x > 0)) return null;
+  const jung = alter < 18, grund = jung ? (g === 'w' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2) : 10 * kg + 6.25 * cm - 5 * alter + (g === 'w' ? -161 : 5);
+  const alltag = grund * ((jung ? 1.45 : 1.3) + (hart ? 0.25 : 0)), gehen = kg * 0.36 * (schritte > 0 ? schritte : 6500) / 1000, training = kg * 0.5 * (sport ?? 3);
+  return { grund, alltag, gehen, training, umsatz: alltag + gehen + training, jung };
 }
 
 /* ---------- Lebensmittel ---------- */

@@ -1,5 +1,5 @@
 // Mitlernende Kalorien: Verbrauch aus Essen und Gewichtstrend schätzen, Ziel wöchentlich anpassen.
-import { plus, abstand, fmt, ziele, ALLTAG } from './logik.js';
+import { plus, abstand, fmt, umsatzTeile } from './logik.js';
 
 export const MODI = {
   reko: { name: 'Rekomposition', kurz: 'Gewicht halten, Muskeln aufbauen, Fett langsam senken', faktor: 0, eiweiss: 2.0 },
@@ -10,8 +10,8 @@ export const MODI = {
 const mittel = l => l.reduce((a, b) => a + b, 0) / l.length, r10 = x => Math.round(x / 10) * 10, r5 = x => Math.round(x / 5) * 5, klemme = (x, a, b) => Math.min(b, Math.max(a, x));
 const KCAL_KG = 7700;
 
-// Startwert, solange noch Daten fehlen: Formel aus Größe, Gewicht, Alter und Alltag
-export const formel = p => p && ziele({ alltag: 'sitzend', g: 'm', ...p, ziel: 'halten' })?.umsatz || null;
+// Startwert, solange noch Daten fehlen: Formel aus Größe, Gewicht, Alter, Schritten und Trainings
+export const formel = p => p && umsatzTeile(p)?.umsatz || null;
 
 /* ---------- Verbrauch ---------- */
 // tage: [{ d, kcal }], gewichte: [{ d, kg }]. Mischt Startwert und Messung nach ihrer Unsicherheit.
@@ -34,15 +34,20 @@ export function makros(kcal, kg, modus) {
   const e = r5(kg * MODI[modus].eiweiss), f = r5(Math.max(kg * 0.8, kcal * 0.25 / 9));
   return { kcal: Math.round(kcal), e, f, k: Math.max(50, r5((kcal - e * 4 - f * 9) / 4)) };
 }
+// Aufteilung des bisherigen Ziels behalten: Die Änderung geht in die Kohlenhydrate, Fett bleibt bei mindestens 16 %
+export function wieBisher(alt, kcal, kg, modus) {
+  const f = Math.max(alt.f, Math.round(kcal * 0.16 / 9)), k = r5(alt.k + (kcal - alt.kcal - (f - alt.f) * 9) / 4), q = alt.e / kg;
+  return q >= 1.5 && q <= 2.7 && k >= 80 ? { kcal: Math.round(kcal), e: alt.e, f, k } : makros(kcal, kg, modus);
+}
 export function neuesZiel({ v, modus, kg, cm, alter, altes, person, frei = false }) {
   if (!v.kcal || !kg) return null;
   // Kein Defizit unter 18 oder wenn jemand für seine Größe schon leicht ist
   const jung = modus === 'abnehmen' ? !(alter >= 18) : alter > 0 && alter < 18, leicht = cm > 0 && kg / (cm / 100) ** 2 < 20, m = (jung || leicht) && modus === 'abnehmen' ? 'halten' : modus; let soll = v.kcal * (1 + MODI[m].faktor);
-  const grund = person ? ziele({ alltag: 'sitzend', g: 'm', ...person, ziel: 'halten' })?.grund : null; if (m === 'abnehmen' && grund) soll = Math.max(soll, grund * 1.2);
+  const grund = person ? umsatzTeile(person)?.grund : null; if (m === 'abnehmen' && grund) soll = Math.max(soll, grund * 1.2);
   const grenze = v.sicher === 'niedrig' ? 100 : 150;
   if (altes?.kcal && !frei) soll = klemme(altes.kcal + (soll - altes.kcal) * 0.6, altes.kcal - grenze, altes.kcal + grenze);
   soll = r10(soll); if (altes?.kcal && !frei && Math.abs(soll - altes.kcal) < 40) return { kcal: altes.kcal, e: altes.e, k: altes.k, f: altes.f, modus: m, jung, leicht };
-  return { ...makros(soll, kg, m), modus: m, jung, leicht };
+  return { ...(altes?.kcal && !frei && m === modus ? wieBisher(altes, soll, kg, m) : makros(soll, kg, m)), modus: m, jung, leicht };
 }
 
 /* ---------- Zielgewicht nach Körpergröße ---------- */
@@ -82,4 +87,3 @@ export function checkinText(v, modus, altes, neu) {
   if (neu && altes) { const d = neu.kcal - altes.kcal; l.push(d ? `Darum ${d > 0 ? 'mehr' : 'weniger'}: ${fmt(Math.abs(d))} kcal ${d > 0 ? 'rauf' : 'runter'} für ${MODI[modus].name}.` : `Dein Ziel passt weiter zu ${MODI[modus].name}.`); }
   return l;
 }
-export { ALLTAG };

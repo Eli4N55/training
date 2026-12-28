@@ -25,14 +25,14 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Safari und das S
 | `coach.js` | Texte für Claude |
 | `style.css` | Aussehen |
 
-Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.0.2`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
+Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.1.1`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
 
 ## So rechnet die App
 
 - **Vorschläge:** Wiederholungen plus Reserve ergeben, wie viel bis zum Muskelversagen möglich war. Mit der Formel von Epley rechnet die App das auf andere Gewichte um. Ist der Wiederholungsbereich geschafft, kommt der nächste Gewichtsschritt des Geräts. Ist der Schritt zu groß oder der Stack voll, steigen stattdessen die Wiederholungen.
 - **Wochenphasen:** normale Wochen, Overreaching, Peak Week, Deload. Jede Phase hat ihre eigene Reserve.
 - **Momentum:** Sätze der letzten sieben Tage gegen den Plan, Kraftentwicklung über sechs Wochen, Gewichtstrend gegen das Ziel.
-- **Kalorien:** Verbrauch aus gegessenen Kalorien und Gewichtstrend, höchstens 150 kcal Änderung pro Woche. Unter 18 plant die App kein Defizit.
+- **Kalorien:** Der Startwert kommt aus Größe, Gewicht, Alter, Schritten und Trainings oder aus einem Ziel, das man von Hand einträgt. Danach zählt der Verbrauch aus gegessenen Kalorien und Gewichtstrend, höchstens 150 kcal Änderung pro Woche. Unter 18 plant die App kein Defizit.
 
 Das sind Richtwerte für gesunde Trainierende und kein ärztlicher Rat.
 

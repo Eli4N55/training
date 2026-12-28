@@ -1,7 +1,6 @@
 // Geräte und Übungen für das Logbuch.
-// Grundlage für Fulda: Das McFit in der Petersberger Straße war bis Ende 2023 ein High5 mit
-// Hammer-Strength-Fläche, Freihanteln, klassischen Geräten, Kabelzügen und Cardio.
-// Eine offizielle Geräteliste gibt es nicht. In der App lassen sich Geräte ausblenden und ergänzen.
+// Übliche Auswahl eines Studios: Hammer Strength, Freihanteln, klassische Geräte, Kabelzüge und Cardio.
+// In der App lassen sich Geräte ausblenden und ergänzen.
 
 export const MUSKELN = {
   br: ['Brust', 'o'], la: ['Latissimus', 'o'], or: ['Oberer Rücken', 'o'],
