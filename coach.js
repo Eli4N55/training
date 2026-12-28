@@ -41,7 +41,7 @@ export function text(art, d) {
     'Du bist mein Krafttrainer. Passe meinen Trainingsplan an oder erstelle einen neuen.',
     `Mein Wunsch: ${wunsch || 'Prüfe meinen Plan und verbessere ihn, wo es sinnvoll ist.'}`,
     [`Mein aktueller Plan:\n${d.plan}`, d.phase].filter(Boolean).join('\n'), `Meine Leistungen der letzten drei Monate:\n${d.leistung}`, d.geraete,
-    'Nimm möglichst Übungen aus der Liste und übernimm ihre id. Begründe die Änderungen in höchstens fünf Sätzen.',
+    'Nimm möglichst Übungen aus der Liste und übernimm ihre id. Satzpausen 120 bis 180 Sekunden. Begründe die Änderungen in höchstens fünf Sätzen.',
     `${EIN_BLOCK}\n${block({ typ: 'trainingsplan', tage: [{ name: 'Oberkörper A', wochentag: 'Montag', uebungen: [{ id: 'hs-brust', name: 'Brustpresse', saetze: 3, wdh_von: 6, wdh_bis: 10, pause_s: 150 }] }] })}`,
   ].join('\n\n');
   if (art === 'essensplan') return [

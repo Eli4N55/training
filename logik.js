@@ -366,7 +366,7 @@ export function lesePlan(o, finde) {
       const id = finde(u?.id) || finde(u?.name), name = text(u?.name || u?.id); if (!id && !name) continue;
       const s = Math.round(bereich(u.saetze, 1, 10) ?? 3), von = Math.round(bereich(u.wdh_von, 1, 3600) ?? 8), bis = Math.max(von, Math.round(bereich(u.wdh_bis, 1, 3600) ?? von + 4));
       if (!id) neu.add(name);
-      ueb.push({ id: id || null, name, s, von, bis, p: Math.round(bereich(u.pause_s, 0, 600) ?? 90) });
+      ueb.push({ id: id || null, name, s, von, bis, p: Math.round(bereich(u.pause_s, 0, 600) ?? 120) });
     }
     if (ueb.length) tage.push({ name: text(t.name || TAGE[w], 40), wtag: w, ueb });
   }

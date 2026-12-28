@@ -174,13 +174,15 @@ ca-ruder|Rudergerät Concept2|ca|||cardio|0|5-20|0|Erst Beine, dann Rücken, dan
 ca-air|Air Bike|ca|||cardio|0|5-15|0|Arme und Beine arbeiten zusammen.
 `;
 
+// Satzpausen: 2 Minuten bei kleinen Übungen, 2,5 bis 3 bei den schweren. In der Tabelle steht noch der frühere, kürzere Wert.
+export const satzpause = p => !p ? 0 : p < 120 ? 120 : p < 150 ? 150 : 180;
 export const UEBUNGEN = T.trim().split('\n').filter(Boolean).map(z => {
   const [id, name, gruppe, prim, sek, art, schritt, bereich, pause, hinweis] = z.split('|');
   const [von, bis] = bereich.split('-').map(Number);
   return {
     id, name, gruppe, art, hinweis,
     prim: prim ? prim.split(' ') : [], sek: sek ? sek.split(' ') : [],
-    schritt: Number(schritt), von, bis, pause: Number(pause),
+    schritt: Number(schritt), von, bis, pause: satzpause(Number(pause)), pauseAlt: Number(pause),
   };
 });
 
