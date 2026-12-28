@@ -47,7 +47,7 @@ function reihe(ws, u, von, bis, gewichte) {
   const p = [];
   for (const w of ws) {
     if (!w.ende || w.start0 || w.phase === 'deload' || w.datum < von || w.datum > bis) continue;
-    const s = w.ueb.find(e => e.id === u.id)?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
+    const e = w.ueb.find(x => x.id === u.id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length || e.schon) continue;
     const kg = koerpergewichtAm(gewichte, w.datum), v = u.art === 'zeit' ? Math.max(...s.map(x => x.w)) : u.art === 'cardio' ? 0 : mittel(s.map(x => e1rm(last(u, x.kg, kg), x.w + (x.rir || 0))));
     if (v > 0) p.push({ x: abstand(von, w.datum), v, d: w.datum });
   }

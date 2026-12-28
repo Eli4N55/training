@@ -35,7 +35,7 @@ export function text(art, d) {
     'Wenn ich Schmerzen oder Beschwerden beschreibe, sag mir, dass ich das ärztlich abklären lassen soll.',
     `Meine Frage: ${wunsch || '(hier Frage ergänzen)'}`,
     `Mein Trainingsplan:\n${d.plan}`, `Meine Leistungen der letzten drei Monate:\n${d.leistung}`,
-    d.volumen && `Sätze pro Muskel in den letzten 7 Tagen: ${d.volumen}`, d.phase, d.momentum && `Momentum in meiner App: ${d.momentum}`, d.essen && `Essen: ${d.essen}`, d.gewicht && `Körpergewicht: ${d.gewicht}${d.modus ? `, Ziel: ${d.modus}` : ''}`,
+    d.volumen && `Sätze pro Muskel in den letzten 7 Tagen: ${d.volumen}`, d.phase, d.momentum && `Momentum in meiner App: ${d.momentum}`, d.aktiv && `Andere Aktivitäten in den letzten 7 Tagen: ${d.aktiv}`, d.essen && `Essen: ${d.essen}`, d.gewicht && `Körpergewicht: ${d.gewicht}${d.modus ? `, Ziel: ${d.modus}` : ''}`,
   ].filter(Boolean).join('\n\n');
   if (art === 'plan') return [
     'Du bist mein Krafttrainer. Passe meinen Trainingsplan an oder erstelle einen neuen.',

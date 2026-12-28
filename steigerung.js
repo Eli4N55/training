@@ -49,15 +49,16 @@ export const DECKEL = 20;
 
 /* ---------- Bezug: womit wird verglichen? ---------- */
 // Gleicher Trainingstag zuerst (Reihenfolge und Müdigkeit sind dann ähnlich), sonst die letzte Einheit. Deloads zählen nicht.
-const FRISCH = 14;
+// Mit Muskelkater oder müde trainierte Einheiten auch nicht, solange sie frisch sind.
+const FRISCH = 14, SCHON = 10;
 export function bezug(ws, id, tag, datum, ohne) {
   let egal = null, start = null, neu = null;
   const l = [...ws].filter(w => w.ende && w.id !== ohne && w.datum <= datum).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : (b.start || 0) - (a.start || 0));
   for (const w of l) {
-    const s = w.ueb.find(e => e.id === id)?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
+    const e = w.ueb.find(x => x.id === id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
     const r = { datum: w.datum, saetze: s, tag: w.tag, id: w.id, start: !!w.start0 };
     if (w.start0) { start ||= r; continue; }
-    neu ||= r; if (w.phase === 'deload') continue;
+    neu ||= r; if (w.phase === 'deload' || e.schon && abstand(w.datum, datum) <= SCHON) continue;
     egal ||= r;
     if (tag && w.tag === tag) return abstand(w.datum, datum) <= FRISCH ? r : egal;
   }
@@ -83,7 +84,7 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   const zahl = new Map(); s.forEach(x => zahl.set(x.kg || 0, (zahl.get(x.kg || 0) || 0) + 1));
   const K = [...zahl].sort((a, b) => b[1] - a[1] || last(u, b[0], koerper) - last(u, a[0], koerper))[0][0], L = kg => last(u, kg, koerper);
   // Ohne gemeldete Reserve: so rechnen, als hätte sie zum Ziel gepasst
-  const alt = ref.start || deload ? 2 : T, t = s.map(x => umrechnen(x.w + (x.rir ?? alt), L(x.kg || 0), L(K)));
+  const alt = ref.start || deload ? 2 : ph.basis ?? T, t = s.map(x => umrechnen(x.w + (x.rir ?? alt), L(x.kg || 0), L(K)));
   const tt = Array.from({ length: n }, (_, i) => t[Math.min(i, t.length - 1)]), rirAlt = mittel(s.map(x => x.rir ?? alt));
   basis = { kg: K, t: tt };
   const kgT = kg => u.art === 'zusatz' ? (kg ? `${fmt(kg, 2)} kg Zusatz` : 'nur Körpergewicht') : u.art === 'hilfe' ? `${fmt(kg, 2)} kg Hilfe` : `${fmt(kg, 2)} kg`;

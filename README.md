@@ -20,12 +20,15 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Safari und das S
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
 | `steigerung.js` | Wochenphasen, Gewichtsschritte und Vorschläge für Gewicht und Wiederholungen |
 | `momentum.js` | Volumen, Progression und Körpergewicht von 0 bis 100 |
-| `kalorien.js` | Verbrauch, Ziele und Wochen-Check-in |
+| `kalorien.js` | Verbrauch, Ziele, Phasenwechsel und Wochen-Check-in |
+| `aktiv.js` | Aktivitäten, Cardio und Serien am Stück |
+| `planer.js` | Trainingsplan nach Wunsch |
+| `befinden.js` | Befinden und Muskelkater vor dem Training |
 | `vorlagen.js` | Startplan, häufige Lebensmittel, Mahlzeiten für den Essensplan |
 | `coach.js` | Texte für Claude |
 | `style.css` | Aussehen |
 
-Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.1.2`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
+Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.2.1`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
 
 ## So rechnet die App
 

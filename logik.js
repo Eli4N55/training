@@ -66,7 +66,7 @@ export function verlauf(ws, u, gewichte = []) {
     const kg = koerpergewichtAm(gewichte, w.datum);
     let best = null, satz = null;
     for (const s of e.saetze) { const r = satzWert(u, s, kg); if (r && (!best || r.v > best.v)) { best = r; satz = s; } }
-    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz, saetze: e.saetze.filter(s => s.ok), start: !!w.start0, leicht: w.phase === 'deload' });
+    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz, saetze: e.saetze.filter(s => s.ok), start: !!w.start0, leicht: w.phase === 'deload' || !!e.schon });
   }
   const e = p.length ? p[p.length - 1].e : 'kg';
   return p.filter(x => x.e === e);
