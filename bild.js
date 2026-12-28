@@ -1,0 +1,98 @@
+// Zeichnungen: Symbole, Wochenhantel, Scheiben, Diagramme. Alles als SVG, ohne Bilddateien.
+import * as L from './logik.js';
+
+const P = {
+  hantel: 'M3 9.5v5M6.5 6v12M6.5 12h11M17.5 6v12M21 9.5v5',
+  kalender: 'M5.5 5.5h13A1.5 1.5 0 0 1 20 7v11.5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18.5V7a1.5 1.5 0 0 1 1.5-1.5zM4 10h16M8 3.5v4M16 3.5v4',
+  besteck: 'M6 3v6.5a2.5 2.5 0 0 0 5 0V3M8.5 12v9M8.5 3v5M17 21v-6.5M17 14.5c-1.9-.9-2.7-3-2.7-5.5 0-3 1-5.2 2.7-6z',
+  verlauf: 'M4 20h16M4.5 15.5 9.5 10l4 3.2L19.5 6M15.8 5.7l3.8.2-.2 3.9',
+  blase: 'M5.5 4.5h13A1.5 1.5 0 0 1 20 6v9a1.5 1.5 0 0 1-1.5 1.5H12l-4.5 4v-4h-2A1.5 1.5 0 0 1 4 15V6a1.5 1.5 0 0 1 1.5-1.5z',
+  regler: 'M4 7.5h8.5M17.5 7.5H20M4 16.5h2.5M11.5 16.5H20M15 5v5M9 14v5',
+  scan: 'M4 8V5.5A1.5 1.5 0 0 1 5.5 4H8M16 4h2.5A1.5 1.5 0 0 1 20 5.5V8M20 16v2.5a1.5 1.5 0 0 1-1.5 1.5H16M8 20H5.5A1.5 1.5 0 0 1 4 18.5V16M8 8.5v7M11 8.5v7M13.5 8.5v7M16 8.5v7',
+  lupe: 'M10.8 4.5a6.3 6.3 0 1 0 0 12.6 6.3 6.3 0 0 0 0-12.6zM15.5 15.5 20 20',
+  haken: 'M5 12.8 10 17.5 19.5 7', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
+  zurueck: 'M14.5 5l-7 7 7 7', weiter: 'M9.5 5l7 7-7 7', kreuz: 'M6 6l12 12M18 6 6 18', hoch: 'M6 14.5 12 8.5l6 6', runter: 'M6 9.5l6 6 6-6',
+  punkte: 'M5.5 12h.01M12 12h.01M18.5 12h.01', tausch: 'M7 4.5 3.5 8 7 11.5M3.5 8H17M17 12.5l3.5 3.5-3.5 3.5M20.5 16H7',
+  licht: 'M13 3 6 13.5h5L10 21l7.5-11h-5z', loeschen: 'M9.5 4.5l-6 7.5 6 7.5H19a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 19 4.5zM12 9.5l5 5M17 9.5l-5 5',
+  stern: 'M12 4l2.4 5 5.5.7-4 3.8 1 5.5L12 16.3 7.1 19l1-5.5-4-3.8 5.5-.7z', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.3l3 1.8',
+  waage: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5zM8 10.5a5.5 5.5 0 0 1 8 0l-2 2a2.8 2.8 0 0 0-4 0zM12 11l1-2',
+};
+export const symbol = (n, k = '') => `<svg class="sym ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+const REGION = { o: 'var(--blau)', u: 'var(--rot)', r: 'var(--gelb)', g: 'var(--gelb)' };
+export const regionFarbe = r => REGION[r] || 'var(--stahl)';
+
+// Die Woche als Hantel: Jedes geschaffte Training steckt eine Scheibe auf.
+export function wochenhantel(tage) {
+  const hoehen = [112, 112, 96, 82, 70, 60, 52], n = Math.max(1, tage.length), b = Math.min(46, (398 - 112 - 34) / n - 5), m = 60;
+  let x = 112, s = '';
+  tage.forEach((t, i) => {
+    const h = hoehen[Math.min(i, 6)], y = m - h / 2, f = regionFarbe(t.region);
+    s += `<rect x="${x.toFixed(1)}" y="${y}" width="${b.toFixed(1)}" height="${h}" rx="7" ${t.fertig ? `fill="${f}"` : `fill="#000" stroke="${t.heute ? 'var(--text)' : 'var(--linie2)'}" stroke-width="2"${t.aus ? ' stroke-dasharray="4 5"' : ''}`}/>`
+      + `<text x="${(x + b / 2).toFixed(1)}" y="${m + 6.5}" text-anchor="middle" fill="${t.fertig ? (t.region === 'g' ? '#000' : '#fff') : t.heute ? 'var(--text)' : 'var(--leise)'}">${t.kurz}</text>`;
+    x += b + 5;
+  });
+  const alle = tage.length && tage.every(t => t.fertig || t.aus);
+  return `<svg class="wochenhantel" viewBox="0 0 398 120" role="img" aria-label="${tage.filter(t => t.fertig).length} von ${tage.length} Trainings dieser Woche geschafft">
+    <rect x="-10" y="55" width="112" height="10" fill="var(--stahl)"/><rect x="100" y="52" width="288" height="16" rx="2" fill="var(--stahl2)"/><rect x="94" y="40" width="11" height="40" rx="3" fill="var(--stahl)"/>
+    ${alle ? `<rect x="${x + 1}" y="42" width="13" height="36" rx="3" fill="var(--text)"/>` : ''}${s}</svg>`;
+}
+
+const SCH = { 25: ['var(--rot)', 30], 20: ['var(--blau)', 30], 15: ['var(--gelb)', 25], 10: ['var(--gruen)', 21], 5: ['var(--text)', 16], 2.5: ['#6a7075', 13], 1.25: ['#a4a9ad', 10] };
+export function scheibenBild(kg) {
+  const { l, rest } = L.scheiben(kg); if (!l.length) return '';
+  const b = 7, w = 16 + l.length * (b + 1.5) + 6;
+  return `<svg class="scheiben" width="${w}" height="32" viewBox="0 0 ${w} 32" aria-hidden="true"><rect x="0" y="13.5" width="${w}" height="5" rx="1" fill="var(--stahl2)"/><rect x="8" y="9" width="4" height="14" rx="1" fill="var(--stahl)"/>${l.map((s, i) => `<rect x="${15 + i * (b + 1.5)}" y="${16 - SCH[s][1] / 2}" width="${b}" height="${SCH[s][1]}" rx="2" fill="${SCH[s][0]}"/>`).join('')}</svg><span>${l.map(s => L.fmt(s, 2)).join(' + ')}${rest ? ` (Rest ${L.fmt(rest, 2)})` : ''} je Seite</span>`;
+}
+
+function stufen(a, b, n = 3) {
+  const roh = (b - a) / n || 1, p = 10 ** Math.floor(Math.log10(roh)), s = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => x >= roh) || roh, l = [];
+  for (let v = Math.ceil(a / s) * s; v <= b + 1e-9; v += s) l.push(Math.round(v * 1000) / 1000);
+  return l.length < 2 && n < 12 ? stufen(a, b, n * 2) : l;
+}
+export const daten = new Map();
+
+// Linie über die Zeit. p: [{ d, v, m?, t }], m = geglätteter Wert, t = Text zum Antippen
+export function linie(id, p, { b = 360, h = 190, farbe = 'var(--blau)', einheit = 'kg', stellen = 1 } = {}) {
+  if (p.length < 2) return '';
+  const o = 16, u = 26, l = 8, r = 46, xs = p.map(x => L.vonIso(x.d).getTime()), x0 = xs[0], x1 = xs.at(-1);
+  const ys = p.flatMap(x => x.m == null ? [x.v] : [x.v, x.m]); let a = Math.min(...ys), z = Math.max(...ys); const luft = Math.max((z - a) * 0.15, z * 0.01, 0.5); a -= luft; z += luft;
+  const X = t => l + (x1 === x0 ? 0.5 : (t - x0) / (x1 - x0)) * (b - l - r), Y = v => o + (1 - (v - a) / (z - a)) * (h - o - u);
+  const pt = p.map((q, i) => ({ x: X(xs[i]), y: Y(q.m ?? q.v), y2: Y(q.v), q }));
+  daten.set(id, { pt, einheit, stellen, b, h });
+  const ende = pt.at(-1), jahr = p[0].d.slice(0, 4) !== p.at(-1).d.slice(0, 4), dt = s => L.tagMonat(s) + (jahr ? s.slice(2, 4) : '');
+  return `<div class="diagramm" data-diagramm="${id}"><svg width="${b}" height="${h}" viewBox="0 0 ${b} ${h}" role="img" aria-label="Verlauf von ${L.fmt(p[0].m ?? p[0].v, stellen)} auf ${L.fmt(p.at(-1).m ?? p.at(-1).v, stellen)} ${einheit}">
+    ${stufen(a, z).map(v => `<line x1="${l}" x2="${b - r}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}" class="gitter"/><text x="${b - r + 8}" y="${(Y(v) + 4).toFixed(1)}" class="achse">${L.fmt(v, 1)}</text>`).join('')}
+    ${p[0].m != null ? pt.map(q => `<circle cx="${q.x.toFixed(1)}" cy="${q.y2.toFixed(1)}" r="2.5" fill="var(--leise)" opacity=".6"/>`).join('') : ''}
+    <polyline points="${pt.map(q => `${q.x.toFixed(1)},${q.y.toFixed(1)}`).join(' ')}" fill="none" stroke="${farbe}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+    ${p[0].m == null && pt.length <= 40 ? pt.map(q => `<circle cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="4" fill="${farbe}" stroke="#000" stroke-width="2"/>`).join('') : ''}
+    <circle cx="${ende.x.toFixed(1)}" cy="${ende.y.toFixed(1)}" r="5" fill="${farbe}" stroke="#000" stroke-width="2"/>
+    <g class="faden" hidden><line y1="${o - 6}" y2="${h - u}" class="fadenlinie"/><circle r="6" fill="var(--text)" stroke="#000" stroke-width="2"/></g>
+    <text x="${l}" y="${h - 6}" class="achse">${dt(p[0].d)}</text><text x="${b - r}" y="${h - 6}" class="achse" text-anchor="end">${dt(p.at(-1).d)}</text></svg><p class="ablesen" aria-live="polite"></p></div>`;
+}
+export function mini(p, farbe) {
+  if (p.length < 2) return '<svg class="mini" width="72" height="26"></svg>';
+  const v = p.map(x => x.v), a = Math.min(...v), z = Math.max(...v), t = p.map(x => L.vonIso(x.d).getTime()), d = t.at(-1) - t[0] || 1, X = i => 3 + (t[i] - t[0]) / d * 66, Y = x => 22 - (z === a ? 0.5 : (x - a) / (z - a)) * 18;
+  return `<svg class="mini" width="72" height="26" viewBox="0 0 72 26" aria-hidden="true"><polyline points="${v.map((x, i) => `${X(i).toFixed(1)},${Y(x).toFixed(1)}`).join(' ')}" fill="none" stroke="${farbe}" stroke-width="2" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${X(v.length - 1).toFixed(1)}" cy="${Y(v.at(-1)).toFixed(1)}" r="3" fill="${farbe}"/></svg>`;
+}
+// Säulen für Kalorien pro Tag mit Ziellinie
+export function saeulen(id, t, { b = 360, h = 170, ziel }) {
+  const o = 14, u = 24, r = 46, max = Math.max(ziel || 0, ...t.map(x => x.v)) * 1.12 || 1, Y = v => o + (1 - v / max) * (h - o - u), w = (b - r) / t.length, sb = Math.min(20, w - 3);
+  daten.set(id, { pt: t.map((q, i) => ({ x: i * w + w / 2, y: Y(q.v), q: { d: q.d, v: q.v, t: q.v ? '' : 'nichts eingetragen' } })), einheit: 'kcal', stellen: 0, b, h });
+  return `<div class="diagramm" data-diagramm="${id}"><svg width="${b}" height="${h}" viewBox="0 0 ${b} ${h}" role="img" aria-label="Kalorien der letzten ${t.length} Tage"><line x1="0" x2="${b - r}" y1="${h - u}" y2="${h - u}" class="gitter"/>
+    ${t.map((q, i) => q.v ? `<path d="M${(i * w + (w - sb) / 2).toFixed(1)} ${h - u}V${(Y(q.v) + 4).toFixed(1)}q0-4 4-4h${(sb - 8).toFixed(1)}q4 0 4 4V${h - u}z" fill="var(--blau)"/>` : '').join('')}
+    ${ziel ? `<line x1="0" x2="${b - r}" y1="${Y(ziel).toFixed(1)}" y2="${Y(ziel).toFixed(1)}" class="ziellinie"/><text x="${b - r + 6}" y="${(Y(ziel) + 4).toFixed(1)}" class="achse">${L.fmt(ziel)}</text><text x="${b - r + 6}" y="${(Y(ziel) + 18).toFixed(1)}" class="achse">Ziel</text>` : ''}
+    <g class="faden" hidden><line y1="${o - 6}" y2="${h - u}" class="fadenlinie"/><circle r="5" fill="var(--text)" stroke="#000" stroke-width="2"/></g>
+    ${t.map((q, i) => i % Math.ceil(t.length / 7) === 0 ? `<text x="${(i * w + w / 2).toFixed(1)}" y="${h - 6}" class="achse" text-anchor="middle">${L.KURZ[L.wtag(q.d)]}</text>` : '').join('')}</svg><p class="ablesen" aria-live="polite"></p></div>`;
+}
+// Antippen und Ziehen im Diagramm
+export function ablesen(el, clientX) {
+  const d = daten.get(el.dataset.diagramm); if (!d) return;
+  const r = el.querySelector('svg').getBoundingClientRect(), x = (clientX - r.left) * d.b / r.width; let n = d.pt[0];
+  for (const q of d.pt) if (Math.abs(q.x - x) < Math.abs(n.x - x)) n = q;
+  const g = el.querySelector('.faden'); g.removeAttribute('hidden');
+  g.querySelector('line').setAttribute('x1', n.x); g.querySelector('line').setAttribute('x2', n.x);
+  g.querySelector('circle').setAttribute('cx', n.x); g.querySelector('circle').setAttribute('cy', n.y);
+  const p = el.querySelector('.ablesen'), wert = document.createElement('b'); wert.textContent = `${L.fmt(n.q.v, d.stellen)} ${d.einheit}`;
+  p.replaceChildren(wert, ` ${L.KURZ[L.wtag(n.q.d)]}, ${L.tagMonat(n.q.d)}${n.q.t ? `, ${n.q.t}` : ''}`);
+}

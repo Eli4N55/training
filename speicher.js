@@ -1,0 +1,38 @@
+// Speicher auf dem Gerät (IndexedDB). Es wird nichts ins Netz geschickt.
+const NAME = 'training', LADEN = 'daten';
+let verbindung = null;
+
+function oeffne() {
+  return verbindung ||= new Promise((ok, nein) => {
+    const r = indexedDB.open(NAME, 1);
+    r.onupgradeneeded = () => { r.result.createObjectStore(LADEN); };
+    r.onsuccess = () => {
+      const db = r.result;
+      db.onclose = () => { verbindung = null; };
+      db.onversionchange = () => { db.close(); verbindung = null; };
+      ok(db);
+    };
+    r.onerror = () => { verbindung = null; nein(r.error); };
+  });
+}
+// iOS trennt die Verbindung manchmal im Hintergrund, deshalb ein zweiter Versuch
+async function tue(modus, f, nochmal = true) {
+  try {
+    const db = await oeffne();
+    return await new Promise((ok, nein) => {
+      const t = db.transaction(LADEN, modus), q = f(t.objectStore(LADEN));
+      t.oncomplete = () => ok(Array.isArray(q) ? q.map(x => x.result) : q?.result);
+      t.onerror = () => nein(t.error); t.onabort = () => nein(t.error || new Error('Abgebrochen'));
+    });
+  } catch (e) {
+    if (!nochmal) throw e;
+    verbindung = null; return tue(modus, f, false);
+  }
+}
+export async function alles() {
+  const [k, v] = await tue('readonly', s => [s.getAllKeys(), s.getAll()]);
+  return new Map(k.map((x, i) => [x, v[i]]));
+}
+export const schreibe = (k, v) => tue('readwrite', s => s.put(v, k));
+export const loesche = k => tue('readwrite', s => s.delete(k));
+export const ersetzeAlles = paare => tue('readwrite', s => [s.clear(), ...paare.map(([k, v]) => s.put(v, k))]);
