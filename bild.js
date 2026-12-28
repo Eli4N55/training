@@ -16,10 +16,12 @@ const P = {
   licht: 'M13 3 6 13.5h5L10 21l7.5-11h-5z', loeschen: 'M9.5 4.5l-6 7.5 6 7.5H19a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 19 4.5zM12 9.5l5 5M17 9.5l-5 5',
   stern: 'M12 4l2.4 5 5.5.7-4 3.8 1 5.5L12 16.3 7.1 19l1-5.5-4-3.8 5.5-.7z', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.3l3 1.8',
   sonnenauf: 'M3.5 18.5h17M6.5 15a5.5 5.5 0 0 1 11 0M12 4.5V7M5 8.3l1.7 1.7M19 8.3 17.3 10', sonne: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4', mond: 'M19.5 14.3A7.8 7.8 0 0 1 9.7 4.5a7.8 7.8 0 1 0 9.8 9.8z',
+  pille: 'M12.3 5.8a4.2 4.2 0 0 1 5.9 5.9l-6.5 6.5a4.2 4.2 0 0 1-5.9-5.9zM9 9l6 6',
   apfel: 'M12 8.2c-2-1.7-6.2-1.3-6.2 3.6 0 4 2.6 8 4.5 8 .7 0 1.1-.4 1.7-.4s1 .4 1.7.4c1.9 0 4.5-4 4.5-8 0-4.9-4.2-5.3-6.2-3.6zM12 8.2c0-2.2 1-3.6 2.7-4.3',
   flamme: 'M12 3.2c.6 3-3.9 5-3.9 9.6A4.6 4.6 0 0 0 12.4 20.8a5 5 0 0 0 4.7-5.2c0-3-1.9-4.3-2.4-6.6-1 .5-1.6 1.3-1.8 2.4C11.5 9.2 13.3 6 12 3.2z', berg: 'M3 19 9.5 7.5 13.5 14.5 15.8 11 21 19zM8 10.2l1.7 1.5 1.5-1.2',
   figur: 'M12 3.6a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2zM4.8 10l7.2 1.3L19.2 10M12 11.3v4.2M12 15.5 8.6 21M12 15.5l3.4 5.5', auf: 'M12 19V6M6.5 11.5 12 6l5.5 5.5', gleich: 'M6 9.5h12M6 14.5h12', ab: 'M12 5v13M6.5 12.5 12 18l5.5-5.5',
   welle: 'M3 15.5c2.2 0 2.8-7 5.2-7s3 9 5.4 9 2.6-11.5 5-11.5c1 0 1.6.6 2.4 1.6', spielen: 'M8 5.5v13l10.5-6.5z', pause: 'M8.5 5.5v13M15.5 5.5v13', drehen: 'M4.5 12c0-2 3.4-3.7 7.5-3.7s7.5 1.7 7.5 3.7-3.4 3.7-7.5 3.7M14.5 12.8 12 15.7l3 2.4', ziel: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z', stapel: 'M6 5.5h12M6 9.5h12M6 13.5h12M6 17.5h12M12 3v18',
+  fieber: 'M10 13.2V5.4a2 2 0 0 1 4 0v7.8a4.2 4.2 0 1 1-4 0zM12 9.5v7.6M17.5 6h2.5M17.5 9.5H19',
   waage: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5zM8 10.5a5.5 5.5 0 0 1 8 0l-2 2a2.8 2.8 0 0 0-4 0zM12 11l1-2',
 };
 export const symbol = (n, k = '') => `<svg class="sym ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
@@ -48,20 +50,11 @@ export function netz(l) {
 }
 export const scheibeGross = () => '<svg class="scheibegross" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="149" fill="#000" fill-opacity=".16"/><circle cx="150" cy="150" r="126" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2.5"/><circle cx="150" cy="150" r="96" fill="#fff" fill-opacity=".09"/><circle cx="150" cy="150" r="42" fill="#000" fill-opacity=".28"/><circle cx="150" cy="150" r="18" fill="#000" fill-opacity=".55"/></svg>';
 
-// Die Woche als Hantel: Jedes geschaffte Training steckt eine Scheibe auf.
-export function wochenhantel(tage) {
-  const hoehen = [112, 112, 96, 82, 70, 60, 52], n = Math.max(1, tage.length), b = Math.min(46, (398 - 112 - 34) / n - 5), m = 60;
-  let x = 112, s = '';
-  tage.forEach((t, i) => {
-    const h = hoehen[Math.min(i, 6)], y = m - h / 2, f = regionFarbe(t.region);
-    s += `<rect x="${x.toFixed(1)}" y="${y}" width="${b.toFixed(1)}" height="${h}" rx="7" ${t.fertig ? `fill="${f}"` : `fill="#000" stroke="${t.heute ? 'var(--text)' : 'var(--linie2)'}" stroke-width="2"${t.aus ? ' stroke-dasharray="4 5"' : ''}`}/>`
-      + `<text x="${(x + b / 2).toFixed(1)}" y="${m + 6.5}" text-anchor="middle" fill="${t.fertig ? (t.region === 'g' ? '#000' : '#fff') : t.heute ? 'var(--text)' : 'var(--leise)'}">${t.kurz}</text>`;
-    x += b + 5;
-  });
-  const alle = tage.length && tage.every(t => t.fertig || t.aus);
-  return `<svg class="wochenhantel" viewBox="0 0 398 120" role="img" aria-label="${tage.filter(t => t.fertig).length} von ${tage.length} Trainings dieser Woche geschafft">
-    <rect x="-10" y="55" width="112" height="10" fill="var(--stahl)"/><rect x="100" y="52" width="288" height="16" rx="2" fill="var(--stahl2)"/><rect x="94" y="40" width="11" height="40" rx="3" fill="var(--stahl)"/>
-    ${alle ? `<rect x="${x + 1}" y="42" width="13" height="36" rx="3" fill="var(--text)"/>` : ''}${s}</svg>`;
+// Die Woche als Hantel: Jedes geschaffte Training steckt eine Scheibe auf, jede Scheibe ist ein Knopf.
+// l = [{ id, kurz, name, region, lage, an }], Texte kommen fertig maskiert an. Die Lage ist zugleich die Klasse für das Aussehen.
+export function wochenhantel(l) {
+  const hoch = [94, 94, 81, 69, 59, 51, 44], alle = l.some(t => t.lage === 'fertig') && l.every(t => ['fertig', 'aus', 'frei'].includes(t.lage));
+  return `<div class="wochenhantel${l.length > 7 ? ' viele' : ''}" style="--n:${l.length}"><span class="griff"></span><div role="group" aria-label="Trainings der Woche">${l.map((t, i) => `<button data-a="scheibe" data-id="${t.id}" class="${t.lage}" style="--h:${hoch[Math.min(i, 6)]}%;--f:${regionFarbe(t.region)}${['g', 'r'].includes(t.region) ? ';--s:#000' : ''}" aria-pressed="${!!t.an}" aria-label="${t.name}"><i>${t.kurz}</i></button>`).join('')}${alle ? '<span class="klemme"></span>' : ''}</div></div>`;
 }
 
 const SCH = { 25: ['var(--rot)', 30], 20: ['var(--blau)', 30], 15: ['var(--gelb)', 25], 10: ['var(--gruen)', 21], 5: ['var(--text)', 16], 2.5: ['#6a7075', 13], 1.25: ['#a4a9ad', 10] };
@@ -106,10 +99,15 @@ export function saeulen(id, t, { b = 360, h = 170, ziel }) {
   const o = 14, u = 24, r = 46, max = Math.max(ziel || 0, ...t.map(x => x.v)) * 1.12 || 1, Y = v => o + (1 - v / max) * (h - o - u), w = (b - r) / t.length, sb = Math.min(20, w - 3);
   daten.set(id, { pt: t.map((q, i) => ({ x: i * w + w / 2, y: Y(q.v), q: { d: q.d, v: q.v, t: q.v ? '' : 'nichts eingetragen' } })), einheit: 'kcal', stellen: 0, b, h });
   return `<div class="diagramm" data-diagramm="${id}"><svg width="${b}" height="${h}" viewBox="0 0 ${b} ${h}" role="img" aria-label="Kalorien der letzten ${t.length} Tage"><line x1="0" x2="${b - r}" y1="${h - u}" y2="${h - u}" class="gitter"/>
-    ${t.map((q, i) => q.v ? `<path d="M${(i * w + (w - sb) / 2).toFixed(1)} ${h - u}V${(Y(q.v) + 4).toFixed(1)}q0-4 4-4h${(sb - 8).toFixed(1)}q4 0 4 4V${h - u}z" fill="${!ziel ? 'var(--gruen)' : Math.abs(q.v / ziel - 1) <= 0.1 ? 'var(--gruen)' : 'var(--gelb)'}"/>` : '').join('')}
+    ${t.map((q, i) => q.v ? `<path d="M${(i * w + (w - sb) / 2).toFixed(1)} ${h - u}V${(Y(q.v) + 4).toFixed(1)}q0-4 4-4h${(sb - 8).toFixed(1)}q4 0 4 4V${h - u}z" fill="${!ziel ? 'var(--gruen)' : Math.abs(q.v - (q.z || ziel)) <= (q.z || ziel) * 0.1 ? 'var(--gruen)' : 'var(--gelb)'}"/>` : '').join('')}
     ${ziel ? `<line x1="0" x2="${b - r}" y1="${Y(ziel).toFixed(1)}" y2="${Y(ziel).toFixed(1)}" class="ziellinie"/><text x="${b - r + 6}" y="${(Y(ziel) + 4).toFixed(1)}" class="achse">${L.fmt(ziel)}</text><text x="${b - r + 6}" y="${(Y(ziel) + 18).toFixed(1)}" class="achse">Ziel</text>` : ''}
     <g class="faden" hidden><line y1="${o - 6}" y2="${h - u}" class="fadenlinie"/><circle r="5" fill="var(--text)" stroke="#000" stroke-width="2"/></g>
     ${t.map((q, i) => i % Math.ceil(t.length / 7) === 0 ? `<text x="${(i * w + w / 2).toFixed(1)}" y="${h - 6}" class="achse" text-anchor="middle">${L.KURZ[L.wtag(q.d)]}</text>` : '').join('')}</svg><p class="ablesen" aria-live="polite"></p></div>`;
+}
+// Sieben Tage als Knöpfe mit Kürzel, Säule und Datum. w kommt aus L.essWoche, an ist der gezeigte Tag. Die feine Linie ist das Ziel.
+export function wochenleiste(w, an, heute) {
+  const text = x => x.kcal == null ? `${x.d < heute ? '' : 'noch '}nichts eingetragen` : `${L.fmt(x.kcal)}${x.ziel ? ` von ${L.fmt(x.ziel)}` : ''} kcal`;
+  return `<div class="wtage" role="group" aria-label="Tag wählen">${w.tage.map((x, i) => `<button class="${x.art}${x.d === heute ? ' heute' : ''}" data-a="etag" data-w="${x.d}" aria-pressed="${x.d === an}" ${x.d === heute ? 'aria-current="date"' : ''} aria-label="${x.d === heute ? 'Heute, ' : ''}${L.langDatum(x.d)}, ${text(x)}"><span>${L.KURZ[i]}</span><i ${x.ziel ? 'class="mitziel"' : ''}>${x.kcal ? `<b style="height:${Math.max(6, x.hoch * 100).toFixed(1)}%"></b>` : ''}</i><span class="nr">${L.vonIso(x.d).getDate()}</span></button>`).join('')}</div>`;
 }
 // Antippen und Ziehen im Diagramm
 export function ablesen(el, clientX) {

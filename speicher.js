@@ -16,12 +16,16 @@ function oeffne() {
   });
 }
 // iOS trennt die Verbindung manchmal im Hintergrund, deshalb ein zweiter Versuch
+// Zweites Fenster offen (Rechner, Android): nach jedem Speichern Bescheid geben
+const funk = globalThis.BroadcastChannel ? new BroadcastChannel('training-daten') : null; export const beiAenderung = f => { if (funk) funk.onmessage = f; };
+let gesperrt = false; export const nurLesen = () => { gesperrt = true; };
 async function tue(modus, f, nochmal = true) {
+  if (gesperrt && modus === 'readwrite') return;
   try {
     const db = await oeffne();
     return await new Promise((ok, nein) => {
       const t = db.transaction(LADEN, modus), q = f(t.objectStore(LADEN));
-      t.oncomplete = () => ok(Array.isArray(q) ? q.map(x => x.result) : q?.result);
+      t.oncomplete = () => { if (modus === 'readwrite') funk?.postMessage(1); ok(Array.isArray(q) ? q.map(x => x.result) : q?.result); };
       t.onerror = () => nein(t.error); t.onabort = () => nein(t.error || new Error('Abgebrochen'));
     });
   } catch (e) {

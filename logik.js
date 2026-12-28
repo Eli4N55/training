@@ -10,7 +10,9 @@ export const vonIso = s => { const [j, m, t] = s.split('-').map(Number); return 
 export const plus = (s, n) => { const d = vonIso(s); d.setDate(d.getDate() + n); return iso(d); };
 export const wtag = s => (vonIso(s).getDay() + 6) % 7;
 export const montag = s => plus(s, -wtag(s));
-export const abstand = (a, b) => Math.round((vonIso(b) - vonIso(a)) / 864e5);
+// Tage seit 1970, je Datum nur einmal gerechnet
+const TAGNR = new Map(), tagNr = s => { let n = TAGNR.get(s); if (n === undefined) { const [j, m, t] = s.split('-').map(Number); TAGNR.set(s, n = Date.UTC(j, m - 1, t) / 864e5); } return n; };
+export const abstand = (a, b) => tagNr(b) - tagNr(a);
 export const tagMonat = s => { const d = vonIso(s); return `${d.getDate()}.${d.getMonth() + 1}.`; };
 export const langDatum = s => { const d = vonIso(s); return `${TAGE[wtag(s)]}, ${d.getDate()}. ${MONATE[d.getMonth()]}`; };
 export function relativ(s, heute = iso()) {
@@ -23,12 +25,12 @@ export function relativ(s, heute = iso()) {
 /* ---------- Zahlen ---------- */
 export function zahl(t) {
   if (typeof t === 'number') return t;
-  const s = String(t ?? '').trim().replace(/\s/g, '').replace(',', '.');
+  const s = String(t ?? '').slice(0, 40).replace(/\s/g, '').replace(',', '.');
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
 }
 const formate = {};
 export const fmt = (n, d = 0) => n == null || Number.isNaN(n) ? '–'
-  : (formate[d] ||= new Intl.NumberFormat('de-DE', { maximumFractionDigits: d })).format(n);
+  : (formate[d] ||= new Intl.NumberFormat('de-DE', { maximumFractionDigits: d })).format(Math.abs(n) < 0.5 / 10 ** d ? 0 : n).replace(/^-(?=0$)/, '');
 const summe = a => a.reduce((x, y) => x + y, 0);
 const mittel = a => a.length ? summe(a) / a.length : NaN;
 export const runde = (n, s) => Math.round(n / s) * s;
@@ -57,16 +59,18 @@ export function satzWert(u, s, kg) {
   }
 }
 
+// Nur bei diesen Arten steckt das Körpergewicht im Ergebnis
+export const MITKOERPER = ['zusatz', 'hilfe'];
 export const sortiert = ws => [...ws].filter(w => w.ende).sort((a, b) => a.datum === b.datum ? (a.start || 0) - (b.start || 0) : a.datum < b.datum ? -1 : 1);
 
 export function verlauf(ws, u, gewichte = []) {
   const p = [];
-  for (const w of sortiert(ws)) {
-    const e = w.ueb.find(x => x.id === u.id); if (!e) continue;
-    const kg = koerpergewichtAm(gewichte, w.datum);
+  for (const w of sortiert(ws.filter(w => w.ueb.some(x => x.id === u.id)))) {
+    const e = w.ueb.find(x => x.id === u.id);
+    const kg = MITKOERPER.includes(u.art) ? koerpergewichtAm(gewichte, w.datum) : null;
     let best = null, satz = null;
     for (const s of e.saetze) { const r = satzWert(u, s, kg); if (r && (!best || r.v > best.v)) { best = r; satz = s; } }
-    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz, saetze: e.saetze.filter(s => s.ok), start: !!w.start0, leicht: w.phase === 'deload' || !!e.schon });
+    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz, saetze: e.saetze.filter(s => s.ok), start: !!w.start0, leicht: w.phase === 'deload' || w.phase === 'einstieg' || !!e.schon, ...(w.phase === 'einstieg' ? { ein: true } : {}) });
   }
   const e = p.length ? p[p.length - 1].e : 'kg';
   return p.filter(x => x.e === e);
@@ -134,7 +138,7 @@ export function erledigt(ws, tagId, mo) {
 
 const SCHEIBEN = [25, 20, 15, 10, 5, 2.5, 1.25];
 export function scheiben(kg) {
-  const l = []; let r = Math.max(0, kg || 0);
+  const l = []; let r = Math.min(2000, Math.max(0, kg || 0));
   for (const s of SCHEIBEN) while (r >= s - 1e-9) { l.push(s); r -= s; }
   return { l, rest: Math.round(r * 100) / 100 };
 }
@@ -145,9 +149,12 @@ export function jeSeite(u, kg, stange) {
 }
 
 /* ---------- Körpergewicht ---------- */
+const GLATT = new WeakMap(); // je Liste nur einmal gerechnet, denn jede Änderung legt eine neue Liste an
 export function glatt(gewichte) {
+  if (GLATT.has(gewichte)) return GLATT.get(gewichte);
   const g = [...gewichte].sort((a, b) => a.d < b.d ? -1 : 1);
-  return g.map(x => { const f = g.filter(y => { const n = abstand(y.d, x.d); return n >= 0 && n < 7; }); return { d: x.d, kg: x.kg, m: mittel(f.map(y => y.kg)) }; });
+  const t = g.map(x => tagNr(x.d)); let i = 0; // Fenster wandert mit, damit es auch nach Jahren schnell bleibt
+  const r = g.map((x, j) => { while (t[j] - t[i] > 6) i++; return { d: x.d, kg: x.kg, m: mittel(g.slice(i, j + 1).map(y => y.kg)) }; }); GLATT.set(gewichte, r); return r;
 }
 
 /* ---------- Kalorienziel ---------- */
@@ -158,15 +165,44 @@ export const schrittStufe = n => !(n > 0) ? null : n < 5000 ? 4000 : n < 8000 ? 
 // Alltag: Ruhe mal 1,3 für Sitzen, Stehen und Verdauung, bis 17 mal 1,45, weil der Körper wächst. Harte Arbeit zählt extra.
 // Gehen kostet je Kilogramm etwa 0,36 kcal auf 1.000 Schritte, ein Krafttraining etwa 3,5 kcal je Kilogramm.
 export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart } = {}) {
-  if (![kg, cm, alter].every(x => x > 0)) return null;
+  if (!(kg > 25 && kg <= 300 && cm >= 100 && cm <= 250 && alter >= 5 && alter <= 110)) return null; // Tippfehler ergeben kein Ziel
   const jung = alter < 18, grund = jung ? (g === 'w' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2) : 10 * kg + 6.25 * cm - 5 * alter + (g === 'w' ? -161 : 5);
   const alltag = grund * ((jung ? 1.45 : 1.3) + (hart ? 0.25 : 0)), gehen = kg * 0.36 * (schritte > 0 ? schritte : 6500) / 1000, training = kg * 0.5 * (sport ?? 3);
   return { grund, alltag, gehen, training, umsatz: alltag + gehen + training, jung };
 }
 
 /* ---------- Lebensmittel ---------- */
-export const naehr = (p, g) => { const f = g / 100; return { kcal: (p.kcal || 0) * f, e: (p.e || 0) * f, k: (p.k || 0) * f, f: (p.f || 0) * f }; };
-export const addiere = l => l.reduce((a, x) => ({ kcal: a.kcal + x.kcal, e: a.e + x.e, k: a.k + x.k, f: a.f + x.f }), { kcal: 0, e: 0, k: 0, f: 0 });
+// Ballaststoffe, Zucker, Salz und gesättigte Fettsäuren fehlen oft. Dann steht hier null und nicht 0. Unmögliche Angaben zählen auch als unbekannt.
+export const MEHR = ['b', 'z', 's', 'gf'];
+const bekannt = (p, k) => typeof p[k] === 'number' && p[k] >= 0 && p[k] <= (k === 'z' && p.k != null ? p.k + 1 : k === 'gf' && p.f != null ? p.f + 1 : 100);
+export const naehr = (p, g) => { const f = g / 100, r = { kcal: (p.kcal || 0) * f, e: (p.e || 0) * f, k: (p.k || 0) * f, f: (p.f || 0) * f }; for (const k of MEHR) r[k] = bekannt(p, k) ? p[k] * f : null; return r; };
+// ohne: wie viele kcal aus Einträgen stammen, bei denen der Wert fehlt. Geht auch mit Summen und mit Werten ohne die neuen Felder.
+export const addiere = l => l.reduce((a, x) => {
+  a.kcal += x.kcal; a.e += x.e; a.k += x.k; a.f += x.f;
+  for (const k of MEHR) { a[k] += x[k] || 0; a.ohne[k] += x.ohne ? x.ohne[k] : x[k] == null ? x.kcal : 0; }
+  return a;
+}, { kcal: 0, e: 0, k: 0, f: 0, b: 0, z: 0, s: 0, gf: 0, ohne: { b: 0, z: 0, s: 0, gf: 0 } });
+
+/* ---------- Wochenleiste im Tagebuch ---------- */
+// Sieben Tage ab Montag, je Tag eine Säule. kcal(d) ist null, wenn nichts eingetragen ist, ziel(d) fehlt ohne Kalorienziel.
+// hoch geht von 0 bis 1 und reicht bis 125 % vom Tagesziel, ohne Ziel bis zum höchsten Tag der Woche.
+// art: kommt (Zukunft), leer, ohne (kein Ziel), gut (höchstens 10 % daneben), offen (heute, da wird noch gegessen), daneben
+export const SAEULE_BIS = 1.25;
+export function essWoche(tag, heute, kcal, ziel) {
+  const mo = montag(tag), t = Array.from({ length: 7 }, (_, i) => { const d = plus(mo, i); return { d, kcal: kcal(d) ?? null, ziel: ziel(d) || 0 }; }), max = Math.max(...t.map(x => x.kcal || 0));
+  for (const x of t) {
+    const q = x.ziel ? x.kcal / x.ziel : 0;
+    x.hoch = x.ziel ? Math.min(1, q / SAEULE_BIS) : max ? x.kcal / max : 0;
+    x.art = x.d > heute ? 'kommt' : !x.kcal ? 'leer' : !x.ziel ? 'ohne' : Math.abs(x.kcal - x.ziel) <= x.ziel * 0.1 ? 'gut' : x.d === heute && q < 1 ? 'offen' : 'daneben';
+  }
+  const voll = t.filter(x => x.kcal > 0 && x.d < heute), m = k => mittel(voll.map(x => x[k]));
+  return { mo, so: plus(mo, 6), tage: t, schnitt: voll.length > 1 ? { n: voll.length, kcal: m('kcal'), ziel: voll.every(x => x.ziel) ? m('ziel') : 0 } : null };
+}
+// Eine Woche vor oder zurück, der Wochentag bleibt. Weiter als zehn Jahre zurück oder eine Woche voraus geht es nicht, dann kommt null. In der laufenden Woche höchstens bis heute.
+export function wocheWeiter(tag, r, heute) {
+  const d = plus(tag, 7 * r), w = abstand(montag(heute), montag(d)) / 7;
+  return w > 1 || w < -520 ? null : w === 0 && d > heute ? heute : d;
+}
 
 export const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss')
   .replace(/ae/g, 'a').replace(/oe/g, 'o').replace(/ue/g, 'u').replace(/(\d),(\d)/g, '$1.$2').replace(/[^a-z0-9.%]+/g, ' ').trim();
@@ -222,6 +258,14 @@ export function suche(idx, frage, max = 40) {
   return l;
 }
 
+// Zeilen aus lebensmittel.json. Leere Ballaststoffe heißen im BLS „nicht nachweisbar“, zählen also als 0 (Butter, Lachs, Feta).
+// Nur bei diesen fehlt die Angabe wirklich. Fehlende gesättigte Fettsäuren (gf) bleiben weg.
+const OHNE_B = 'C549000 F511100 F511600 H151000 H610100 H610132 H610182 P355000 R172000 R411000 R421300 S151000 S151100 S152000';
+export const ausBls = l => l.map(([c, n, kcal, e, k, f, b, z, s, gf]) => {
+  const p = { kcal, e, k, f, b: b ?? (OHNE_B.includes(c) ? null : 0), z, s }; if (gf != null) p.gf = gf;
+  return { c, n, p };
+});
+
 /* ---------- Barcode und Open Food Facts ---------- */
 export function eanOk(c) {
   if (!/^(\d{8}|\d{12,14})$/.test(c)) return false;
@@ -235,7 +279,10 @@ export function offProdukt(p, code) {
   let kcal = w('energy-kcal'); if (kcal == null) { const kj = w('energy-kj') ?? w('energy'); if (kj != null) kcal = kj / 4.184; }
   const name = String(p.product_name_de || p.product_name || '').trim().slice(0, 120);
   const marke = (Array.isArray(p.brands) ? p.brands.map(b => String(b).replace(/^[a-z]{2}:/, '').replace(/[_-]+/g, ' ')).sort((a, b) => b.length - a.length)[0] || '' : String(p.brands || '').split(',')[0]).trim().slice(0, 60);
-  const werte = { kcal: kcal == null ? null : Math.round(kcal), e: w('proteins'), k: w('carbohydrates'), f: w('fat'), b: w('fiber'), z: w('sugars'), s: w('salt') };
+  // Was nicht sein kann, wird null statt falsch: über 100 g, mehr gesättigtes Fett als Fett, mehr Zucker als Kohlenhydrate. Kleine Rundungsfehler werden gekappt.
+  const teil = (x, g) => { const h = Math.min(g ?? 100, 100); return x == null || x > h * 1.02 + 0.2 ? null : Math.min(x, h); };
+  const k = w('carbohydrates'), f = w('fat'), na = w('sodium');
+  const werte = { kcal: kcal == null ? null : Math.round(kcal), e: w('proteins'), k, f, b: teil(w('fiber')), z: teil(w('sugars'), k), s: teil(w('salt') ?? (na == null ? null : Math.round(na * 250) / 100)), gf: teil(w('saturated-fat'), f) };
   const einheit = /\b(ml|cl|l|liter)\b/i.test(String(p.quantity || '').replace(/(\d)([a-z])/gi, '$1 $2')) || /ml/i.test(p.product_quantity_unit || '') ? 'ml' : 'g';
   const pg = Number(p.serving_quantity), ganz = Number(p.product_quantity);
   return {
@@ -257,6 +304,7 @@ export function essensplan(ziel, vorlagen, map, stueck, start = 0) {
   const wahl = (k, i) => { const l = vorlagen[k]; return l[(i + start) % l.length]; }, tage = [];
   for (let i = 0; i < 7; i++) {
     const m = [['frueh', 'frueh', i], ['mittag', 'mittag', i], ['snack', 'snack', i], ['abend', 'abend', i + 1]];
+    if (ziel.kcal < 1500) m.splice(2, 1); // Mit Zwischenmahlzeit wäre es immer zu viel
     if (ziel.kcal >= 2500) m.splice(2, 0, ['snack', 'extra', i]);
     if (ziel.kcal >= 3300) m.push(['snack', 'extra', i + 2]);
     tage.push(skaliere(m.map(([mz, k, j]) => { const v = wahl(k, j); return { mz, k, n: v.n, t: v.t.map(([c, g, r]) => ({ c, g0: g, g, r })) }; }), ziel, map, stueck));
@@ -278,11 +326,24 @@ export function skaliere(mahl, ziel, map, stueck) {
   return mahl;
 }
 
+/* ---------- Sicherung säubern ---------- */
+// Nur Namen und Notizen dürfen alle Zeichen haben, die schützt die Anzeige selbst. In Kennungen, Einheiten und Tagen fallen die Zeichen weg,
+// mit denen eine fremde Datei Knöpfe, Links oder eine Umleitung in die Seite schreiben könnte.
+const FREI = ['n', 'name', 'marke', 'hinweis', 'pn', 'text'], NIE = ['__proto__', 'constructor', 'prototype'];
+export function sauber(v, feld = '') {
+  if (typeof v === 'string') return FREI.includes(feld) ? v : v.replace(/[<>"'&`]/g, '');
+  if (Array.isArray(v)) return v.map(x => sauber(x, feld));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k]) => !NIE.includes(k)).map(([k, x]) => [sauber(k), sauber(x, feld === 'unotiz' ? 'n' : k)]));
+  return v;
+}
+
 /* ---------- Text von Claude oder CSV einlesen ---------- */
 export function jsonAusText(text) {
   const s = String(text || '').replace(/^\uFEFF/, ''); const kandidaten = [];
-  const block = /```(?:json)?\s*([\s\S]*?)```/i.exec(s); if (block) kandidaten.push(block[1]);
+  const block = /```(?:json)?([\s\S]*?)```/i.exec(s); if (block) kandidaten.push(block[1]);
   const a = s.search(/[[{]/), e = Math.max(s.lastIndexOf('}'), s.lastIndexOf(']')); if (a >= 0 && e > a) kandidaten.push(s.slice(a, e + 1));
+  // Eckige oder geschweifte Klammern im Text davor oder dahinter
+  const b = s.search(/\{\s*["“”„‟]/), z = s.lastIndexOf('}'); if (b >= 0 && z > b) kandidaten.push(s.slice(b, z + 1));
   for (const k of kandidaten) for (const v of [k, k.replace(/[“”„‟]/g, '"').replace(/[‘’‚]/g, "'").replace(/\u00a0/g, ' ').replace(/,\s*([}\]])/g, '$1')]) {
     try { const o = JSON.parse(v); if (o && typeof o === 'object') return o; } catch { /* nächster Versuch */ }
   }
@@ -374,10 +435,13 @@ export function lesePlan(o, finde) {
 }
 export function leseZutaten(l) {
   const r = [];
-  for (const z of (Array.isArray(l) ? l : []).slice(0, 40)) {
+  for (const y of (Array.isArray(l) ? l : []).slice(0, 40)) {
+    const z = Object.fromEntries(Object.entries(y || {}).map(([k, v]) => [k, k !== 'name' && typeof v === 'string' ? v.replace(/^\s*(ca\.?|etwa|rund|~)\s*/i, '').replace(/\s*(gramm|kcal|ml|g)\s*$/i, '') : v])); // „ca. 150 g“ ist auch eine Zahl
     const n = text(z?.name), g = bereich(z?.gramm, 0.5, 5000); if (!n || g == null) continue;
-    const p = { kcal: bereich(z.kcal_100, 0, 930), e: bereich(z.eiweiss_100, 0, 100), k: bereich(z.kh_100, 0, 100), f: bereich(z.fett_100, 0, 100) };
-    r.push({ n, g: Math.round(g), p: Object.values(p).every(v => v != null) ? p : null });
+    const p = { kcal: bereich(z.kcal_100, 0, 930), e: bereich(z.eiweiss_100, 0, 100), k: bereich(z.kh_100, 0, 100), f: bereich(z.fett_100, 0, 100) }, da = Object.values(p).every(v => v != null);
+    // Freiwillige Werte nur übernehmen, wenn sie möglich sind
+    for (const [k, v, max] of [['b', z.ballaststoffe_100, 100], ['z', z.zucker_100, p.k], ['s', z.salz_100, 100], ['gf', z.gesaettigt_100, p.f]]) { const x = bereich(v, 0, max); if (x != null) p[k] = x; }
+    r.push({ n, g: Math.round(g), p: da ? p : null, ...(z.etikett === true ? { et: true } : {}) });
   }
   return r;
 }

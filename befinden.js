@@ -17,8 +17,9 @@ const grenze = (x, a) => a === 1 ? x >= 8 ? 4 : x >= 4 ? 3 : 0 : a && x >= 8 ? 3
 // form: { b: 0 bis 4, k: { muskel: 0 bis 10 } }
 export function anpassen(ph, u, form) {
   const r = { rir: ph.rir, weg: 0, teil: null }; if (!form || ph.art === 'deload' || fest(u)) return r;
-  const b = STUFEN[form.b ?? 2].rir; r.rir = b < 0 ? Math.min(ph.rir, Math.max(1, ph.rir + b)) : Math.min(4, ph.rir + b); if (b === 2) r.weg = 1;
+  const b = STUFEN[form.b ?? 2].rir; r.rir = b < 0 ? Math.min(ph.rir, Math.max(1, ph.rir + b)) : Math.max(ph.rir, Math.min(4, ph.rir + b)); if (b === 2) r.weg = 1;
   for (const [k, x] of Object.entries(form.k || {})) { const a = TEIL[k] ? anteil(u, k) : 0, g = grenze(x, a); if (a === 1 && x >= 8) r.weg = 1; if (g > r.rir) { r.rir = g; r.teil = k; } }
+  if (ph.art === 'einstieg') { r.weg = 0; if (r.rir < ph.rir) r.rir = ph.rir; } // schon leichter, auch wer sich top fühlt, steigt sanft ein
   return r;
 }
 export function grund(r, ph, form, wegGeht) {

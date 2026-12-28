@@ -1,5 +1,5 @@
 // Momentum: Volumen, Progression und Körpergewicht, jeweils 0 bis 100, mit Begründung.
-import { plus, wtag, abstand, fmt, e1rm, koerpergewichtAm, TAGE } from './logik.js';
+import { plus, wtag, montag, abstand, fmt, e1rm, koerpergewichtAm, MITKOERPER, TAGE } from './logik.js';
 import { phase, last } from './steigerung.js';
 
 export const GRUPPEN6 = {
@@ -17,22 +17,25 @@ function zaehle(liste, map) {
   for (const { id, n } of liste) { const u = map.get(id); if (u) for (const [k, [, t]] of Object.entries(GRUPPEN6)) v[k] += n * anteil(u, t); }
   return v;
 }
-export const planSaetze = (s, art) => art === 'deload' ? Math.max(1, Math.round(s * 0.6)) : s;
+export const planSaetze = (s, art, teil) => art === 'deload' || art === 'einstieg' ? Math.max(1, Math.round(s * (art === 'deload' ? 0.6 : teil ?? 1))) : s;
+// Urlaub, Krankheit und Pause: zyklus.pausen kommt aus bloecke() in pause.js. Diese Tage zählen nirgends mit.
+const frei = (P, d) => !!P?.some(x => d >= x.von && d <= x.bis), freiVor = (P, a, b) => (P || []).reduce((n, x) => n + Math.max(0, abstand(x.von > a ? x.von : a, x.bis < b ? x.bis : plus(b, -1)) + 1), 0);
 
 /* ---------- Volumen: letzte 7 Tage gegen den Plan ---------- */
-export function volumenStand({ ws, plan, map, zyklus, datum, heuteOffen = true }) {
+export function volumenStand({ ws, plan, map, zyklus, versch = {}, datum, heuteOffen = true }) {
   // Steht das heutige Training noch aus, zählen die sieben Tage bis gestern. So steckt immer eine ganze Trainingswoche drin.
   const offen = heuteOffen && plan.tage.some(t => t.wtag === wtag(datum)) && !ws.some(w => w.ende && !w.start0 && w.datum === datum), bis = offen ? plus(datum, -1) : datum;
   const von = plus(bis, -6), da = ws.filter(w => w.ende && !w.start0 && w.datum >= von && w.datum <= bis);
   // w.ohne: Übungen aus der alten App, die trainiert wurden, deren Werte aber fehlen
   const ist = zaehle(da.flatMap(w => [...w.ueb.map(e => ({ id: e.id, n: e.saetze.filter(s => s.ok && s.w > 0).length })), ...(w.ohne || [])]), map);
-  const soll = Object.fromEntries(Object.keys(GRUPPEN6).map(k => [k, 0])), fehlt = [];
+  const soll = Object.fromEntries(Object.keys(GRUPPEN6).map(k => [k, 0])), fehlt = [], los = ws.reduce((a, w) => w.ende && !w.start0 && w.datum < a ? w.datum : a, '9999'); // vor dem ersten Training fehlt nichts
   for (let i = 0; i < 7; i++) {
-    const d = plus(von, i), art = phase(zyklus, d).art;
-    for (const t of plan.tage) if (t.wtag === wtag(d)) {
-      const fertig = da.some(w => w.tag === t.id);
-      const x = zaehle(t.ueb.map(p => ({ id: p.id, n: planSaetze(p.s, art) })), map); for (const k in soll) soll[k] += x[k];
-      if (!fertig) fehlt.push({ name: t.name, datum: d });
+    const d = plus(von, i), ph = phase(zyklus?.start && montag(d) < zyklus.start ? { an: false, pausen: zyklus.pausen } : zyklus, d); // vor dem Zyklus gab es keinen Deload
+    for (const t of plan.tage) if (t.wtag === wtag(d) && d >= los) {
+      const fertig = da.find(w => w.tag === t.id), v = versch[`${montag(d)}|${t.id}`]; if (!fertig && v && v !== 'aus' && v > bis) continue; // auf später verschoben
+      if (frei(zyklus?.pausen, v && v !== 'aus' ? v : d)) continue; // Urlaub, krank oder Pause
+      const x = zaehle(t.ueb.map(p => ({ id: p.id, n: planSaetze(p.s, ph.art, ph.saetze) - (fertig?.ueb.find(e => e.id === p.id)?.weg || 0) })), map); for (const k in soll) soll[k] += x[k];
+      if (!fertig && !(plan.seit > d)) fehlt.push({ name: t.name, datum: d });
     }
   }
   const g = Object.entries(GRUPPEN6).map(([k, [name]]) => ({ k, name, ist: ist[k], soll: soll[k], wert: soll[k] > 0 ? Math.round(klemme(ist[k] / soll[k], 0, 1) * 100) : ist[k] > 0 ? 100 : null }));
@@ -43,13 +46,13 @@ export function volumenStand({ ws, plan, map, zyklus, datum, heuteOffen = true }
 }
 
 /* ---------- Progression: Steigung der geschätzten Maximalkraft ---------- */
-function reihe(ws, u, von, bis, gewichte) {
+function reihe(ws, u, von, bis, gewichte, P) {
   const p = [];
   for (const w of ws) {
-    if (!w.ende || w.start0 || w.phase === 'deload' || w.datum < von || w.datum > bis) continue;
+    if (!w.ende || w.start0 || w.phase === 'deload' || w.phase === 'einstieg' || w.datum < von || w.datum > bis) continue;
     const e = w.ueb.find(x => x.id === u.id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length || e.schon) continue;
-    const kg = koerpergewichtAm(gewichte, w.datum), v = u.art === 'zeit' ? Math.max(...s.map(x => x.w)) : u.art === 'cardio' ? 0 : mittel(s.map(x => e1rm(last(u, x.kg, kg), x.w + (x.rir || 0))));
-    if (v > 0) p.push({ x: abstand(von, w.datum), v, d: w.datum });
+    const kg = MITKOERPER.includes(u.art) ? koerpergewichtAm(gewichte, w.datum) : null, v = u.art === 'zeit' ? Math.max(...s.map(x => x.w)) : u.art === 'cardio' ? 0 : mittel(s.map(x => e1rm(last(u, x.kg, kg), x.w + (x.rir || 0))));
+    if (v > 0) p.push({ x: abstand(von, w.datum) - freiVor(P, von, w.datum), v, d: w.datum });
   }
   return p.sort((a, b) => a.x - b.x);
 }
@@ -58,10 +61,11 @@ export function steigung(p) { // Prozent pro Woche
   const mx = mittel(p.map(a => a.x)), my = mittel(p.map(a => a.v)), sxx = p.reduce((a, b) => a + (b.x - mx) ** 2, 0);
   return p.reduce((a, b) => a + (b.x - mx) * (b.v - my), 0) / sxx / my * 700;
 }
-export function progressionStand({ ws, plan, map, gewichte = [], datum }) {
-  const von = plus(datum, -41), ids = [...new Set(plan.tage.flatMap(t => t.ueb.map(p => p.id)))], l = [];
+export function progressionStand({ ws, plan, map, gewichte = [], datum, zyklus }) {
+  // Freie Tage verlängern den Zeitraum. Nach mehr als vier Wochen Pause ist etwas Kraft weg, dann zählt erst wieder, was danach kommt.
+  const P = zyklus?.pausen, lang = (P || []).findLast(x => x.tage > 27 && x.bis < datum), fenster = plus(datum, -41 - freiVor(P, plus(datum, -41), datum)), von = lang && lang.ab > fenster ? lang.ab : fenster, ids = [...new Set(plan.tage.flatMap(t => t.ueb.map(p => p.id)))], l = [];
   for (const id of ids) {
-    const u = map.get(id); if (!u) continue; const p = reihe(ws, u, von, datum, gewichte), s = steigung(p); if (s == null) continue;
+    const u = map.get(id); if (!u) continue; const p = reihe(ws, u, von, datum, gewichte, P), s = steigung(p); if (s == null) continue;
     l.push({ id, name: u.name, proWoche: s, wert: Math.round(klemme(50 + s * 50, 0, 100)), n: p.length, steht: p.length >= 4 && p[p.length - 1].x - p[0].x >= 20 && s < 0.1 });
   }
   l.sort((a, b) => b.proWoche - a.proWoche);
@@ -71,7 +75,9 @@ export function progressionStand({ ws, plan, map, gewichte = [], datum }) {
 /* ---------- Körpergewicht: Trend gegen das Ziel ---------- */
 // Zielkorridor in Prozent pro Woche
 export const KORRIDOR = { reko: [-0.25, 0.25], halten: [-0.25, 0.25], aufbau: [0.15, 0.5], abnehmen: [-0.8, -0.3] };
-export function gewichtStand({ gewichte, modus = 'reko', datum }) {
+export function gewichtStand({ gewichte: alle, modus = 'reko', datum, zyklus }) {
+  // Was die Waage in der Pause zeigt, zählt nicht. Nach einer Woche oder mehr beginnt der Trend neu.
+  const P = zyklus?.pausen, ab = (P || []).findLast(x => x.bis < datum && abstand(x.von, x.bis) >= 6)?.ab, gewichte = P?.length ? alle.filter(x => !frei(P, x.d) && !(ab && x.d < ab)) : alle;
   const g = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 27).map(x => ({ x: abstand(plus(datum, -27), x.d), v: x.kg })).sort((a, b) => a.x - b.x), neu = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 13).length;
   if (g.length < 4 || g[g.length - 1].x - g[0].x < 9) return { wert: null, n: neu, proWoche: null, korridor: KORRIDOR[modus] };
   const s = steigung(g), [a, b] = KORRIDOR[modus] || KORRIDOR.reko, daneben = s < a ? a - s : s > b ? s - b : 0;

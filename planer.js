@@ -45,10 +45,10 @@ export const hoechstens = n => Math.min(3, Math.max(1, n));
 // ziele: Schlüssel aus ZIELE in der Reihenfolge der Wichtigkeit, tage: Wochentage 0 bis 6
 export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus = [] }, map) {
   const n = tage.length, R = STUFE[stufe], wt = [...tage].sort((a, b) => a - b), Z = [...new Set(ziele)].slice(0, hoechstens(n)), fokus = Z.flatMap(z => ZIELE[z][1]), K = Object.keys(TEILE);
-  const liste = Object.fromEntries(K.map(k => { const a = AUSWAHL[ort][k].filter(id => map.has(id)), b = a.filter(id => !aus.includes(id)); return [k, (b.length ? b : a)]; }));
+  const liste = Object.fromEntries(K.map(k => { const a = AUSWAHL[ort][k].filter(id => map.has(id)), b = a.filter(id => !aus.includes(id)); return [k, b.length ? b : [...map.values()].filter(u => !aus.includes(u.id) && anteil(u, k) === 1 && !['zeit', 'cardio'].includes(u.art) && (ort === 'studio' || u.gruppe === 'kh')).map(u => u.id).slice(0, 3)]; })); // Ausgeblendetes nie, dann lieber ein anderes Gerät oder keins
   // Bis drei Tage ganzer Körper, ab vier Tagen geteilt. So ist jeder Muskel möglichst zweimal pro Woche dran.
   const zuerst = fokus.map(k => TEILE[k][2]).find(r => r !== 'g') || 'o', andere = zuerst === 'o' ? 'u' : 'o';
-  const muster = n <= 3 ? Array(n).fill('g') : Array.from({ length: n }, (_, i) => n === 5 && i === 4 ? 'g' : i % 2 ? andere : zuerst);
+  const muster = n <= 3 || !['o', 'u'].every(r => K.some(k => TEILE[k][2] === r && liste[k].length)) ? Array(n).fill('g') : Array.from({ length: n }, (_, i) => n === 5 && i === 4 ? 'g' : i % 2 ? andere : zuerst);
   const darf = (i, k) => muster[i] === 'g' || TEILE[k][2] === 'g' || TEILE[k][2] === muster[i], maxSatz = R.satz + (n === 1 ? 4 : 0), maxUeb = R.uebungen + (n === 1 ? 2 : 0);
   // Ab hier mit Nummern statt Namen, das rechnet schnell genug fürs Handy
   const reihe = [...fokus, ...K.filter(k => !fokus.includes(k))].map(k => K.indexOf(k)), alle = [...new Set(K.flatMap(k => liste[k]))], wahl = K.map(k => liste[k].map(id => alle.indexOf(id))), A = alle.map(id => K.map(k => anteil(map.get(id), k))), nK = K.length;
@@ -86,6 +86,6 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
   const rang = p => fokus.includes(p.k) ? fokus.indexOf(p.k) : p.k === 'bauch' ? 40 : GROSS.has(p.id) ? 20 : 30, z = {}, NAME = { g: 'Ganzkörper', o: 'Oberkörper', u: 'Unterkörper' };
   return baue(x).map((l, i) => {
     const r = muster[i]; z[r] = (z[r] || 0) + 1;
-    return { name: `${NAME[r]}${muster.filter(m => m === r).length > 1 ? ` ${'ABC'[z[r] - 1]}` : ''}`, region: r, wtag: wt[i], ueb: l.map((p, j) => ({ ...p, j })).sort((a, b) => rang(a) - rang(b) || a.j - b.j).map(({ id, s, k }) => { const u = map.get(id); return { id, s, von: u.von, bis: u.bis, p: u.pause, ...(fokus.includes(k) ? { f: 1 } : {}) }; }) };
+    return { name: `${NAME[r]}${muster.filter(m => m === r).length > 1 ? ` ${'ABCDEF'[z[r] - 1]}` : ''}`, region: r, wtag: wt[i], ueb: l.map((p, j) => ({ ...p, j })).sort((a, b) => rang(a) - rang(b) || a.j - b.j).map(({ id, s, k }) => { const u = map.get(id); return { id, s, von: u.von, bis: u.bis, p: u.pause, ...(fokus.includes(k) ? { f: 1 } : {}) }; }) };
   });
 }

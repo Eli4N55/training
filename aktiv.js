@@ -31,13 +31,27 @@ export const zielMit = (z, g) => !z || !g ? z : { ...z, kcal: z.kcal + g, k: z.k
 export const whoMinuten = l => Math.round(l.reduce((a, x) => { const m = ARTEN[x.art][(x.stufe ?? 1) + 1]; return a + (m >= 6 ? 2 : m >= 3 ? 1 : 0) * x.min; }, 0));
 
 /* ---------- Am Stück ---------- */
-// Essen: Tage mit Einträgen. Heute darf noch leer sein, das bricht nichts ab.
-export function essenSerie(hat, heute) { let n = 0, d = hat(heute) ? heute : plus(heute, -1); while (hat(d)) { n++; d = plus(d, -1); } return n; }
-// Training: Wochen, in denen alle geplanten Trainings geschafft sind. Die laufende Woche zählt erst, wenn sie voll ist.
-// soll: [{ ab: Montag, n }], damit ein neuer Plan die alten Wochen nicht umwirft. Aktive Tage ab 30 Minuten, zum Beispiel im Skiurlaub, zählen wie ein Training.
+// Essen: Tage in Folge mit mindestens einem Eintrag, egal wie viel gegessen wurde. Heute darf noch leer sein, das bricht nichts ab. Freie Tage (Urlaub, krank, Pause) ohne Eintrag zählen nicht, brechen aber auch nichts ab.
+export function essenSerie(hat, heute, frei = () => false) { let n = 0, d = hat(heute) ? heute : plus(heute, -1); while (hat(d) || frei(d)) { if (hat(d)) n++; d = plus(d, -1); } return n; }
+// Geplante Trainings je Woche: [{ ab: Montag, n, seit }], damit ein neuer Plan die alten Wochen nicht umwirft. seit ist der Tag der Änderung.
 export const sollAm = (soll, mo) => [...soll].reverse().find(s => s.ab <= mo)?.n ?? soll[0]?.n ?? 0;
-export function trainingSerie(ws, soll, heute, akt = []) {
-  const z = {}; for (const w of ws) if (w.ende && !w.start0) { const m = montag(w.datum); z[m] = (z[m] || 0) + 1; }
-  const frei = {}, am = new Set(ws.filter(w => w.ende && !w.start0).map(w => w.datum)); for (const a of akt) if (!am.has(a.d)) frei[a.d] = (frei[a.d] || 0) + a.min; for (const d in frei) if (frei[d] >= 30) { const m = montag(d); z[m] = (z[m] || 0) + 1; }
-  const voll = m => { const s = sollAm(soll, m); return s > 0 && (z[m] || 0) >= s; }; let m = montag(heute), n = 0; if (!voll(m)) m = plus(m, -7); while (voll(m)) { n++; m = plus(m, -7); } return n;
+// Trägt eine Änderung ein und gibt sonst dieselbe Liste zurück. Wer noch nie trainiert hat (leer), hat auch keine alten Wochen.
+export function sollNeu(soll, plan, heute, leer) {
+  const n = plan.tage.length, mo = montag(heute), anders = s => s?.n !== n || plan.seit > (s.seit || ''); if (!anders(soll.at(-1))) return soll;
+  const alt = leer ? [] : soll.filter(s => s.ab !== mo); return alt.length && !anders(alt.at(-1)) ? alt : [...alt, { ab: alt.length ? mo : '2000-01-03', n, seit: plan.seit > heute ? plan.seit : heute }];
+}
+// Training: Jedes fertige Training zählt sofort eins, auch ein zusätzliches. Die Serie endet nur durch eine abgeschlossene Woche mit weniger Trainings als geplant.
+// Die Woche mit dem ersten Training und eine Woche, in der nach Montag ein neuer Plan kam, können sie nicht beenden.
+// Aktive Tage ab 30 Minuten, zum Beispiel im Skiurlaub, retten die Woche wie ein Training, geben selbst aber keine Flamme.
+// frei(Montag): so viele geplante Trainings fielen in der Woche in Urlaub, Krankheit oder Pause. Sie fehlen dann nicht.
+export function trainingSerie(ws, soll, heute, akt = [], frei = () => 0) {
+  const tage = ws.filter(w => w.ende && !w.start0).map(w => w.datum).sort(), am = new Set(tage), min = {}; if (!tage.length) return 0;
+  for (const a of akt) if (!am.has(a.d)) min[a.d] = (min[a.d] || 0) + a.min;
+  const z = [...tage, ...Object.keys(min).filter(d => min[d] >= 30)].sort(), abTag = d => { let n = 0; while (z.at(-1) >= d) { z.pop(); n++; } return n; }, erste = montag(tage[0]); let ab = montag(heute); abTag(ab);
+  while (ab > erste) {
+    const m = plus(ab, -7), n = abTag(m);
+    if (m > erste && n < sollAm(soll, m) - frei(m) && !soll.some(s => s.seit > m && s.seit < ab)) break;
+    ab = m;
+  }
+  return tage.filter(d => d >= ab).length;
 }

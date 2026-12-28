@@ -4,6 +4,7 @@ LIZENZEN DER VERWENDETEN BAUTEILE
 2. ZXing-C++ (in zxing_reader.wasm enthalten), Copyright der ZXing-C++-Autoren, Apache License 2.0
 3. Saira Semi Condensed (Dateien saira-500.woff2 und saira-700.woff2), SIL Open Font License 1.1
 4. Bundeslebensmittelschlüssel 4.0 (Datei lebensmittel.json), Max Rubner-Institut (2025), DOI 10.25826/Data20251217-134202-0, CC BY 4.0, gekürzt und gerundet: https://creativecommons.org/licenses/by/4.0/deed.de
+5. MakeHuman (Dateien mensch-m.bin, mensch-m.webp, mensch-w.bin und mensch-w.webp): Körperformen, Haut, Haare, Augen und Sportkleidung, für diese App umgerechnet und verkleinert. Freigegeben unter CC0 1.0, also ohne Bedingungen nutzbar: https://creativecommons.org/publicdomain/zero/1.0/deed.de, Quelle: https://github.com/makehumancommunity/makehuman
 
 ======================================================================
 1. zxing-wasm
