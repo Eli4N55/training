@@ -10,7 +10,7 @@ import * as K from './kalorien.js';
 import { erklaerung } from './erklaerung.js';
 import { koerperBild, FARBSTUFEN } from './koerper.js';
 
-const VERSION = '2.0.0';
+const VERSION = '2.0.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -89,6 +89,8 @@ const satzText = (u, s) => u.art === 'cardio' ? `${s.w} Min.${s.kg ? `, ${fmt(s.
 const uebZeile = (u, a, x = '') => `<li><button class="r" data-a="${a}" data-id="${u.id}">${fbild(u.id)}<span class="t">${esc(u.name)}<span>${GRUPPEN[u.gruppe]}${u.prim.length ? `, ${muskelText(u)}` : ''}</span></span>${x || sym('weiter', 's')}</button></li>`;
 const balken = (t, w, z, f) => `<div><div class="kopfz"><span>${t}</span><span class="z">${fmt(w)}${z ? ` von ${fmt(z)}` : ''} g</span></div><div class="spur"><i style="width:${z ? Math.min(100, w / z * 100) : 0}%;background:${f}"></i></div></div>`;
 const MZ = { frueh: 'Frühstück', mittag: 'Mittagessen', abend: 'Abendessen', snack: 'Snacks' };
+// Übliche Aufteilung des Tagesziels, nur als Orientierung
+const MZANTEIL = { frueh: 0.25, mittag: 0.3, abend: 0.3, snack: 0.15 }, MZSYM = { frueh: 'sonnenauf', mittag: 'sonne', abend: 'mond', snack: 'apfel' };
 const mzJetzt = () => { const h = new Date().getHours() + new Date().getMinutes() / 60; return h < 10.5 ? 'frueh' : h < 15 ? 'mittag' : h < 17.5 ? 'snack' : 'abend'; };
 
 /* ==================== Heute ==================== */
@@ -352,15 +354,22 @@ function rekorde(w) {
 function essen() {
   return `<div class="kopf"><h1>Essen</h1></div>${segment('essenteil', V.essen, [['tagebuch', 'Tagebuch'], ['plan', 'Essensplan']])}${V.essen === 'plan' ? essensplanAnsicht() : tagebuch()}`;
 }
+// Wann ist der nächste Check-in? Ohne Automatik gibt es keinen festen Termin.
+const checkTermin = h => { const am = L.plus(S.check?.letzter || checkErster() || h, 7); return am < h ? h : am; };
+function checkinTafel(h) {
+  if (!S.einst.ziel || S.einst.auto === false) return '';
+  const am = checkTermin(h), n = L.abstand(h, am), da = checkFaellig(h), t = [...S.f.keys()].filter(d => d < h).length;
+  return `<button class="tafel mitring" data-a="blatt" data-w="checkin">${B.ring(da ? 100 : n ? (7 - n) / 7 * 100 : t * 20, { g: 58, s: 6, f: 'var(--gruen2)', mitte: da || !n ? sym('ziel', 's') : `${n}<small>${n === 1 ? 'Tag' : 'Tage'}</small>` })}<span class="t"><b>${da ? 'Check-in ist fällig' : 'Nächster Check-in'}</b><br><span class="leise klein">${da ? 'Tippe hier, dann passt die App dein Ziel an.' : n > 0 ? `${L.langDatum(am)}. ${K.MODI[S.einst.modus].name}, ${fmt(S.einst.ziel.kcal)} kcal` : `Dafür braucht die App fünf Tage mit Essen, ${t} ${t === 1 ? 'ist' : 'sind'} schon da.`}</span></span>${sym('weiter', 's')}</button>`;
+}
 function tagebuch() {
   const d = V.etag, h = iso(), l = S.f.get(d) || [], g = S.f.get(L.plus(d, -1)) || [];
   return `<div class="zeile" style="margin-bottom:12px"><h2>${d === h ? 'Heute' : d === L.plus(h, -1) ? 'Gestern' : L.langDatum(d)}</h2><button class="rund" data-a="etag" data-w="-1" aria-label="Voriger Tag">${sym('zurueck')}</button><button class="rund" data-a="etag" data-w="1" aria-label="Nächster Tag">${sym('weiter')}</button></div>
     <section class="tafel">${kalorien(tagesSumme(d), S.einst.ziel)}</section>${S.einst.ziel ? '' : '<button class="knopf leer kl" style="margin-top:12px" data-a="blatt" data-w="ziel">Kalorienziel ausrechnen</button>'}
-    <div class="paar" style="margin-top:18px"><button class="knopf" data-a="scannen">${sym('scan')}Scannen</button><button class="knopf zwei" data-a="suchen">${sym('lupe')}Suchen</button></div>
-    ${l.filter(x => x.mz === 'mci').map(x => `<section class="mahlzeit"><div class="zeile"><div><h3>Aus der alten App</h3><p class="leise">${fmt(x.p.kcal)} kcal, ${fmt(x.p.e)} g Eiweiß, ${fmt(x.p.k)} g Kohlenhydrate, ${fmt(x.p.f)} g Fett</p></div><button class="rund" data-a="alt-weg" data-id="${x.id}" aria-label="Summe aus der alten App löschen">${sym('kreuz', 's')}</button></div></section>`).join('')}
+    <div class="paar" style="margin-top:18px"><button class="knopf" data-a="scannen">${sym('scan')}Scannen</button><button class="knopf zwei" data-a="suchen">${sym('lupe')}Suchen</button></div><div style="height:14px"></div>${d === h ? checkinTafel(h) : ''}
+    ${l.filter(x => x.mz === 'mci').map(x => `<section class="tafel mahl"><div class="zeile"><div><h3>Aus der alten App</h3><p class="leise">${fmt(x.p.kcal)} kcal, ${fmt(x.p.e)} g Eiweiß, ${fmt(x.p.k)} g Kohlenhydrate, ${fmt(x.p.f)} g Fett</p></div><button class="rund" data-a="alt-weg" data-id="${x.id}" aria-label="Summe aus der alten App löschen">${sym('kreuz', 's')}</button></div></section>`).join('')}
     ${Object.entries(MZ).map(([k, t]) => {
-      const e = l.filter(x => x.mz === k), s = L.addiere(e.map(x => L.naehr(x.p, x.g))), ge = g.filter(x => x.mz === k);
-      return `<section class="mahlzeit"><div class="zeile"><h3>${t}</h3>${e.length ? `<span class="z leise">${fmt(s.kcal)} kcal</span>` : ''}<button class="rund" data-a="${e.length ? 'mzmenue' : 'suchen'}" data-w="${k}" aria-label="${e.length ? `Mehr zu ${t}` : `Zu ${t} hinzufügen`}">${sym(e.length ? 'punkte' : 'plus')}</button></div>
+      const e = l.filter(x => x.mz === k), s = L.addiere(e.map(x => L.naehr(x.p, x.g))), ge = g.filter(x => x.mz === k), soll = S.einst.ziel ? Math.round(S.einst.ziel.kcal * MZANTEIL[k] / 10) * 10 : 0;
+      return `<section class="tafel mahl"><div class="mitring">${B.ring(soll ? s.kcal / soll * 100 : 0, { g: 52, s: 5, f: soll && s.kcal > soll * 1.25 ? 'var(--gelb2)' : 'var(--gruen2)', mitte: sym(MZSYM[k], 's') })}<div class="t"><h3>${t}</h3><p class="leise klein">${soll ? `${fmt(s.kcal)} von etwa ${fmt(soll)} kcal` : `${fmt(s.kcal)} kcal`}${e.length ? `<br>${fmt(s.e)} g Eiweiß` : ''}</p></div>${e.length ? `<button class="rund" data-a="mzmenue" data-w="${k}" aria-label="Mehr zu ${t}">${sym('punkte')}</button>` : ''}<button class="rund voll" data-a="suchen" data-w="${k}" aria-label="Zu ${t} hinzufügen">${sym('plus')}</button></div>
         ${e.length ? `<ul class="liste">${e.map(x => `<li><button class="r" data-a="eintrag" data-id="${x.id}"><span class="t">${esc(x.n)}<span>${fmt(x.g)} ${x.eh || 'g'}${x.marke ? `, ${esc(x.marke)}` : ''}</span></span><span class="w">${fmt(x.p.kcal * x.g / 100)}<small>${fmt((x.p.e || 0) * x.g / 100)} g Eiweiß</small></span></button></li>`).join('')}</ul>` : ge.length ? `<button class="leise" style="min-height:40px;text-decoration:underline;text-underline-offset:3px" data-a="wiegestern" data-w="${k}">Wie gestern: ${esc(ge.map(x => x.n).join(', ').slice(0, 60))}</button>` : ''}</section>`;
     }).join('')}`;
 }
@@ -493,11 +502,11 @@ const BL = {
       <label class="schalter" style="margin-top:14px"><span>Ziel jede Woche anpassen<br><small class="leise">Der Check-in schlägt vor, du entscheidest</small></span><input type="checkbox" data-i="auto" ${S.einst.auto !== false ? 'checked' : ''}></label>`, f: '<button class="knopf" data-a="ziel-ok">Ziel übernehmen</button>' };
   },
   checkin() {
-    const c = V.check = checkinRechnen(), d = c.neu ? c.neu.kcal - (c.alt?.kcal || 0) : 0, e = S.einst.person?.alter && S.einst.person?.cm ? empfehlung() : null;
-    return { t: 'Wochen-Check-in', r: `<div class="stapel">${c.text.map(t => `<p>${esc(t)}</p>`).join('')}</div>${c.neu ? `<section class="tafel" style="margin-top:20px"><div class="wechsel"><div><p class="leise klein">Bisher</p><span class="gross">${c.alt ? fmt(c.alt.kcal) : '–'}</span></div>${sym('weiter')}<div><p class="leise klein">Neu</p><span class="gross" style="color:var(--gruen2)">${fmt(c.neu.kcal)}</span></div></div><ul class="uebersicht" style="margin-top:14px">${[['Eiweiß', 'e'], ['Kohlenhydrate', 'k'], ['Fett', 'f']].map(([t, k]) => `<li><span>${t}</span><span class="z">${c.alt ? `${c.alt[k]} → ` : ''}<b style="color:var(--text)">${c.neu[k]} g</b></span></li>`).join('')}</ul></section>` : ''}
+    const h = iso(), jetzt = S.einst.auto === false || checkFaellig(h), c = V.check = checkinRechnen(), d = c.neu ? c.neu.kcal - (c.alt?.kcal || 0) : 0, e = S.einst.person?.alter && S.einst.person?.cm ? empfehlung() : null;
+    return { t: 'Wochen-Check-in', r: `${jetzt ? '' : `<div class="hinweis" style="margin-bottom:16px">Das ist ein Zwischenstand. Der nächste Check-in ist am ${L.langDatum(checkTermin(h))}, erst dann ändert sich dein Ziel.</div>`}<div class="stapel">${c.text.slice(0, jetzt ? 9 : 3).map(t => `<p>${esc(t)}</p>`).join('')}</div>${c.neu ? `<section class="tafel" style="margin-top:20px"><div class="wechsel"><div><p class="leise klein">Bisher</p><span class="gross">${c.alt ? fmt(c.alt.kcal) : '–'}</span></div>${sym('weiter')}<div><p class="leise klein">${jetzt ? 'Neu' : 'Stand heute'}</p><span class="gross" style="color:var(--gruen2)">${fmt(c.neu.kcal)}</span></div></div><ul class="uebersicht" style="margin-top:14px">${[['Eiweiß', 'e'], ['Kohlenhydrate', 'k'], ['Fett', 'f']].map(([t, k]) => `<li><span>${t}</span><span class="z">${c.alt ? `${c.alt[k]} → ` : ''}<b style="color:var(--text)">${c.neu[k]} g</b></span></li>`).join('')}</ul></section>` : ''}
       ${e ? `<p class="leise" style="margin-top:18px">${esc(e.text)}</p>` : `<div class="hinweis" style="margin-top:18px">Mit Alter und Größe sagt dir die App auch, wann sich ein anderes Ziel lohnt.<button class="knopf zwei kl" data-a="blatt" data-w="ziel">Eintragen</button></div>`}
       ${S.check?.liste?.length ? `<section class="block"><h2>Frühere Check-ins</h2><ul class="liste">${[...S.check.liste].reverse().slice(0, 12).map(x => `<li class="r"><span class="t">${L.langDatum(x.d)}<span>Verbrauch etwa ${fmt(x.v)} kcal</span></span><span class="w">${fmt(x.kcal)}<small>kcal Ziel</small></span></li>`).join('')}</ul></section>` : ''}`,
-      f: c.neu ? `<div class="stapel"><button class="knopf" data-a="checkin-ok" data-w="neu">${d ? 'Neues Ziel übernehmen' : 'Passt, weiter so'}</button>${d || !c.alt ? '<button class="knopf zwei" data-a="checkin-ok" data-w="alt">Beim alten Ziel bleiben</button>' : ''}</div>` : '<button class="knopf" data-a="blatt" data-w="ziel">Ziel eintragen</button>' };
+      f: c.neu && !jetzt ? '<button class="knopf zwei" data-a="zu">Schließen</button>' : c.neu ? `<div class="stapel"><button class="knopf" data-a="checkin-ok" data-w="neu">${d ? 'Neues Ziel übernehmen' : 'Passt, weiter so'}</button>${d || !c.alt ? '<button class="knopf zwei" data-a="checkin-ok" data-w="alt">Beim alten Ziel bleiben</button>' : ''}</div>` : '<button class="knopf" data-a="blatt" data-w="ziel">Ziel eintragen</button>' };
   },
   zyklus() {
     const z = S.zyk, ph = phaseAm(iso()), f = [...Array(z.normal).fill('normal'), 'over', 'peak', 'deload'];
