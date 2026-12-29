@@ -5,25 +5,26 @@ import { montag, plus, abstand, fmt, uebIn } from './logik.js';
 import { lage, stelle } from './pause.js';
 
 export const PHASEN = {
-  normal: { name: 'Aufbau', kurz: 'Aufbau', info: 'Normales Training: Geht ein Gewicht gut, kommt eine Wiederholung oder das nächste Gewicht dazu.' },
+  normal: { name: 'Normal', kurz: 'Normal', info: 'Normales Training: Geht ein Gewicht gut, kommt eine Wiederholung oder das nächste Gewicht dazu.' },
+  over: { name: 'Overreaching', kurz: 'Overreaching', eng: 'Over', info: 'Ab jetzt wird es schwerer, eine Woche lang näher ans Limit.' },
   peak: { name: 'Peak Week', kurz: 'Peak', info: 'Alles geben: keine Wiederholung in Reserve, aber sauber.' },
   deload: { name: 'Deload', kurz: 'Deload', info: 'Erholen: weniger Sätze, leichter, viel in Reserve.' },
   einstieg: { name: 'Wiedereinstieg', kurz: 'Wiedereinstieg', info: 'Nach der Pause sanft anfangen: weniger Sätze und mehr in Reserve, damit sich dein Körper wieder gewöhnt.' },
   pause: { name: 'Pause', kurz: 'Pause', info: 'Der Zyklus steht still und wartet auf dich.' },
-  over: { name: 'Overreaching', kurz: 'Overreaching', alt: true }, // gab es bis Version 2.2, steht noch in alten Trainings
 };
-// Sechs Wochen im Kreis: drei Wochen normales Training mit zwei in Reserve ("von"), eine Woche mit einer ("bis"), eine Peak Week mit keiner, ein Deload.
+// Sechs Wochen im Kreis: drei normale Wochen mit zwei in Reserve ("von"), eine Woche Overreaching mit einer ("bis"), eine Peak Week mit keiner, ein Deload.
+// "auf" zählt die normalen Wochen und das Overreaching zusammen.
 // Ob die Reserve gleich bleibt oder sinkt, macht für Muskeln und Kraft keinen klaren Unterschied (Martikainen und andere 2025), und bis zum Limit muss niemand (ACSM 2026).
 export const ZYKLUS0 = { v: 3, an: true, start: null, auf: 4, rir: { von: 2, bis: 1, peak: 0, deload: 4 } };
 const FEST = 2; // Reserve ohne Wochenphasen
-export const folge = z => [...Array(Math.min(12, Math.max(1, Math.round(z.auf) || 4))).fill('normal'), 'peak', 'deload'];
-export const reserve = (z, i) => { const f = folge(z), r = z.rir; return f[i] === 'normal' ? i < z.auf - 1 ? r.von : r.bis : r[f[i]]; };
+export const folge = z => [...Array(Math.min(12, Math.max(1, Math.round(z.auf) || 4)) - 1).fill('normal'), 'over', 'peak', 'deload'];
+export const reserve = (z, i) => z.rir[{ normal: 'von', over: 'bis' }[folge(z)[i]] || folge(z)[i]];
 // Bis gar nichts mehr geht, muss für Muskeln und Kraft niemand trainieren (ACSM 2026). Wer neu dabei oder ab 60 ist, behält in der Peak Week darum
 // eine Wiederholung in Reserve, außer die Zahl wurde von Hand gewählt (peakHand). Hier steht, was dann wirklich gilt.
 export const NEU_TAGE = 183;
 export const sacht = ({ alter, stufe, tage }) => alter >= 60 || stufe === 'neu' && tage < NEU_TAGE;
 export const mindReserve = (ph, n) => n ? { ...ph, rir: Math.max(ph.rir, n), mind: n } : ph;
-// Bis Version 2.2 waren es drei normale Wochen und eine Woche Overreaching. Das sind jetzt die vier Aufbauwochen, der Platz im Zyklus bleibt.
+// Bis Version 2.2 hießen die Werte anders, der Platz im Zyklus bleibt.
 // Von 2.3 bis 2.4.1 sank die Reserve im Aufbau von drei auf eins. Wer daran nichts verstellt hat, bekommt die neue Aufteilung.
 export function zyklusNeu(z) {
   if (z?.v === 2) { const { von, bis } = { von: 3, bis: 1, ...z.rir }; z = { ...z, v: 3, rir: { ...z.rir, von: von === 3 && bis === 1 ? 2 : von, bis } }; }
@@ -47,7 +48,7 @@ function frei(z, datum) {
   return { art: 'einstieg', rir: Math.max(rir ?? FEST, an ? reserve(y, x.nr - 1) : 0), saetze, last, b: l.b, mo, ...x };
 }
 export const phasenFolge = (z, ab, n) => Array.from({ length: n }, (_, i) => phase(z, plus(montag(ab), i * 7)));
-// Zyklus so legen, dass die Woche von "datum" an Stelle i steht (0 = erste Aufbauwoche). Pausen, die davor zu Ende waren, zählen ab dann nicht mehr.
+// Zyklus so legen, dass die Woche von "datum" an Stelle i steht (0 = erste normale Woche). Pausen, die davor zu Ende waren, zählen ab dann nicht mehr.
 export const zyklusAb = ({ frage, ...z }, datum, i) => ({ ...z, an: true, start: plus(montag(datum), -7 * i), seit: datum });
 
 /* ---------- Gewichte am Gerät ---------- */

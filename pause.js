@@ -124,7 +124,7 @@ export function lage(P, d, seit) {
   const e = wirkt(P || [], seit).findLast(x => x.einBis && d > x.bis && d <= x.einBis); return e ? { art: 'einstieg', b: e, regel: e.regel.woche2 && d > plus(e.einBis, -7) ? { ...e.regel, ...e.regel.woche2 } : e.regel } : null;
 }
 const mod = (a, n) => (a % n + n) % n;
-// Stelle im Zyklus für die Woche ab mo, 0 ist die erste Aufbauwoche. Freie Wochen und der Wiedereinstieg schieben den Zyklus nach hinten.
+// Stelle im Zyklus für die Woche ab mo, 0 ist die erste normale Woche. Freie Wochen und der Wiedereinstieg schieben den Zyklus nach hinten.
 export function stelle({ start, seit, auf }, P, mo) {
   const len = Math.max(1, auf) + 2, anker = montag(seit && seit > start ? seit : start), W = P?.length ? wirkt(P, seit || start) : []; if (!W.length || mo <= anker) return mod(Math.round(abstand(start, mo) / 7), len);
   let m = anker, i = mod(Math.round(abstand(start, anker) / 7), len);

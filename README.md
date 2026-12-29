@@ -41,7 +41,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `coach.js` | Texte für Claude |
 | `style.css` | Aussehen |
 
-Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.4.4`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
+Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.4.5`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
 
 ## So rechnet die App
 
@@ -49,7 +49,7 @@ Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `tra
 - **Sätze:** Gewicht, Wiederholungen und Reserve lassen sich vor und nach dem Abhaken ändern. Das Gewicht geht in den Schritten des Geräts.
 - **Zeit:** Die Dauer kommt aus Sätzen, Pausen, Aufwärmen und Wegen und passt sich nach drei Trainings dem eigenen Tempo an. Mit einem Zeitlimit nimmt der Planer erst Supersätze (nur wenn gewünscht), dann weniger Sätze bei Muskeln ohne Schwerpunkt und zuletzt etwas kürzere Pausen. Reicht es trotzdem nicht, sagt er, was zu kurz kommt.
 - **Aufwärmen:** vor der ersten Übung für einen Muskel zwei leichte Sätze mit etwa 40 und 80 % vom Trainingsgewicht. Das ist nur ein Hinweis und wird nicht gespeichert.
-- **Wochenphasen:** sechs Wochen im Kreis. Drei Wochen normales Training mit zwei Wiederholungen in Reserve, eine Woche mit einer, eine Peak Week mit keiner, ein Deload. Alle Zahlen lassen sich ändern.
+- **Wochenphasen:** sechs Wochen im Kreis. Drei normale Wochen mit zwei Wiederholungen in Reserve, eine Woche Overreaching mit einer, eine Peak Week mit keiner, ein Deload. Alle Zahlen lassen sich ändern.
 - **Momentum:** Sätze der letzten sieben Tage gegen den Plan, Kraftentwicklung über sechs Wochen, Gewichtstrend gegen das Ziel.
 - **Kalorien:** Der Startwert kommt aus Größe, Gewicht, Alter, Schritten und Trainings oder aus einem Ziel, das man von Hand einträgt. Danach zählt der Verbrauch aus gegessenen Kalorien und Gewichtstrend, höchstens 150 kcal Änderung pro Woche. Wer keine großen Reserven am Körper hat, bekommt eine höhere Untergrenze. Ab 65 schlägt die App Abnehmen erst bei starkem Übergewicht vor, in Schwangerschaft und Stillzeit gar nicht.
 - **Unter 18:** kein Defizit, keine Körperfettbereiche, keine Mengen bei Supplementen, immer mindestens eine Wiederholung in Reserve. Unter 16 gibt es einen leichteren Plan und statt Kalorien Eiweiß, Gemüse und Obst.
