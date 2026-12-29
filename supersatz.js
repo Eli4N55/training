@@ -70,8 +70,8 @@ export function passt(u, v) {
 }
 // Kurz gesagt, zum Beispiel für den Planer: 'gut' sind Gegenmuskeln, 'geht' andere Muskeln, 'schlecht' alles mit einem gemeinsamen Muskel, mit Cardio oder ohne bekannten Muskel
 export const guete = (u, v) => u.art === 'cardio' || v.art === 'cardio' ? 'schlecht' : ['schlecht', 'schlecht', 'geht', 'gut'][passt(u, v).w];
-// Geht hier ein Supersatz? Cardio nicht, und es muss noch etwas zu tun sein.
-export const geht = (e, u) => u.art !== 'cardio' && offen(e);
+// Geht hier ein Supersatz? Cardio nicht, und im Training muss noch etwas zu tun sein. Im Plan gibt es noch keine Sätze.
+export const geht = (e, u) => u.art !== 'cardio' && (!e.saetze || offen(e));
 // Andere offene Übungen, die besten zuerst. Bei Gleichstand gewinnt die, die ohnehin als Nächstes käme.
 export function vorschlaege(l, n, U) {
   const u = U(l[n].id), weit = j => j > n ? j - n : l.length + n - j;

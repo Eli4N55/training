@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.4.4';
+const VERSION = '2.4.5';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -220,7 +220,7 @@ function heute() {
     ${wocheOben(h)}
     ${karte ? '' : zyklusFrage(ph) + einstiegTafel(ph)}${S.aktiv || !karte ? k : ''}${karte}${karte && gleich(g, next) ? '' : naechste}
     ${offen.length && !S.aktiv && !gleich(g, offen[0]) ? `<div class="hinweis warn" style="margin-top:12px">${esc(offen[0].t.name)} vom ${L.TAGE[L.wtag(offen[0].datum)]} ist noch offen.<div class="paar"><button class="knopf zwei kl" data-a="nachholen" data-id="${offen[0].id}">Heute nachholen</button><button class="knopf leer kl" data-a="auslassen" data-id="${offen[0].id}" data-mo="${L.montag(h)}">Auslassen</button></div></div>` : ''}
-    <div class="unten">${alterTafel(h)}${eilig ? schritteTafel(schritte) : ''}${essenKurz(h, tl)}${supplTafel(h)}${tippTafel(tl)}<div class="stand">${serienTafel(h)}${momentumKurz()}</div><div class="eintr">${gewichtKurz(h)}${aktivKurz(h)}</div>${etAngebot()}${eilig ? '' : schritteTafel(schritte)}</div>${sicherungHinweis()}`;
+    <div class="unten">${momentumKurz()}${alterTafel(h)}${eilig ? schritteTafel(schritte) : ''}${essenKurz(h, tl)}${supplTafel(h)}${tippTafel(tl)}<div class="stand">${serienTafel(h)}</div><div class="eintr">${gewichtKurz(h)}${aktivKurz(h)}</div>${etAngebot()}${eilig ? '' : schritteTafel(schritte)}</div>${sicherungHinweis()}`;
 }
 const naechsteZeile = (x, h) => { const n = L.abstand(h, x.datum), u = x.t.ueb[0]; return `<button class="nzeile" data-a="naechst" data-id="${esc(x.id)}" data-w="${L.montag(x.datum)}">${u ? fbild(u.id) : `<i class="punkt" style="background:${B.regionFarbe(x.t.region)}"></i>`}<span><small>Als Nächstes: </small><b>${escN(x.t.name)}</b> ${n < 1 ? 'heute' : n === 1 ? 'morgen' : `am ${n > 6 ? L.tagMonat(x.datum) : L.TAGE[L.wtag(x.datum)]}`}</span>${sym('weiter', 's')}</button>`; };
 const held = (art, id, text, unten) => `<section class="held ${{ r: 'g' }[art] || art}">${B.scheibeGross()}${id ? fbild(id, 'heldbild', art === 'g' || art === 'r' ? '#1c5fff' : '#ffd23f') : ''}<div class="heldtext">${text.replace(/(<h1>(?:[^<]* )?)([^\s<>]{1,12} [^\s<>]{1,2})(?=( [a-zäöü]+)?<\/h1>)/, '$1<span class="ganz">$2</span>').replace(/\d+ (?:Übung|S[aä]tz)[a-zäöü]*/g, '<span class="ganz">$&</span>')}</div>${unten}</section>`; // „Unterkörper A“ und „21 Sätze“ brechen nicht mittendrin um
@@ -285,7 +285,9 @@ const MWORT = { gruen: 'Läuft richtig gut', gelb: 'Guter Weg, da geht mehr', ro
 const AMPELWORT = { gruen: 'stark', gelb: 'geht noch mehr', rot: 'zu wenig', grau: 'noch keine Daten' };
 function momentumKurz() {
   const m = momentumJetzt(); if (m.volumen.wert == null && m.progression.wert == null) return '';
-  return `<button class="tafel moz" data-a="momentum" aria-label="Momentum ansehen, ${m.wert} von 100">${B.ring(m.wert, { g: 58, s: 7, f: B.AMPEL[M.ampel(m.wert)], mitte: m.wert })}<span class="t"><b>Momentum</b><small>${[['Volumen', m.volumen.wert], ['Progression', m.progression.wert], ['Gewicht', m.gewicht.wert]].filter(x => x[1] != null).map(x => `${x[0]}&nbsp;${x[1]}`).join(', ')}${m.wert == null ? '' : `. ${MWORT[M.ampel(m.wert)]}.`}</small></span>${sym('weiter', 's')}</button>`;
+  const l = [['Volumen', m.volumen.wert], ['Progression', m.progression.wert], ['Gewicht', m.gewicht.wert]].filter(x => x[1] != null), auf = !!V.auf.moz;
+  return `<section class="tafel momo"><button class="moz" data-a="klappe" data-k="moz" data-kurz="1" aria-expanded="${auf}" aria-controls="kl-moz">${B.ring(m.wert, { g: 58, s: 7, f: B.AMPEL[M.ampel(m.wert)], mitte: m.wert })}<span class="t"><b>Momentum</b><small>${m.wert == null ? 'Wie gut es läuft' : `${m.wert} von 100. ${MWORT[M.ampel(m.wert)]}.`}</small></span>${sym('runter', 's')}</button>
+    <div id="kl-moz" ${auf ? '' : 'hidden'}>${l.map(([n, w]) => `<p class="mzeile"><span>${n}</span><i style="--w:${w}%;--f:${B.AMPEL[M.ampel(w)]}"></i><b>${w}</b></p>`).join('')}<button class="knopf zwei" data-a="momentum">Im Verlauf ansehen</button></div></section>`;
 }
 
 /* ---------- Empfehlungen ---------- */
@@ -440,7 +442,7 @@ function wochenAb() {
   const m = new Map(), n = folgeSicht().length; for (let k = 1; k < 40 && m.size < n; k++) { const d = L.plus(L.montag(iso()), 7 * k), p = phaseAm(d); if (!p.b && !m.has(p.nr)) m.set(p.nr, d); } return m;
 }
 function wocheDanach(ph) { const f = folgeSicht(), x = [...wochenAb()].filter(([nr]) => f[nr - 1] !== ph.art).sort((a, b) => a[1] < b[1] ? -1 : 1)[0]; return x ? ` Ab ${L.tagMonat(x[1])} kommt ${WOCHENART[f[x[0] - 1]]}.` : ''; }
-const wochenKarte = (ph, knopf = '') => `<div class="zeile"><h2>Du bist in Woche ${ph.nr}</h2>${knopf}</div><p><b class="wann">${T.PHASEN[ph.art].name}:</b> ${reserveText(ph.rir)}.</p>${zyklusReihe(ph)}<p class="leise klein">${baby() && ph.art === 'peak' ? 'Ans Limit gehst du in dieser Zeit nicht. Auch jetzt bleiben mindestens 3 Wiederholungen in Reserve.' : jugend() && ph.art === 'peak' ? 'Die schwerste Woche. Eine Wiederholung bleibt trotzdem übrig, damit die Technik sauber bleibt.' : ph.art === 'peak' && ph.rir ? `Fast alles geben: ${ph.rir === 1 ? 'nur noch eine Wiederholung' : `${ph.rir} Wiederholungen`} in Reserve, und jede sauber.` : T.PHASEN[ph.art].info}${wocheDanach(ph)}</p>`;
+const wochenKarte = (ph, knopf = '') => `<div class="zeile"><h2>Du bist in Woche ${ph.nr}</h2>${knopf}</div><p><b class="wann">${T.PHASEN[ph.art].name}:</b> ${reserveText(ph.rir)}.</p>${zyklusReihe(ph)}<p class="leise klein">${baby() && ph.art === 'normal' ? 'Ans Limit gehst du in dieser Zeit nicht. Es bleiben immer mindestens 3 Wiederholungen in Reserve.' : jugend() && ph.art === 'peak' ? 'Die schwerste Woche. Eine Wiederholung bleibt trotzdem übrig, damit die Technik sauber bleibt.' : ph.art === 'peak' && ph.rir ? `Fast alles geben: ${ph.rir === 1 ? 'nur noch eine Wiederholung' : `${ph.rir} Wiederholungen`} in Reserve, und jede sauber.` : T.PHASEN[ph.art].info}${wocheDanach(ph)}</p>`;
 // Unter jeder Woche steht, wie viel dort in Reserve bleibt. So sieht man auf einen Blick, wann es schwerer wird.
 const zyklusReihe = ph => { const z = zykSicht(), l = folgeSicht().map((a, i) => [a, T.reserve(z, i)]); return `<div class="zyklus" role="img" aria-label="Woche ${ph.nr} von ${ph.von}. In Reserve je Woche: ${l.map(x => x[1]).join(', ')}">${l.map(([a, n], i) => `<i class="${a}${i === ph.nr - 1 ? ' jetzt' : ''}">${a === 'normal' ? i + 1 : engName(a)}<small>${n}</small></i>`).join('')}</div><p class="leise klein" style="margin:-4px 0 10px">Kleine Zahl: so viele Wiederholungen bleiben in Reserve.</p>`; };
 // Nach dem Umstieg auf den neuen Zyklus einmal nachfragen, ob die Woche stimmt
@@ -1179,10 +1181,18 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // Erst da
 /* ==================== Zeichnen ==================== */
 const TABS = { heute: ['Heute', 'hantel', heute], plan: ['Plan', 'kalender', planAnsicht], essen: ['Essen', 'besteck', essen], verlauf: ['Verlauf', 'verlauf', verlaufAnsicht], coach: ['Coach', 'blase', coach] };
 let vorher = '', woVorher = '', blattTiefe = 0;
+// Leisten zum Schieben: Nach einem Tipp wird die Seite neu gebaut. Die Leiste bleibt trotzdem, wo sie war, und die gewählte Taste ist ganz zu sehen
+const leisten = el => $$('.chips:not(.um)', el).map(e => [e.firstElementChild?.dataset.a, e.scrollLeft]);
+function leistenZurueck(el, alt) {
+  $$('.chips:not(.um)', el).forEach((e, i) => {
+    if (e.scrollWidth <= e.clientWidth) return; if (alt[i]?.[0] === e.firstElementChild?.dataset.a) e.scrollLeft = alt[i][1];
+    const k = $('[aria-pressed=true]', e); if (!k) return; const a = k.offsetLeft - e.offsetLeft, z = a + k.offsetWidth; if (a - 16 < e.scrollLeft) e.scrollLeft = a - 16; else if (z + 16 > e.scrollLeft + e.clientWidth) e.scrollLeft = z + 16 - e.clientWidth;
+  });
+}
 function zeichne(nachOben) {
   const lauf = V.training && S.aktiv, k = lauf ? 'training' : V.tab, y = scrollY;
   const ru = S.aktiv?.region || wochenstand(L.montag(iso())).find(t => t.datum === iso() && !t.aus && !t.w)?.t.region; document.documentElement.dataset.bereich = lauf || V.tab === 'heute' ? { r: 'g' }[ru] || ru || 'heute' : V.tab;
-  const tippt = satzTippt(); $('#inhalt').innerHTML = lauf ? trainingAnsicht() : TABS[V.tab][2](); tippt?.();
+  const tippt = satzTippt(), lst = leisten($('#inhalt')); $('#inhalt').innerHTML = lauf ? trainingAnsicht() : TABS[V.tab][2](); tippt?.(); leistenZurueck($('#inhalt'), lst);
   $('#leiste').hidden = !!lauf;
   if (!lauf) $('#leiste').innerHTML = `<div>${Object.entries(TABS).map(([n, [t, s]]) => `<button data-a="tab" data-w="${n}" ${n === V.tab ? 'aria-current="page"' : ''}>${sym(s)}${t}</button>`).join('')}</div>`;
   scrollTo(0, nachOben || k !== vorher ? 0 : y); vorher = k; const wo = [k, V.essen, V.plan, V.verlauf, V.etag, V.pwt, V.tag, V.monat, V.woche, V.offen].join(); if (wo !== woVorher) { woVorher = wo; toastAlt(); } pauseZeigen(); laufUhr(); figurBilder();
@@ -1196,11 +1206,11 @@ function blatt(neu) {
   if (!p || p.typ !== 'scanner' || neu) kameraStopp();
   filmStopp(); if (p?.typ !== 'kfa') menschWeg();
   if (!p) { if (el.open) { el.close(); leisteRuht(); document.body.classList.remove('zu'); toastZeigen(); } return; }
-  const b = BL[p.typ](p), y = neu ? p.y || 0 : $('.rumpf', el)?.scrollTop || 0; delete p.y;
+  const b = BL[p.typ](p), y = neu ? p.y || 0 : $('.rumpf', el)?.scrollTop || 0, lst = neu ? [] : leisten(el); delete p.y;
   el.innerHTML = `<header><h2 id="blatt-titel" tabindex="-1">${esc(b.t)}</h2><button class="rund" data-a="zu" aria-label="${V.blatt.length > 1 ? 'Zurück' : 'Schließen'}">${sym(V.blatt.length > 1 ? 'zurueck' : 'kreuz')}</button></header><div class="rumpf">${b.r}</div><footer>${b.f || ''}</footer>`;
   if (!el.open) { el.showModal(); document.body.classList.add('zu'); }
   toastZeigen();
-  $('.rumpf', el).scrollTop = y; if (neu) $('#blatt-titel').focus({ preventScroll: true });
+  $('.rumpf', el).scrollTop = y; leistenZurueck(el, lst); if (neu) $('#blatt-titel').focus({ preventScroll: true });
   if (neu) b.nach?.(p);
   b.immer?.(p); figurBilder();
 }
@@ -1538,6 +1548,10 @@ const A = {
   gewaehlt: ({ id }) => {
     if (V.blatt.at(-1).zweck === 'ss') return ssDazu(V.blatt.at(-1).n, id);
     const p = V.blatt.at(-1), u = U(id), neu = jungUeb({ id, s: u.art === 'cardio' ? 1 : 3, von: u.von, bis: u.bis, p: u.pause });
+    if (p.zweck === 'ssplan') {
+      if (u.art === 'cardio') return toast('Mit Cardio geht kein Supersatz.'); const l = planTag(p.tag).ueb, j = l.findIndex((x, i) => x.id === id && i !== p.n && SS.partner(l, i) < 0);
+      return j < 0 ? ssPlanSetzen(p.tag, p.n, p.n + 1, neu) : ssPlanSetzen(p.tag, p.n, j);
+    }
     if (p.zweck === 'plan') { planTag(p.tag).ueb.push(neu); sichere('plan'); } else if (p.zweck === 'plantausch') { const l = planTag(p.tag).ueb, a = l[p.n]; l[p.n] = { ...neu, s: a.s, p: a.p, ...SS.mit(a) }; sichere('plan'); }
     else if (p.zweck === 'dazu') { S.aktiv.ueb.push(neueUebung(id)); sichere('aktiv'); alleZu(); uebNeu(S.aktiv.ueb.length - 1); return; }
     else if (p.zweck === 'tausch') { const a = S.aktiv.ueb[p.n]; S.aktiv.ueb[p.n] = neueUebung(id, { ...neu, s: a.s, p: a.p, ...SS.mit(a) }); V.offen = p.n; sichere('aktiv'); alleZu(); zeichne(); return; }
@@ -2010,7 +2024,13 @@ Object.assign(W, {
 const ssName = e => esc(U(e.id).name), ssTag = () => S.aktiv.tag && !S.aktiv.bearb ? planTag(S.aktiv.tag) : null, ssAlleOk = (...l) => l.every(e => e.saetze.every(x => x.ok));
 // Klammer und Wort für Listen, im fertigen Training und im Plan
 const ssKlasse = (l, i) => ({ a: 'ssa', b: 'ssb' }[SS.teil(l, i)] || ''), ssMarke = (l, i) => SS.teil(l, i) === 'a' ? '<b class="ssm">Supersatz</b>' : '';
-const ssPlanChip = (t, i) => SS.partner(t.ueb, i) < 0 ? '' : `<button class="chip" data-a="ss-planweg" data-id="${t.id}" data-n="${i}">Supersatz auflösen</button>`;
+const ssPlanChip = (t, i) => SS.partner(t.ueb, i) >= 0 ? `<button class="chip" data-a="ss-planweg" data-id="${t.id}" data-n="${i}">Supersatz auflösen</button>` : U(t.ueb[i].id).art === 'cardio' ? '' : `<button class="chip" data-a="ss-planauf" data-id="${t.id}" data-n="${i}">Supersatz mit …</button>`;
+// Supersatz schon im Plan anlegen. j ist die Stelle der zweiten Übung, sie rückt direkt dahinter
+function ssPlanSetzen(id, n, j, dazu) {
+  const t = planTag(id), alt = t.ueb.map(x => ({ ...x })); if (dazu) t.ueb.splice(j, 0, dazu);
+  V.planoffen = SS.verbinde(t.ueb, n, j, neuId()); while (V.blatt.length > 1 && V.blatt.at(-1).typ !== 'tagplan') V.blatt.pop();
+  sichere('plan'); zeichne(); blatt(true); toast('Supersatz steht im Plan', () => { const x = planTag(id); if (x) { x.ueb = alt; planSpeichern(); } });
+}
 const ssMenue = (e, n) => SS.partner(S.aktiv.ueb, n) >= 0 ? `<button class="knopf zwei" data-a="ss-weg" data-n="${n}">${sym('trennen', 's')}Supersatz auflösen</button>` : SS.geht(e, U(e.id)) ? `<button class="knopf zwei" data-a="ss-auf" data-n="${n}">${sym('paar', 's')}Supersatz mit …</button>` : '';
 // Geschaffte Übungen vor der offenen sind eine Zeile, ein Supersatz bleibt dabei zusammen
 function uebungsListe(l, tipp = '') { // tipp: Hinweis zum Wischen. Er steht unter der offenen Übung, so sind beim Loslegen gleich alle Sätze zu sehen
@@ -2047,14 +2067,16 @@ function ssDazu(n, id) {
   if (U(id).art === 'cardio') return toast('Mit Cardio geht kein Supersatz.'); const l = S.aktiv.ueb, j = SS.vorschlaege(l, n, U).find(x => x.e.id === id)?.j;
   if (j != null) return ssSetzen(n, j); l.splice(n + 1, 0, neueUebung(id)); ssSetzen(n, n + 1, true);
 }
-BL.supersatz = ({ n }) => {
-  const e = S.aktiv.ueb[n], v = SS.vorschlaege(S.aktiv.ueb, n, U), q = SS.INFO.quelle, teil = (t, l) => l.length ? `<section class="block"><h2>${t}</h2>${liste(l.map(x => `<li><button class="r" data-a="ss-mit" data-n="${n}" data-w="${x.j}">${fbild(x.u.id)}<span class="t">${esc(x.u.name)}<span>${x.text || GRUPPEN[x.u.gruppe]}</span></span>${sym('plus', 's')}</button></li>`))}</section>` : '';
-  return { t: 'Supersatz', r: `<p>Welche Übung machst du im Wechsel mit <b>${ssName(e)}</b>?</p>${teil('Passt gut', v.filter(x => x.w > 1))}${teil('Geht auch', v.filter(x => x.w < 2))}${v.length ? '' : '<p class="leise" style="margin-top:14px">Heute ist sonst keine Übung mehr offen. Du kannst eine andere dazunehmen.</p>'}
-    <button class="knopf zwei" style="margin-top:16px" data-a="ss-andere" data-n="${n}">Andere Übung</button><p class="leise klein" style="margin-top:20px">${SS.INFO.text} ${SS.INFO.dazu}</p><p class="leise klein" style="margin-top:6px">Quelle: <a href="${q.url}" target="_blank" rel="noopener noreferrer">${q.titel}</a></p>` };
+// Mit id geht es um einen Trainingstag im Plan, sonst um das laufende Training
+BL.supersatz = ({ n, id }) => {
+  const l0 = id ? planTag(id)?.ueb : S.aktiv.ueb; if (!l0?.[n]) return { t: 'Supersatz', r: '' };
+  const e = l0[n], v = SS.vorschlaege(l0, n, U), da = id ? `data-id="${id}"` : '', q = SS.INFO.quelle, teil = (t, l) => l.length ? `<section class="block"><h2>${t}</h2>${liste(l.map(x => `<li><button class="r" data-a="ss-mit" ${da} data-n="${n}" data-w="${x.j}">${fbild(x.u.id)}<span class="t">${esc(x.u.name)}<span>${x.text || GRUPPEN[x.u.gruppe]}</span></span>${sym('plus', 's')}</button></li>`))}</section>` : '';
+  return { t: 'Supersatz', r: `<p>Welche Übung machst du im Wechsel mit <b>${ssName(e)}</b>?</p>${teil('Passt gut', v.filter(x => x.w > 1))}${teil('Geht auch', v.filter(x => x.w < 2))}${v.length ? '' : `<p class="leise" style="margin-top:14px">${id ? 'Sonst passt keine Übung aus diesem Tag.' : 'Heute ist sonst keine Übung mehr offen.'} Du kannst eine andere dazunehmen.</p>`}
+    <button class="knopf zwei" style="margin-top:16px" data-a="ss-andere" ${da} data-n="${n}">Andere Übung</button><p class="leise klein" style="margin-top:20px">${SS.INFO.text} ${SS.INFO.dazu}</p><p class="leise klein" style="margin-top:6px">Quelle: <a href="${q.url}" target="_blank" rel="noopener noreferrer">${q.titel}</a></p>` };
 };
 Object.assign(A, {
-  'ss-auf': ({ n }) => oeffne('supersatz', { n: Number(n) }), 'ss-mit': ({ n, w }) => ssSetzen(Number(n), Number(w)),
-  'ss-andere': ({ n }) => oeffne('waehle', { zweck: 'ss', n: Number(n), titel: 'Zweite Übung', ausser: S.aktiv.ueb[n].id }),
+  'ss-auf': ({ n }) => oeffne('supersatz', { n: Number(n) }), 'ss-planauf': ({ id, n }) => oeffne('supersatz', { id, n: Number(n) }), 'ss-mit': ({ n, w, id }) => id ? ssPlanSetzen(id, Number(n), Number(w)) : ssSetzen(Number(n), Number(w)),
+  'ss-andere': ({ n, id }) => oeffne('waehle', { zweck: id ? 'ssplan' : 'ss', tag: id, n: Number(n), titel: 'Zweite Übung', ausser: (id ? planTag(id) : S.aktiv).ueb[n].id }),
   'ss-weg': ({ n }) => {
     const l = S.aktiv.ueb, a = l[n], b = l[SS.partner(l, Number(n))], t = ssTag(), { ss } = a, alt = [a, b].map(e => e?.sr); if (!b) return; SS.loese(l, Number(n)); sichere('aktiv'); alleZu(); zeichne();
     toast(t && SS.stelle(t.ueb, ss) >= 0 ? 'Für heute aufgelöst. Im Plan bleibt er.' : 'Supersatz aufgelöst', () => { if (![a, b].every(e => S.aktiv?.ueb.includes(e))) return; [a, b].forEach((e, i) => { e.ss = ss; if (alt[i]) e.sr = 1; }); sichere('aktiv'); zeichne(); });
