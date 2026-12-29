@@ -113,9 +113,10 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   let basis = null, anders = ''; const n = deload || sanft ? Math.max(1, Math.round(p.s * (sanft ? ph.saetze : 0.6))) : p.s, alle = (kg, w) => Array.from({ length: n }, () => ({ kg, w }));
   const raus = (saetze, art, text) => ({ saetze, rir: T, art, text: !sanft && (anders || lang && !G.ohne) ? `${anders}${lang ? `Zuletzt vor ${Math.round(lang / 7)} Wochen, darum fängst du vorsichtig an, mit ${T} in Reserve.` : ''}`.trim() : text, basis: art === 'neu' || G.ohne ? null : basis });
   if (!ref) {
-    let kg = g?.start ?? (u.art === 'zusatz' ? 0 : null); if (kg != null && !G.ohne) kg = G.gibt(kg); if (deload && kg) { const x = G.leichter(kg); if (x) kg = x; }
+    let kg = g?.start ?? (u.art === 'zusatz' ? 0 : null); const weit = kg > 0 && !u.ohne && u.art !== 'hilfe' && u.art !== 'cardio' && u.art !== 'zeit' && (p.bis <= 8 || p.von >= 15); if (weit) { const x = g?.schritt || u.schritt || 2.5; kg = Math.max(x, Math.floor(kg * (1 + 10 / 30) / (1 + (p.von + p.bis) / 60) / x) * x); } // Startgewichte gelten für etwa 10 Wiederholungen
+    if (kg != null && !G.ohne) kg = G.gibt(kg); if (deload && kg) { const x = G.leichter(kg); if (x) kg = x; }
     if (u.ohne && !kg && !G.ohne) return raus(alle(0, p.von), 'neu', `Erstes Mal: Mach so viele saubere Wiederholungen, bis ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}. Ab ${p.bis} kommt die schwerere Stufe.`);
-    return raus(alle(kg, p.von), 'neu', G.ohne ? '' : kg == null || u.art === 'zusatz' && !kg ? `Erstes Mal: Wähl so, dass nach ${p.von} bis ${p.bis} ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}.` : `Startgewicht ${fmt(kg, 2)} kg. Mach ${p.von} bis ${p.bis} Wiederholungen, so dass ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}, und trag ein, was du geschafft hast.`);
+    return raus(alle(kg, p.von), 'neu', G.ohne ? '' : kg == null || u.art === 'zusatz' && !kg ? `Erstes Mal: Wähl so, dass nach ${p.von} bis ${p.bis} ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}.` : `${weit ? 'Geschätztes Startgewicht' : 'Startgewicht'} ${fmt(kg, 2)} kg. Mach ${p.von} bis ${p.bis} Wiederholungen, so dass ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}, und trag ein, was du geschafft hast.`);
   }
   const s = ref.saetze, je = i => s[Math.min(i, s.length - 1)];
   if (u.art === 'cardio') return raus(Array.from({ length: p.s }, (_, i) => sanft ? { kg: 0, w: Math.max(5, Math.round(je(i).w * ph.saetze)) } : { kg: je(i).kg, w: je(i).w }), 'halten', sanft ? 'Zum Einsteigen etwas kürzer und locker.' : '');
@@ -154,6 +155,11 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
     // Ab fünf Wiederholungen bringt auch die schwere Übung etwas, darunter ist die leichtere besser
     if (!lang && mittel(x.map(y => y.w)) < Math.min(5, p.von)) return raus(x, 'leichter', `Das sind noch wenige Wiederholungen. ${o.tief ? 'Mit der leichteren Übung schaffst du mehr.' : `So wird es leichter: ${o.weniger}`}`);
     return raus(x, plus > 0 ? 'wdh' : 'halten', plus > 0 ? rirAlt - T >= 0.5 ? `Ein paar mehr als letztes Mal, ${T ? `nur noch ${T}` : 'keine'} in Reserve.` : plus > x.length ? 'Ein bis zwei Wiederholungen mehr als letztes Mal.' : 'Eine Wiederholung mehr als letztes Mal.' : rirAlt < T ? `Wieder ${T} in Reserve, darum etwas weniger Wiederholungen.` : 'Wie letztes Mal.');
+  }
+  // Viel mehr Wiederholungen als der Bereich vorsieht, zum Beispiel nach dem Wechsel auf 5 bis 8: gleich passend schwerer, höchstens ein Viertel auf einmal
+  if (oben && !vorsicht && mittel(r0) >= p.bis + 1.5 && s.every(y => !(y.rir > 3))) {
+    let kg = K; for (let i = 0; i < 20; i++) { const x = G.schwerer(kg); if (x == null || L(x) > L(K) * 1.25 || mittel(bei(x, 0)) < (p.von + p.bis) / 2 - 0.5) break; kg = x; }
+    if (kg !== K) return raus(bei(kg, 1).map(w => ({ kg, w: klemme(w, p.von, p.bis) })), 'mehr', `Passend zu ${p.von} bis ${p.bis} ${wdh}: heute ${kgT(kg)} statt ${kgT(K)}.`);
   }
   if (oben) {
     const hoch = G.schwerer(K);
