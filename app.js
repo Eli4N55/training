@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.8.2';
+const VERSION = '2.8.3';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -285,7 +285,8 @@ function bereichWahl(a, b, D = '', j) {
   return `<div class="bwahl">${bereiche(j).map(([v, z, t]) => `<button data-a="${a}" ${D} data-k="b" data-w="${v}" aria-pressed="${b.von === v && b.bis === z}"><b>${v}–${z}</b><small ${v === 8 ? 'class="gold"' : ''}>${v === 8 ? 'Empfohlen' : t}</small></button>`).join('')}</div>`;
 }
 const satzWahl = (a, w, D = '') => [1, 2, 3].map(n => `<button data-a="${a}" ${D} data-k="s" data-w="${n}" aria-pressed="${w === n}"><b>${n}</b><small>${n === 1 ? 'Satz' : 'Sätze'}</small></button>`).join('');
-let vorabSpaet; const vorabBald = () => { clearTimeout(vorabSpaet); vorabSpaet = setTimeout(() => sichere('plan'), 350); };
+let vorabSpaet; const vorabBald = () => { clearTimeout(vorabSpaet); vorabSpaet = setTimeout(() => { vorabSpaet = 0; sichere('plan'); }, 120); };
+addEventListener('pagehide', () => { if (vorabSpaet) sichere('plan'); });
 // Zeigt unter den Feldern, mit welchen Gewichten die App wirklich rechnet
 function gewSchau(id) {
   const g = S.gew[id] || {}, G = T.gewichte(U(id), g), l = []; if (g.min > g.max) return 'Das kleinste Gewicht ist größer als das höchste. Bitte prüfen.';
@@ -1505,6 +1506,8 @@ function zusammen(k, neuAn) {
 const hinweisWeg = k => { S.einst.weg[k] = 1; sichere('einst'); };
 // Was vor dem Start nur für ein Training geändert wurde, liegt in S.plan.vorab unter „Montag|Tag“. Der Plan selbst bleibt, wie er ist. Ändert er sich, gilt wieder der Plan.
 const planStand = t => JSON.stringify(t.ueb.map(x => [x.id, x.s, x.von, x.bis, x.ss])), vorabVon = (mo, t) => { const v = t && S.plan.vorab?.[`${mo}|${t.id}`]; return v?.b === planStand(t) ? v : null; };
+// Ändert sich der Plan selbst durch „Immer im Plan“, bleiben die Änderungen anderer Wochen gültig
+const vorabMit = (t, tu) => { const alt = planStand(t); tu(); const neu = planStand(t); for (const [k, v] of Object.entries(S.plan.vorab || {})) if (v.b === alt && k.endsWith(`|${t.id}`)) v.b = neu; };
 const mitVorab = (t, mo) => { const v = vorabVon(mo, t); return v ? { ...t, ueb: v.ueb } : t; };
 const startTag = (id, d = iso()) => { const t = S.plan.tage.find(x => x.id === id), mo = L.montag(d); return t && (vorabVon(mo, t) || !L.erledigt(alleW(), id, mo) ? mitVorab(t, mo) : mitVorab(t, L.plus(mo, 7))); };
 function vorabTag(k) {
@@ -1602,7 +1605,7 @@ const A = {
     toast('Gilt ab jetzt für alle Trainings', () => { S.einst.bereich = altE; S.plan.tage = altT; sichere('einst'); sichere('plan'); zeichne(); });
   },
   vber: ({ id, n, k, w }) => { const p = planTag(id).ueb[n]; delete p.hand; if (k === 's') p.s = Number(w); else [p.von, p.bis] = BEREICHE.find(x => x[0] === Number(w)); sichere('plan'); zeichne(); },
-  vimmer: ({ id, n }) => { const t = planTag(id), p = t.ueb[n], q = t.t.ueb.find(x => x.id === p.id), alt = { ...q }; Object.assign(q, { s: p.s, von: p.von, bis: p.bis }); t.v.b = planStand(t.t); sichere('plan'); zeichne(); toast(`${U(p.id).name} bleibt jetzt so im Plan`, () => { Object.assign(q, alt); t.v.b = planStand(t.t); sichere('plan'); zeichne(); }); },
+  vimmer: ({ id, n }) => { const t = planTag(id), p = t.ueb[n], q = t.t.ueb.find(x => x.id === p.id), alt = { ...q }; vorabMit(t.t, () => Object.assign(q, { s: p.s, von: p.von, bis: p.bis })); sichere('plan'); zeichne(); toast(`${U(p.id).name} bleibt jetzt so im Plan`, () => { vorabMit(t.t, () => Object.assign(q, alt)); sichere('plan'); zeichne(); }); },
   vfrei: ({ id }) => { V.vfrei = V.vfrei === id ? null : id; zeichne(); },
   vauf: ({ id, n }) => { const k = `${id}|${n}`; V.voff = V.voff === k ? null : k; zeichne(); },
   vsatzzahl: ({ id, n, r }) => { const p = handSaetze(id, n), l = p.hand; if (Number(r) > 0) { if (l.length < 10) l.push({ ...l.at(-1) }); } else if (l.length > 1) l.pop(); p.s = l.length; sichere('plan'); zeichne(); },
@@ -1636,7 +1639,7 @@ const A = {
   'plan-spaeter': () => { hinweisWeg('start'); zeitMerken(V.pl || {}); ichMerken(); V.frisch = false; V.pl = null; alleZu(); if (jugend() === 2 && !S.plan.wunsch) jungPlan(); zeichne(); if (jugend()) oeffne('jung'); },
   'pl-ok': async () => {
     if (V.pl.ber) { S.einst.bereich = V.pl.ber; S.einst.weg.bereich = 1; sichere('einst'); }
-    const { plan, ziele, stufe, ort, woche } = V.pl, modus = V.frisch && plSchritte().includes('ziel') ? V.pl.modus || (JU.stufe(V.pl.ich.alter) ? null : plEmpf()?.modus) : null, alt = S.plan, versch = S.versch; if (S.aktiv && !await frage('Es läuft gerade ein Training', 'Der neue Plan gilt ab dem nächsten Training. Das laufende bleibt.', 'Weiter')) return;
+    const { plan, ziele, stufe, ort, woche } = V.pl, modus = V.frisch && plSchritte().includes('ziel') ? V.pl.modus || (JU.stufe(V.pl.ich.alter) ? 'reko' : plEmpf()?.modus) : null, alt = S.plan, versch = S.versch; if (S.aktiv && !await frage('Es läuft gerade ein Training', 'Der neue Plan gilt ab dem nächsten Training. Das laufende bleibt.', 'Weiter')) return;
     S.plan = { tage: tagIds(plan.map(t => ({ ...t, ueb: (l => S.einst.bereich ? bereichAuf(l, S.einst.bereich) : l)(t.ueb.map(({ f, ...x }) => x)) }))), seit: iso(), wunsch: { ziele, stufe, ort } }; S.versch = {}; const zeitAlt = zeitMerken(V.pl); S.einst.weg.zeit = 1; ichMerken(); if (S.zyk.an && !S.zyk.start) { S.zyk = T.zyklusAb(S.zyk, iso(), Math.max(0, T.folge(S.zyk).indexOf(woche || 'normal'))); sichere('zyk'); } await Promise.all([sichere('plan'), sichere('versch')]); const neu = V.frisch; V.frisch = false; V.pl = null; hinweisWeg('planer'); if (modus) { V.pers = persNeu(modus); V.zielneu = V.zielwahl = null; if (V.pers.alter && V.pers.cm && V.pers.kg) A['ziel-ok'](); else { setzeModus(modus); sichere('einst'); } } alleZu(); if (!neu) { V.tab = 'plan'; V.plan = 'wochenplan'; } zeichne(true); if (neu) if (jugend()) oeffne('jung'); else oeffne('supplwahl', { erst: true });
     toast('Dein Plan steht', neu ? undefined : () => { S.plan = alt; S.versch = versch; sichere('plan'); sichere('versch'); zeitAlt(); zeichne(); });
   },
@@ -1766,7 +1769,7 @@ let sucheUhr, gewUhr, notizUhr;
 const zahlPers = (v, k) => { const z = zahl(v); return k === 'cm' && z < 3 ? Math.round(z * 100) : z; }; // 1,80 heißt 180 cm
 const I = {
   vsatz: (v, { id, n, j, k }, el) => {
-    const z = zahl(v), leer = v.trim() === ''; if (leer ? k === 'w' : !(z >= 0 && z <= 3600)) return; const p = handSaetze(id, n), l = p.hand, alt = l[j].kg, neu = leer ? null : k === 'w' ? Math.round(z) : z;
+    const z = zahl(v), leer = v.trim() === ''; if (leer ? k === 'w' : !(z >= (k === 'w' ? 1 : 0) && z <= (k === 'w' ? 600 : 1000))) return; const p = handSaetze(id, n), l = p.hand, alt = l[j].kg, neu = leer ? null : k === 'w' ? Math.round(z) : z;
     if (k === 'w') l[j].w = neu; else for (let i = Number(j); i < l.length && (i === Number(j) || l[i].kg === alt); i++) { l[i].kg = neu; if (i > j) { const f = $(`[data-i=vsatz][data-n="${n}"][data-j="${i}"][data-k=kg]`); if (f) f.value = v; } }
     p.s = l.length; const t = el.closest('.uebung').querySelector('.vsum'); if (t) t.textContent = vorgabe(U(p.id), l); vorabBald();
   },
@@ -1787,6 +1790,7 @@ const I = {
   antwort: v => { V.blatt.at(-1).text = v; },
 };
 const W = {
+  vsatz: el => { const { id, n, j, k } = el.dataset, x = planTag(id)?.ueb[n]?.hand?.[j]; clearTimeout(vorabSpaet); sichere('plan'); if (x) el.value = x[k] == null ? '' : fmt(x[k], 2).replace(/\./g, ''); else if (zahl(el.value) !== zahl(el.defaultValue)) el.value = el.defaultValue; }, // Was nicht geht, springt auf die gespeicherte Zahl zurück
   plich: el => { if (el.dataset.k === 'bauch') { delete V.pl.modus; blatt(); } },
   'zyk-an': el => { S.zyk.an = el.checked; zykSpeichern(); }, auto: el => { S.einst.auto = el.checked; sichere('einst'); },
   abfrage: el => { S.einst.abfrage = el.checked; sichere('einst'); }, flammen: el => { S.einst.flammen = el.checked; sichere('einst'); zeichne(); }, tipps: el => { S.einst.tipps = el.checked; sichere('einst'); zeichne(); }, ton: el => { S.einst.ton = el.checked; sichere('einst'); }, wach: el => { S.einst.wach = el.checked; sichere('einst'); wachbleiben(); }, einspielen: el => { const f = el.files[0]; el.value = ''; if (f) einspielen(f); }, zuordnen: el => { V.imp.karte[V.imp.d.neu[el.dataset.n]] = el.value; },
@@ -1847,8 +1851,8 @@ function tausche(n, id, immer) {
 function planTausche(tag, n, id, immer) {
   if (istVorab(tag)) {
     const t = planTag(tag), altV = t.ueb.map(x => ({ ...x })), alt = t.ueb[n], altP = t.t.ueb.map(x => ({ ...x })), i = immer ? t.t.ueb.findIndex(x => x.id === alt.id) : -1;
-    t.ueb[n] = ersatzPlan(id, alt); if (i >= 0) { t.t.ueb[i] = ersatzPlan(id, t.t.ueb[i]); t.v.b = planStand(t.t); } V.voff = null; sichere('plan'); zu(); zeichne();
-    return toast(i >= 0 ? `Ab jetzt immer ${U(id).name}` : `${U(id).name} statt ${U(alt.id).name}`, () => { if (i >= 0) t.t.ueb = altP; t.v.ueb = altV; t.v.b = planStand(t.t); sichere('plan'); zeichne(); });
+    t.ueb[n] = ersatzPlan(id, alt); if (i >= 0) vorabMit(t.t, () => { t.t.ueb[i] = ersatzPlan(id, t.t.ueb[i]); }); V.voff = null; sichere('plan'); zu(); zeichne();
+    return toast(i >= 0 ? `Ab jetzt immer ${U(id).name}` : `${U(id).name} statt ${U(alt.id).name}`, () => { if (i >= 0) vorabMit(t.t, () => { t.t.ueb = altP; }); t.v.ueb = altV; sichere('plan'); zeichne(); });
   }
   const l = planTag(tag).ueb, alt = l[n], neu = l[n] = ersatzPlan(id, alt); sichere('plan'); zu(); zeichne();
   toast(`${U(id).name} statt ${U(alt.id).name}`, () => { const i = l.indexOf(neu); if (i >= 0) l[i] = alt; planSpeichern(); });
