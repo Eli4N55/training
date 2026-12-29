@@ -163,8 +163,8 @@ export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, wochen = 
   if (kfa && kfa <= G.aufbauAb && (wochen >= 4 || !vorher)) return { modus: 'aufbau', text: `${F}Du bist schlank genug, um mit einem kleinen Überschuss schneller Muskeln aufzubauen.` };
   if (steht && platz) return { modus: 'aufbau', text: `${F}Deine Kraft steigt nach ${wochen} Wochen kaum noch. Mit etwas mehr Kalorien geht es weiter.` };
   if (steht && cutGeht) return { modus: 'abnehmen', text: `${F}Deine Kraft steigt nach ${wochen} Wochen kaum noch. Kurz abnehmen schafft Platz für den nächsten Aufbau.` };
-  if (wochen >= 12 && kg < z.von && (!kfa || kfa < halb)) return { modus: 'aufbau', text: `${F}Nach ${wochen} Wochen Rekomposition bist du für deine Größe noch leicht. Mit einem kleinen Überschuss wachsen Muskeln jetzt schneller.` };
-  const zeit = kg < z.von && (!kfa || kfa < halb), wann = [kfa && `bei etwa ${G.aufbauAb} % Körperfett`, zeit && 'nach zwölf Wochen', 'wenn deine Kraft stehen bleibt'].filter(Boolean);
+  if (wochen >= 4 && kg < z.von && (!kfa || kfa < halb)) return { modus: 'aufbau', text: `${F}Nach ${wochen} Wochen Rekomposition bist du für deine Größe noch leicht. Mit einem kleinen Überschuss wachsen Muskeln jetzt schneller.` };
+  const zeit = kg < z.von && (!kfa || kfa < halb), wann = [kfa && `bei etwa ${G.aufbauAb} % Körperfett`, zeit && 'nach vier Wochen', 'wenn deine Kraft stehen bleibt'].filter(Boolean);
   return { modus: 'reko', text: `${F}Rekomposition passt, solange deine Kraft steigt.${messen}`, weiter: !platz && !cutGeht ? null : [platz ? 'Aufbau' : 'Abnehmen oder Aufbau', wann.length > 1 ? `${wann.slice(0, -1).join(', ')} oder ${wann.at(-1)}` : wann[0]] };
 }
 
@@ -199,4 +199,10 @@ export function checkinText(v, modus, altes, neu) {
   if (neu?.kind && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App unter 18 nicht vor, denn dein Körper wächst noch.');
   if (neu?.ab65 && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App ab 65 nicht vor, solange du kein starkes Übergewicht hast.');
   return l;
+}
+// Ganz am Anfang gibt es noch keine laufende Phase. Wer für seine Größe eher leicht ist, baut dann besser gleich auf, statt mit Rekomposition zu warten.
+export function startModus(d) {
+  const e = empfehleModus({ ...d, modus: 'reko', vorher: null, wochen: 0 }), z = zielgewicht(d); if (e.modus !== 'reko' || !z || !(d.alter >= 18 && d.alter < 65)) return e;
+  if (d.kg < z.von && !(d.kfa?.v >= grenzen(d.g || 'm', d.alter, true).aufbauBis)) return { modus: 'aufbau', text: `Für deine Größe bist du eher leicht. Mit etwas mehr Essen nimmst du zu und wirst schneller stärker.` };
+  return { ...e, text: `${d.kfa?.v ? '' : 'Dein Gewicht passt zu deiner Größe. '}Mit Rekomposition baust du Muskeln auf und Fett ab, ohne viel zu- oder abzunehmen.` };
 }

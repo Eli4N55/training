@@ -419,3 +419,5 @@ html[data-android] { overscroll-behavior: none contain; } /* Sonst lädt Android
 @supports (-webkit-background-clip: text) or (background-clip: text) { [data-licht=hell] .gold { background-image: linear-gradient(105deg, transparent 40%, #ffe9a0 50%, transparent 60%), linear-gradient(180deg, #a87400 8%, #8a5f00 45%, #6f4b00 65%, #a87400 95%); filter: none; } }
 [data-licht=hell] .akku.a1 { --a: #c5322a; } [data-licht=hell] .akku.a2 { --a: #d69a00; } [data-licht=hell] :is(.akku.a3, .akku.a4) { --a: #0f7541; } [data-licht=hell] .held .akku { --a: currentColor; } [data-licht=hell] .held .akku.a0 { --a: transparent; }
 [data-licht=hell] .wochenwahl [aria-pressed=true] :is(small, i, span) { color: inherit; } .kater > span { hyphens: auto; -webkit-hyphens: auto; }
+.empf { flex: none; font: 700 15px/1.2 var(--z); color: var(--gold, #f3cf6b); } .wahl[aria-pressed=true] .empf { color: inherit; }
+.plschritte { display: flex; } .plschritte i { flex: 1; }
