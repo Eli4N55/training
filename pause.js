@@ -11,7 +11,7 @@ export const ARTEN = {
 // Gelesen sind Leitlinien und Studien, die genauen Zahlen für Sätze, Gewicht und Reserve sind daraus abgeleitete Annahmen.
 export const REGELN = {
   krank: {
-    leicht: { symptomfrei: 2, wochen: 1, rir: 3, saetze: 0.7, last: 0.95, danach: 'weiter', text: 'Warte 2 Tage ganz ohne Beschwerden. Dann eine etwas leichtere Woche, danach geht dein Zyklus normal weiter.' },
+    leicht: { symptomfrei: 2, wochen: 1, rir: 3, saetze: 0.7, last: 0.95, danach: 'weiter', text: 'Warte 2 Tage ganz ohne Beschwerden. Dann eine etwas leichtere Woche, danach geht dein Zyklus normal weiter.', check: 'Bei einer Erkältung dauert die Sportpause insgesamt meist 7 bis 14 Tage.' },
     schwer: { symptomfrei: 7, wochen: 1, rir: 4, saetze: 0.5, last: 0.8, danach: 'neu', text: 'Kein Sport, bis du 7 Tage ganz ohne Beschwerden bist. Dann eine sehr leichte Woche, danach startet dein Zyklus neu.', check: 'Echte Grippe: mindestens 14 Tage Pause. Nach Fieber oder Husten in der Brust erst kurz zum Arzt, dann wieder schwer trainieren.' },
   },
   pause: [

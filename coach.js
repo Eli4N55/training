@@ -17,7 +17,7 @@ export function planText(plan, map, voll) {
 const zeitZeile = d => [d.zeit && `Ein Training soll höchstens ${d.zeit} Minuten dauern, mit Aufwärmen und allen Pausen.`, d.ss === 'ja' ? 'Supersätze sind in Ordnung, wenn es sonst nicht in die Zeit passt. Nimm dafür Gegenmuskeln wie Brust und Rücken, nie zweimal denselben Muskel.' : d.ss === 'nein' ? 'Plane keine neuen Supersätze ein, außer ich wünsche sie mir.' : d.ss && 'Plane keine Supersätze ein.'].filter(Boolean).join(' ');
 const mitSs = d => d.ss !== 'nie' || d.plan.includes('[Supersatz:');
 // Zwei Übungen als Beispiel für den Datenblock, bei Training ohne Geräte zwei ohne Geräte
-const beispiel = d => (/^ma-lat \|/m.test(d.geraete) ? [['hs-brust', 'Brustpresse', 6, 10, 150], ['ma-lat', 'Latzug breit', 8, 12, 150]] : [['kg-liege', 'Liegestütze', 10, 20, 120], ['kg-tisch', 'Rudern unter dem Tisch', 8, 15, 150]]).map(([id, name, wdh_von, wdh_bis, pause_s]) => ({ id, name, saetze: 3, wdh_von, wdh_bis, pause_s, ...(mitSs(d) ? { supersatz: 1 } : {}) }));
+const beispiel = d => (/^ma-lat \|/m.test(d.geraete) ? [['ma-brust', 'Brustpresse', 6, 10, 150], ['ma-lat', 'Latzug breit', 8, 12, 150]] : [['kg-liege', 'Liegestütze', 10, 20, 120], ['kg-tisch', 'Rudern unter dem Tisch', 8, 15, 150]]).map(([id, name, wdh_von, wdh_bis, pause_s]) => ({ id, name, saetze: 3, wdh_von, wdh_bis, pause_s, ...(mitSs(d) ? { supersatz: 1 } : {}) }));
 export function leistungText(ws, map, gewichte, voll, ab) {
   const z = [];
   for (const u of map.values()) {

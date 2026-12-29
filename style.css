@@ -18,7 +18,7 @@
 html { background: var(--grund); -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--grund); color: var(--text); font: 17px/1.45 -apple-system, system-ui, 'Segoe UI', sans-serif; -webkit-tap-highlight-color: transparent; overflow-x: clip; overflow-wrap: break-word; }
 body.zu { overflow: hidden; }
-body::before { content: ''; position: fixed; inset: 0 0 auto; z-index: 4; height: var(--oben); background: #000; } /* Unter Uhrzeit und Akkuanzeige scrollt nichts durch */
+#kopfbalken { position: fixed; inset: 0 0 auto; z-index: 4; height: var(--oben); background-color: #000; } /* Unter Uhrzeit und Akkuanzeige scrollt nichts durch. Ein echtes Element, weil iOS seine Farbe für den Kopfbereich von festen Elementen am Rand nimmt */
 #inhalt { max-width: 560px; margin: 0 auto; padding: calc(var(--oben) + 14px) 16px calc(var(--unten) + 108px); }
 h1, h2, h3, p, ul, ol, dl, dd, figure { margin: 0; padding: 0; } ul, ol { list-style: none; } p, small, .r > .t { text-wrap: pretty; } h2, h3 { text-wrap: balance; } [hidden] { display: none !important; } .paar > [hidden] + * { grid-column: 1 / -1; } .rat span { text-wrap: balance; }
 h1 { font: 700 34px/1.08 var(--z); letter-spacing: -.2px; text-wrap: balance; }
@@ -35,7 +35,7 @@ button { background: none; border: 0; padding: 0; cursor: pointer; touch-action:
 .sym { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; } .sym.s { width: 20px; height: 20px; } [data-a$=menue] > .sym { stroke-width: 3.2; }
 
 .zeile { display: flex; align-items: center; gap: 12px; } .zeile > :first-child { flex: 1; } .breit { flex: 1; }
-.kopf { display: flex; align-items: center; min-height: 44px; margin-bottom: 6px; } .kopf > :first-child { flex: 1; } .kopf > .rund:not(.voll), .zeile:has(> .rund + .rund:not(.voll)) { margin-right: -10px; } .zeile:has(> .rund + .rund:not(.voll)) { gap: 2px; }
+.kopf > .loeschen + .rund { margin-left: 8px; } .kopf { display: flex; align-items: center; min-height: 44px; margin-bottom: 6px; } .kopf > :first-child { flex: 1; } .kopf > .rund:not(.voll), .zeile:has(> .rund + .rund:not(.voll)) { margin-right: -10px; } .zeile:has(> .rund + .rund:not(.voll)) { gap: 2px; }
 .rund { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; flex: none; } .rund.voll { background: var(--eisen2); } .rund.voll:has(+ b), b + .rund.voll, .gutz .rund.voll { width: 52px; border-radius: 12px; } .rund.voll:has(+ b) > .sym, b + .rund.voll > .sym, .gutz .rund.voll > .sym { stroke-width: 2.4; }
 .knopf { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 54px; padding: 8px 18px; border-radius: 12px; background: var(--akzent); color: var(--akzenttext); font: 700 20px/1.15 var(--z); text-align: center; }
 .knopf.zwei { background: var(--eisen2); color: var(--text); } .knopf.leer { background: none; color: var(--text); box-shadow: inset 0 0 0 1.5px var(--linie2); } .knopf.weg { background: none; color: var(--rot2); } .knopf.rot { background: var(--rot2); color: var(--auf); }
@@ -213,6 +213,7 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 @media (max-width: 359px) { .wtage { margin: 0 -13px; } .wtage i { height: 42px; } .wkopf small { font-size: 14px; } }
 
 /* Pause: Urlaub, Krankheit, Wiedereinstieg */
+.gewplus { display: flex; align-items: center; gap: 6px; min-height: 44px; margin: 2px 0 2px auto; padding: 0 4px 0 12px; color: var(--stahl); font: 500 15px/1.2 var(--z); } .gewneu { display: flex; align-items: flex-end; gap: 10px; } .gewneu .feld { flex: 1; min-width: 0; } .chip[data-a=gew-raus] { display: inline-flex; align-items: center; gap: 6px; }
 .pslink { display: block; min-height: 44px; margin: 4px auto -10px; padding: 0 14px; color: inherit; font: 500 15.5px/1.2 var(--z); text-decoration: underline; text-decoration-color: rgba(128, 128, 128, .8); text-underline-offset: 4px; }
 .auszeit .heldtext + .leise { margin-top: 6px; } .held.auszeit { --h: #28333c; } .held.auszeit.urlaub { --h: #17606b; } .held.auszeit.krank { --h: #45477c; } .auszeit .heldtext { min-height: 96px; padding-right: 96px; } .auszeit .paar .knopf { font-size: 17px; padding: 8px; }
 .auszeitbild { position: absolute; z-index: -1; right: 24px; top: 24px; } .auszeitbild .sym { width: 76px; height: 76px; stroke-width: 1.3; }
@@ -277,6 +278,12 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 .satz .plaettchen { margin: -2px 0 6px; } .frisch { animation: frisch 1s ease-out; } @keyframes frisch { from { color: var(--akzent); } }
 .sfuss { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 14px; margin: 2px 0 -10px; } .sfuss button { display: flex; align-items: center; gap: 6px; width: auto; min-height: 44px; margin: 0; padding: 0; color: var(--leise); font: 500 15.5px/1.2 var(--z); text-decoration: none; }
 .uebung.auf, .ssatz, .uhrrest { scroll-margin: calc(var(--oben) + 6px) 0 calc(var(--leisteh) + 8px); } .uhrrest { padding: 10px 0 14px; } .uhrrest .reserve { margin-left: 0; } .fertige > .klappe { border-top: 1px solid var(--linie); } .fertige > .klappe > .sym:first-child { color: var(--gruen2); opacity: 1; transform: none; } .fertige > .uebung { border-bottom: 0; }
+
+/* Krafttest für neue Geräte */
+.ktest { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 64px; margin-top: 10px; padding: 10px 14px; border-radius: 14px; background: var(--tafel); box-shadow: inset 0 0 0 2px var(--akzent); text-align: left; } .ktest.weg { visibility: hidden; } .ktest span { flex: 1; } .ktest b { display: block; font: 700 19px/1.15 var(--z); } .ktest small { display: block; margin-top: 3px; font-size: 14px; line-height: 1.3; color: var(--leise); } .ktest > .sym:first-child { color: var(--akzent); }
+.ktreihe.weg { visibility: hidden; } .ktskip { display: block; min-height: 44px; margin: 0 0 -4px auto; padding: 0 6px 0 16px; color: var(--leise); font: 500 15.5px/1.2 var(--z); text-decoration: underline; text-underline-offset: 4px; }
+.ktsagt { margin: 10px 0; padding: 12px 14px; border-radius: 12px; background: var(--tafel); } .ktwar { margin-top: 12px; } .ktgross { margin: 4px 0 12px; font-size: 64px; } .ktlinks { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 20px; margin-top: 8px; } .ktweg { min-height: 44px; color: var(--leise); font: 500 16px/1.2 var(--z); text-decoration: underline; text-underline-offset: 4px; }
+.ktfrage { margin-bottom: 9px; font: 700 18px/1.2 var(--z); text-align: center; } .ktant { display: grid; grid-template-columns: repeat(12, 1fr); gap: 8px; } .ktant button { grid-column: span 3; min-height: 54px; border-radius: 12px; background: var(--eisen2); text-align: center; font: 700 18px/1.15 var(--z); } .ktant button:nth-child(n+5) { grid-column: span 6; } .ktant button:last-child { grid-column: 1 / -1; } .ktant button:active { background: var(--akzent); color: var(--akzenttext); }
 
 /* Die feste Leiste im Training: immer da, immer gleich hoch */
 #pause { position: fixed; inset: auto 0 0; z-index: 6; padding: 10px 16px max(var(--unten), 10px); background: var(--grund); border-top: 1px solid var(--linie); } #pause.laeuft { background: var(--eisen2); border-color: var(--eisen2); } #pause.um { background: #12784a; border-color: #12784a; }
@@ -413,11 +420,102 @@ html[data-android] { overscroll-behavior: none contain; } /* Sonst lädt Android
 [data-licht=hell] :is(.held, .buehne, .menschplatz, .kamera) { color: #f2efe6; } [data-licht=hell] .held { color: #fff; } [data-licht=hell] .held.g { color: #000; }
 [data-licht=hell] :is(.phase, .suppl.spaet, .supplkopf > i, .tipp > i, .pbild, .zyklus i) { --blau2: #6ba3ff; --gelb2: #ffc933; --orange2: #ff9238; --rot2: #ff6f66; --gruen2: #3ed285; --auf: #000; }
 [data-licht=hell] .suppl.spaet { --text: #000; --leise: #3a3000; }
-[data-licht=hell] :is(body::before, #blatt::before) { background: #000; } [data-licht=hell] #blatt::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--oben); z-index: 2; } /* Uhrzeit und Akku oben schreibt das iPhone immer weiß */
-[data-licht=hell] #uhr:not([data-art=da], [data-art=wechsel])::before { content: ''; position: absolute; inset: 0 0 auto; height: var(--oben); background: #000; }
+/* Uhrzeit und Akku oben schreibt das iPhone immer weiß. Blätter und die helle Uhr beginnen deshalb erst unter dem schwarzen Kopfbalken, der Hintergrund dahinter ist deckend schwarz. */
+[data-licht=hell] #blatt { top: var(--oben); height: calc(100dvh - var(--oben)); } [data-licht=hell] #blatt > header { --oben: 0px; }
+@media (orientation: portrait) {
+  [data-licht=hell] #blatt::backdrop { background: #000; }
+  [data-licht=hell] #uhr:not([data-art=da], [data-art=wechsel]) { top: var(--oben); height: calc(100dvh - var(--oben)); padding-top: 10px; } [data-licht=hell] #uhr:not([data-art=da], [data-art=wechsel])::backdrop { background: #000; }
+}
 [data-licht=hell] .fbild:not(.leer) { background: color-mix(in srgb, var(--f, #888) 34%, #0c0f11); } [data-licht=hell] .ersatz li > button > .marke { background: #000; color: #fff; }
 @supports (-webkit-background-clip: text) or (background-clip: text) { [data-licht=hell] .gold { background-image: linear-gradient(105deg, transparent 40%, #ffe9a0 50%, transparent 60%), linear-gradient(180deg, #a87400 8%, #8a5f00 45%, #6f4b00 65%, #a87400 95%); filter: none; } }
 [data-licht=hell] .akku.a1 { --a: #c5322a; } [data-licht=hell] .akku.a2 { --a: #d69a00; } [data-licht=hell] :is(.akku.a3, .akku.a4) { --a: #0f7541; } [data-licht=hell] .held .akku { --a: currentColor; } [data-licht=hell] .held .akku.a0 { --a: transparent; }
 [data-licht=hell] .wochenwahl [aria-pressed=true] :is(small, i, span) { color: inherit; } .kater > span { hyphens: auto; -webkit-hyphens: auto; }
 .empf { flex: none; font: 700 15px/1.2 var(--z); color: var(--gold, #f3cf6b); } .wahl[aria-pressed=true] .empf { color: inherit; }
 .plschritte { display: flex; } .plschritte i { flex: 1; }
+
+/* ---------- Handy quer: Navigation links, Inhalt in zwei Spalten bis an die Ränder ----------
+   Die Bedingung steht auch in app.js (quer). Mindestens 600 breit, damit ein Handy im Hochformat mit offener Tastatur nicht als quer zählt; höchstens 1000 breit und 500 hoch, damit Tablets und Rechner bleiben, wie sie sind.
+   data-sicht (app.js) nennt die Ansicht. Links steht, was schwebt (float), rechts der Rest. */
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 1000px) and (max-height: 500px) {
+  :root { --links: env(safe-area-inset-left, 0px); --rechts: env(safe-area-inset-right, 0px); --leisteh: calc(var(--unten) + 8px); --sp: calc(50% - 8px); }
+  [data-insel=links] { --rechts: min(env(safe-area-inset-right, 0px), 28px); } [data-insel=rechts] { --links: min(env(safe-area-inset-left, 0px), 14px); }
+  h1 { font-size: 27px; } .tafel { padding: 14px; border-radius: 16px; }
+  #inhalt { max-width: none; display: flow-root; padding: calc(var(--oben) + 8px) max(16px, var(--rechts)) calc(var(--unten) + 16px) calc(var(--links) + 80px); }
+
+  /* Navigation am linken Rand, die Fläche geht bis ganz außen */
+  #leiste { inset: 0 auto 0 0; width: calc(var(--links) + 64px); padding: calc(var(--oben) + 4px) 0 4px var(--links); border-top: 0; border-right: 1px solid var(--linie); background: var(--tafel); }
+  #leiste > div { flex-direction: column; height: 100%; max-width: none; } #leiste button { min-height: 44px; } #leiste [aria-current=page]::before { top: auto; right: -1px; width: 4px; height: 38px; border-radius: 4px 0 0 4px; }
+
+  /* Überschrift und Auswahl in einer Zeile */
+  #inhalt > .kopf:has(+ .segment) { float: left; min-height: 52px; margin: 0 20px 0 0; } #inhalt > .kopf + .segment { margin-bottom: 10px; }
+
+  /* Heute: links Datum und Woche, rechts was ansteht, darunter der Rest in zwei Spalten */
+  [data-sicht=heute] > .ziehbar, [data-sicht=heute] > :has(~ .ziehbar) { float: left; clear: left; width: var(--sp); }
+  [data-sicht=heute] > .ziehbar ~ * { margin-left: calc(50% + 8px); } [data-sicht=heute] > .ziehbar ~ .unten { clear: both; margin-left: 0; } [data-sicht=heute] > .unten ~ * { margin-left: 0; }
+  [data-sicht=heute] > .vor.vor { clear: both; margin-left: 0; }
+  [data-sicht=heute] > .unten { display: block; columns: 2; column-gap: 16px; padding-top: 12px; margin-top: 0; } .unten > * { break-inside: avoid; } #inhalt > .unten > * { margin: 0 0 12px; }
+  .wochenhantel { margin: 0; height: 112px; }
+
+  /* Plan */
+  [data-sicht='plan kalender'] > .segment ~ :not(.block) { float: left; clear: left; width: var(--sp); } [data-sicht='plan kalender'] > .segment ~ .block { clear: none; margin: 0 0 0 calc(50% + 8px); }
+  .monat button { min-height: 44px; }
+  [data-sicht='plan wochenplan'] > .segment ~ * { float: left; clear: left; width: var(--sp); margin-top: 0; } [data-sicht='plan wochenplan'] > .segment ~ :is(.tafel, .stapel) { float: right; clear: right; margin-bottom: 12px; } [data-sicht='plan wochenplan'] > .block { margin-top: 18px; }
+  #inhalt > #gliste { clear: both; padding-top: 10px; }
+  [data-sicht='plan geraete'] > .stapel { float: left; width: var(--sp); } [data-sicht='plan geraete'] > .stapel + .tafel { float: right; clear: none; width: var(--sp); margin-top: 0 !important; } [data-sicht='plan geraete'] > .stapel .chips { margin-right: 0; }
+
+  /* Essen: links Woche und Eintragen, rechts der Tag, darunter die Mahlzeiten nebeneinander */
+  [data-sicht='essen tagebuch'] > .segment ~ * { float: left; clear: left; width: var(--sp); margin-top: 0; margin-bottom: 12px; } [data-sicht='essen tagebuch'] > .segment ~ .paar { margin: 0 !important; }
+  [data-sicht='essen tagebuch'] > :is(.wtagname, .wtagname + .tafel, .wtagname + .tafel + .knopf, .mitring, .mahl:nth-last-of-type(odd)) { float: right; clear: right; }
+  [data-sicht='essen tagebuch'] > .wtagname { margin-bottom: 2px; } .wtage i { height: 36px; } #inhalt > .wleiste.wleiste { margin-bottom: 4px; }
+  [data-sicht='essen plan'] > .mahlzeit { float: left; clear: left; width: var(--sp); } [data-sicht='essen plan'] > .mahlzeit:nth-of-type(even) { float: right; clear: right; } 
+
+  /* Verlauf: links Zahlen und Diagramm, rechts was dazugehört */
+  [data-sicht='verlauf momentum'] > .tafel { float: left; clear: left; width: var(--sp); margin: 0 0 12px; } [data-sicht='verlauf momentum'] > .tafel:has(> .netz) { float: right; clear: right; }
+  [data-sicht='verlauf kraft'] > .chips { float: left; margin-right: 20px; } [data-sicht='verlauf kraft'] > .chips + p { display: flow-root; margin: 0 !important; }
+  [data-sicht='verlauf gewicht'] > .segment ~ * { float: left; clear: left; width: var(--sp); } [data-sicht='verlauf gewicht'] > .segment ~ .knopf ~ * { float: none; clear: none; width: auto; margin-left: calc(50% + 8px) !important; } [data-sicht='verlauf gewicht'] > .segment ~ .liste.liste { clear: both; margin-left: 0 !important; }
+  [data-sicht='verlauf essen'] > .segment ~ * { float: left; clear: left; width: var(--sp); } [data-sicht='verlauf essen'] > .segment ~ :is(.tafel, .balken, #naehrschnitt) { float: right; clear: right; }
+  [data-sicht='verlauf cardio'] > .segment ~ :is(.tafel, .knopf) { float: left; clear: left; width: var(--sp); } [data-sicht='verlauf cardio'] > .knopf { margin-top: 12px; } [data-sicht='verlauf cardio'] > .knopf ~ :not(.tafel, .knopf) { clear: none; margin: 0 0 0 calc(50% + 8px); }
+
+  /* Coach: Text neben der Überschrift, Themen in zwei Spalten */
+  [data-sicht=coach] > .kopf { float: left; margin-right: 28px; } [data-sicht=coach] > .kopf + p { display: flow-root; min-height: 44px; margin-bottom: 8px !important; font-size: 15px; }
+
+  /* Lange Listen in zwei Spalten */
+  #inhalt[data-sicht=coach] > .liste, [data-sicht^=verlauf] > .liste, #gliste > .liste, #blatt .rumpf .liste:has(> :nth-child(3)):not(:has(> .ssa), .einst *) { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; } 
+  #inhalt > .knopf:last-child { max-width: 420px; margin-left: auto; margin-right: auto; }
+
+  /* Laufendes Training: links die Übung, rechts die Sätze, die Leiste mit Pause und Weiter am rechten Rand */
+  #inhalt[data-sicht=training] { padding-left: max(16px, var(--links)); padding-right: calc(var(--rechts) + 134px); }
+  [data-sicht=training] > .kopf { margin: 0; } [data-sicht=training] > .kopf > div { display: flex; align-items: baseline; gap: 2px 14px; flex-wrap: wrap; } [data-sicht=training] > .fort { margin: 4px 0; } [data-sicht=training] > .phasen { margin-top: 0; }
+  .uebungen { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; } .uebungen > :is(.auf, .wtipp, .ssatz, .uhrrest, .fertige, .klappe) { grid-column: 1 / -1; }
+  .vor .uebungen:has(.ssm) { grid-template-columns: 1fr; }
+  .uebung.auf { display: flow-root; } .uebung.auf > * { float: left; clear: left; width: 42%; } .uebung.auf > :is(.saetze, .sfuss) { float: none; clear: none; width: auto; margin-left: calc(42% + 24px); } .uebung.auf > .saetze { margin-top: 0; }
+  .uebung.auf > .zeile { flex-wrap: wrap; justify-content: flex-start; } .uebung.auf > .zeile > :first-child { flex: 1 0 100%; order: 1; } .uebung.auf .filmknopf, .uebung.auf .filmknopf .fbild { width: 92px; height: 92px; }
+  #pause { inset: 0 0 0 auto; width: calc(var(--rechts) + 118px); padding: calc(var(--oben) + 10px) calc(var(--rechts) + 8px) max(var(--unten), 10px) 10px; border-top: 0; border-left: 1px solid var(--linie); background: var(--tafel); }
+  #pause > div { flex-direction: column; justify-content: flex-end; height: 100%; max-width: none; } #pause p { flex: 0 1 auto; margin: auto 0; text-align: center; } #pause.um p { width: auto; } #pause .gross { font-size: 36px; }
+  #pause .knopf { width: 100%; height: auto; min-height: 56px; padding: 8px 6px; } #pause:is(.laeuft, .um, *) .vor { flex: 0 0 auto; min-width: 0; min-height: 104px; } #pause .vor b { font-size: 19px; white-space: normal !important; } #pause.laeuft .vor { min-height: 84px; }
+  #toast, #pause:not([hidden]) ~ #toast, #blatt > #toast { left: calc(var(--links) + 80px); right: calc(var(--rechts) + 16px); bottom: calc(var(--unten) + 10px); max-width: 440px; }
+
+  /* Blätter: ganze Breite, die Knöpfe stehen rechts neben dem Inhalt statt darunter */
+  #blatt { max-width: none; } #blatt[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
+  #blatt > header { grid-column: 1 / -1; padding: calc(var(--oben) + 2px) max(6px, var(--rechts)) 2px max(16px, var(--links)); }
+  #blatt > .rumpf { grid-column: 1 / -1; padding: 14px max(16px, var(--rechts)) calc(var(--unten) + 16px) max(16px, var(--links)); } #blatt:has(> footer:not(:empty)) > .rumpf { grid-column: 1; padding-right: 20px; }
+  #blatt > footer { grid-column: 2; width: calc(var(--rechts) + 224px); padding: 14px max(14px, var(--rechts)) calc(var(--unten) + 12px) 14px; border-top: 0; border-left: 1px solid var(--linie); background: var(--tafel); overflow-y: auto; }
+  #blatt > footer > .stapel.stapel:has(> :nth-child(2):last-child) { grid-template-columns: 1fr; }
+  #blatt > header > [aria-label=Zurück] { margin-left: -4px; }
+  .rumpf > .einst { columns: 2; column-gap: 28px; } .einst > * { break-inside: avoid; }
+  .rumpf > .buehne { position: sticky; top: 0; float: left; width: 46%; height: calc(100dvh - 80px - var(--unten)); max-height: 370px; } .rumpf > .buehne ~ * { margin-left: calc(46% + 24px) !important; }
+  #blatt .rumpf > :is(p, .leise) { max-width: 62ch; } #blatt .rumpf > .knopf { max-width: 420px; } #blatt .rumpf > .stapel > .knopf { max-width: 420px; }
+  .abschluss { display: grid; grid-template: repeat(6, auto) 1fr / auto minmax(0, 1fr); column-gap: 28px; } .abschluss > * { grid-column: 2; } .abschluss > .koerper { grid-area: 1 / 1 / -1; align-self: start; } .abschluss > .absaetze { grid-column: 1 / -1; }
+  #frage { max-height: calc(100dvh - 24px); overflow-y: auto; }
+
+  /* Uhr für Sätze auf Zeit: Ring links, Ansage und Knopf rechts */
+  #uhr { --g: min(calc(100dvh - 40px - var(--unten)), 42vw); padding: 12px max(16px, var(--rechts)) calc(var(--unten) + 12px) max(16px, var(--links)); } #uhr[open] { display: grid; grid-template: auto 1fr auto / auto minmax(0, 1fr); gap: 10px 28px; }
+  #uhr > .uring { grid-area: 1 / 1 / 4; } #uhr > :is(header, .uruf, .ustopp) { grid-column: 2; max-width: none; } #uhr > .uruf { align-self: center; }
+}
+@media (orientation: landscape) and (min-width: 600px) and (max-width: 740px) and (max-height: 500px) {
+  .knopf { font-size: 17.5px; padding: 8px 10px; }
+  [data-sicht='essen tagebuch'] > .mahl { float: none !important; clear: both !important; width: auto !important; } #inhalt[data-sicht='verlauf kraft'] > .liste { grid-template-columns: 1fr; }
+  .abschluss { column-gap: 14px; } .abschluss .koerper { gap: 6px; } .abschluss .koerper svg { height: 170px; }
+  .uebung.auf > * { width: 36%; } .uebung.auf > :is(.saetze, .sfuss) { margin-left: calc(36% + 18px); }
+  .heldtext { padding-right: 84px; } .heldbild { width: 136px; height: 160px; } .segment button { font-size: 15.5px; } .energie { grid-template-columns: 104px 1fr; gap: 12px; } .energie .ring { width: 104px !important; height: 104px !important; } .energie .ring > svg { width: 100%; height: 100%; } .steller { grid-template-columns: 48px 4em 48px; } .wtage { margin: 0; }
+}

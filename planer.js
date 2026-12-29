@@ -19,7 +19,7 @@ const AUSWAHL = {
   studio: {
     ruecken: ['ma-lat', 'ka-rudern', 'ma-lateng', 'ma-rudern', 'ka-latarm'], brust: ['ma-brust', 'ma-butterfly', 'kh-schraeg', 'ka-cross'], schulter: ['ma-seit', 'ma-schulter', 'ma-reverse', 'ka-seit'],
     bizeps: ['ka-curl', 'ma-bizeps', 'ka-hammer'], trizeps: ['ka-seil', 'ka-ueberkopf', 'ma-trizeps'], bauch: ['ma-bauch', 'ka-crunch', 'ma-dreh', 'kg-plank'],
-    quads: ['ma-presse', 'ma-beinstrecker', 'kh-goblet', 'mp-knie'], beinbeuger: ['ma-beugersitz', 'kh-rdl', 'ma-beugerliegend'], po: ['hs-glute', 'ma-kick', 'kh-bulg', 'ka-kick'],
+    quads: ['ma-presse', 'ma-beinstrecker', 'kh-goblet', 'mp-knie'], beinbeuger: ['ma-beugersitz', 'kh-rdl', 'ma-beugerliegend'], po: ['ma-glute', 'ma-kick', 'kh-bulg', 'ka-kick'],
   },
   zuhause: {
     ruecken: ['kh-rudern1', 'kh-ruderbank'], brust: ['kh-bank', 'kh-schraeg', 'kh-flys', 'kg-liege'], schulter: ['kh-seit', 'kh-schulter', 'kh-hinten'],
@@ -37,7 +37,7 @@ const AUSWAHL = {
 const GEUEBT_OHNE = { ruecken: ['kg-tisch', 'kg-tuer'], brust: ['kg-liege', 'kg-liegefuss'], schulter: ['kg-pike', 'kg-liegefuss'], trizeps: ['kg-liegeeng', 'kg-dipstuhl'], quads: ['kg-bulg', 'kg-ausfall', 'kg-knie'], beinbeuger: ['kg-beuger', 'kg-bruecke1'], po: ['kg-bruecke1', 'kg-bulg', 'kg-bruecke'] };
 const auswahl = (ort, stufe) => ort === 'ohne' && stufe === 'geuebt' ? { ...AUSWAHL.ohne, ...GEUEBT_OHNE } : AUSWAHL[ort];
 // Mehrgelenkige Übungen kommen nach dem Schwerpunkt zuerst dran
-const GROSS = new Set(['ma-presse', 'mp-knie', 'kh-goblet', 'kh-bulg', 'kh-ausfall', 'kh-step', 'kh-rdl', 'hs-glute', 'ma-lat', 'ma-lateng', 'ka-rudern', 'ma-rudern', 'kh-rudern1', 'kh-ruderbank', 'ma-brust', 'kh-bank', 'kh-schraeg', 'kg-liege', 'ma-schulter', 'kh-schulter',
+const GROSS = new Set(['ma-presse', 'mp-knie', 'kh-goblet', 'kh-bulg', 'kh-ausfall', 'kh-step', 'kh-rdl', 'ma-glute', 'hs-glute', 'ma-lat', 'ma-lateng', 'ka-rudern', 'ma-rudern', 'kh-rudern1', 'kh-ruderbank', 'ma-brust', 'kh-bank', 'kh-schraeg', 'kg-liege', 'ma-schulter', 'kh-schulter',
   'kg-liegeknie', 'kg-liegefuss', 'kg-liegeeng', 'kg-pike', 'kg-knie', 'kg-ausfall', 'kg-bulg', 'kg-tuer', 'kg-tisch', 'kg-bruecke', 'kg-bruecke1']);
 // satz: höchstens so viele Sätze pro Training, ziel: Sätze pro Woche für den ersten, zweiten und dritten Schwerpunkt, basis: für den Rest
 const STUFE = {

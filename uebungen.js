@@ -54,6 +54,7 @@ hs-glute|Hip-Thrust-Maschine|hs|ge|bb|seite|5|8-12|120|Oben Hüfte ganz strecken
 
 ma-brust|Brustpresse|ma|br|tr sv|ges|2.5|8-12|120|Sitz so hoch, dass die Griffe vor der Brustmitte liegen.
 ma-schraeg|Schrägbrustpresse|ma|br|sv tr|ges|2.5|8-12|120|Griffe auf Höhe der oberen Brust, Schultern unten lassen.
+ma-negativ|Negativ-Brustpresse|ma|br|tr|ges|2.5|8-12|120|Leicht nach unten drücken, Ellenbogen nah am Körper führen.
 ma-butterfly|Butterfly|ma|br|sv|ges|2.5|10-15|90|Arme leicht gebeugt, vorn kurz zusammendrücken.
 ma-inner|Inner Chest Press|ma|br|tr|ges|2.5|10-15|90|Beim Drücken die Griffe zur Mitte führen.
 ma-reverse|Butterfly Reverse|ma|sh|or|ges|2.5|12-15|75|Brust ans Polster, Arme auf Schulterhöhe nach außen führen.
@@ -81,6 +82,8 @@ ma-abd|Abduktoren-Maschine|ma|ab|ge|ges|2.5|12-15|60|Aufrecht sitzen, langsam zu
 ma-add|Adduktoren-Maschine|ma|ad||ges|2.5|12-15|60|Nur so weit öffnen, wie es ohne Ziehen geht.
 ma-kick|Glute-Kickback-Maschine|ma|ge|bb|ges|2.5|10-15|75|Nach hinten schieben, ohne ins Hohlkreuz zu gehen.
 ma-wadesteh|Wadenheben stehend|ma|wa||ges|5|10-15|75|Knie fast gestreckt, unten voll dehnen.
+ma-wadesitz|Wadenheben sitzend|ma|wa||ges|2.5|10-15|75|Unten zwei Sekunden dehnen, oben kurz halten.
+ma-glute|Hip-Thrust-Maschine|ma|ge|bb|ges|5|8-12|120|Oben Hüfte ganz strecken, Rippen unten lassen.
 ma-wadepresse|Wadendrücken an der Beinpresse|ma|wa||ges|5|12-15|75|Nur die Fußballen auf der Platte, Sicherung eingerastet lassen.
 ma-abdsteh|Abduktion stehend|ma|ab ge||ges|2.5|12-15|60|Aufrecht bleiben, das Bein seitlich nach außen führen.
 
@@ -93,6 +96,7 @@ ka-cross|Kabelzug über Kreuz|ka|br|sv|ges|2.5|10-15|75|Von oben nach vorn unten
 ka-crossunten|Kabelzug von unten nach oben|ka|br sv||ges|2.5|10-15|75|Von der Hüfte zur Brustmitte führen.
 ka-flys|Fliegende am Kabel|ka|br|sv|ges|2.5|10-15|75|Auf Brusthöhe zusammenführen, Dehnung langsam.
 ka-seit|Seitheben am Kabel|ka|ss||ges|1.25|12-15|60|Kabel vor oder hinter dem Körper, bis Schulterhöhe.
+ka-shrug|Shrugs am Kabel|ka|or|ua|ges|2.5|10-15|75|Schultern gerade hochziehen, oben eine Sekunde halten.
 ka-face|Face Pulls|ka|sh or||ges|2.5|12-15|60|Seil zur Stirn ziehen, Hände am Ende neben die Ohren.
 ka-revflys|Reverse Flys am Kabel|ka|sh|or|ges|1.25|12-15|60|Kabel über Kreuz greifen, Arme nach außen öffnen.
 ka-curl|Bizepscurls am Kabel|ka|bi|ua|ges|2.5|10-12|75|Ellenbogen bleiben neben dem Körper.
@@ -234,7 +238,7 @@ export const NAMENSHILFE = {
   'squat': 'lh-knie', 'squats': 'lh-knie', 'kniebeugen': 'lh-knie', 'hack squat': 'hs-hack', 'hackenschmidt': 'hs-hack',
   'deadlift': 'lh-kreuz', 'romanian deadlift': 'lh-rdl', 'rdl': 'lh-rdl', 'hip thrusts': 'lh-hip', 'hip thrust': 'lh-hip',
   'bulgarian split squat': 'kh-bulg', 'lunges': 'kh-ausfall', 'calf raise': 'ma-wadesteh', 'wadenheben': 'ma-wadesteh',
-  'seated calf raise': 'hs-wade', 'biceps curl': 'kh-curl', 'bizepscurls kurzhantel': 'kh-curl', 'kurzhantelcurls': 'kh-curl',
+  'seated calf raise': 'ma-wadesitz', 'biceps curl': 'kh-curl', 'bizepscurls kurzhantel': 'kh-curl', 'kurzhantelcurls': 'kh-curl',
   'preacher curls': 'ma-scott', 'preacher curl': 'ma-scott', 'preacher curls maschine': 'ma-scott', 'preacher curls sz stange': 'lh-scott',
   'hammer curls': 'kh-hammer', 'hammer curl': 'kh-hammer', 'triceps pushdown': 'ka-trizeps', 'trizepsdrucken': 'ka-trizeps',
   'trizepsdrucken kabel': 'ka-trizeps', 'overhead triceps extension': 'ka-ueberkopf', 'face pull': 'ka-face',

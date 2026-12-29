@@ -20,6 +20,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
 | `mensch.js`, `mensch-*.bin`, `mensch-*.webp` | Körpermodell für „Körperfett schätzen“: Zeichner, gerechnete Formen, Haut und Kleidung |
 | `steigerung.js` | Wochenphasen, Gewichtsschritte und Vorschläge für Gewicht und Wiederholungen |
+| `krafttest.js` | Krafttest für neue Geräte: in höchstens vier kurzen Sätzen zum Startgewicht |
 | `momentum.js` | Volumen, Progression und Körpergewicht von 0 bis 100 |
 | `kalorien.js` | Verbrauch, Ziele, Phasenwechsel und Wochen-Check-in |
 | `etappen.js` | Etappenziele auf dem Weg zum Wunschgewicht |
@@ -41,7 +42,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `coach.js` | Texte für Claude |
 | `style.css` | Aussehen |
 
-Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `training-2.8.4`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
+Nach jeder Änderung die `VERSION` an zwei Stellen hochzählen: in `app.js` und in `sw.js`, zum Beispiel auf `2.9.1` und `training-2.9.1`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
 
 ## So rechnet die App
 
@@ -68,7 +69,7 @@ In der App unter **Einstellungen > Sicherung speichern**. Die Datei enthält all
 - Lebensmittelliste: Max Rubner-Institut (2025): Bundeslebensmittelschlüssel (BLS), Version 4.0. DOI [10.25826/Data20251217-134202-0](https://doi.org/10.25826/Data20251217-134202-0). Lizenz [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.de). Die Werte sind gerundet und auf wenige Nährstoffe gekürzt.
 - Barcodes und Marken: [Open Food Facts](https://de.openfoodfacts.org), Lizenz [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/).
 - Barcode-Leser: zxing-wasm (MIT) mit ZXing-C++ (Apache 2.0). Schrift: Saira Semi Condensed (SIL OFL 1.1). Die Lizenztexte stehen in `LIZENZEN.txt`.
-- Deload: [Rogerson und andere 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10948666), [Coleman und andere 2024](https://doi.org/10.7717/peerj.16777). Reserve gleich oder sinkend: [Martikainen und andere 2025](https://doi.org/10.1007/s42978-025-00338-8). Aufwärmen: [Iversen und andere 2021](https://doi.org/10.1007/s40279-021-01490-1), [Ribeiro und andere 2021](https://doi.org/10.31083/jomh.2021.069). Mehr Wiederholungen statt mehr Gewicht: [Plotkin und andere 2022](https://doi.org/10.7717/peerj.14142).
+- Deload: [Rogerson und andere 2024](https://pmc.ncbi.nlm.nih.gov/articles/PMC10948666), [Coleman und andere 2024](https://doi.org/10.7717/peerj.16777). Nicht bis zum Muskelversagen: [American College of Sports Medicine 2026](https://acsm.org/resistance-training-guidelines-update-2026/). Aufwärmen: [Iversen und andere 2021](https://doi.org/10.1007/s40279-021-01490-1), [Ribeiro und andere 2021](https://doi.org/10.31083/jomh.2021.069). Mehr Wiederholungen statt mehr Gewicht: [Plotkin und andere 2022](https://doi.org/10.7717/peerj.14142).
 - Supersätze und Zeit: [Iversen und andere 2021](https://pmc.ncbi.nlm.nih.gov/articles/PMC8449772), [Übersicht von 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC12011898). Ohne Geräte: [Lopez und andere 2021](https://pubmed.ncbi.nlm.nih.gov/33433148/).
 - Frauen, Ältere, Schwangerschaft: [Refalo und andere 2025](https://pmc.ncbi.nlm.nih.gov/articles/PMC11869894/), [Colenso-Semple und andere 2023](https://pmc.ncbi.nlm.nih.gov/articles/PMC10076834/), IOC-Konsens 2023, ESPEN 2022, Deutsche Gesellschaft für Ernährung 2015. Kinder und Jugendliche: NSCA 2009, Amerikanische Akademie für Kinderheilkunde 2016 und 2020, [Desbrow und andere 2014](https://pubmed.ncbi.nlm.nih.gov/24668620/). Alle Quellen stehen in der App unter „Datenquellen“.
 - Nach Krankheit und Pause: [Deutsche Herzstiftung 2023](https://idw-online.de/de/news810199), [IOC-Konsens 2022](https://bjsm.bmj.com/content/56/19/1066.info), [CSCCa und NSCA 2019](https://nsca.com/about-us/position-statements/safe-return-to-training). Alle Quellen stehen in `pause.js`.

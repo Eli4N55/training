@@ -32,6 +32,8 @@ export function muskelnah(a, b) {
 }
 
 /* ---------- Gerät und Ort ---------- */
+// Zu jedem Gerät mit Scheiben (Hammer Strength) das normale mit Gewichtsblock und Stift. Es steht beim Tauschen immer ganz oben, denn nicht jedes Studio hat beide.
+export const BLOCK = Object.fromEntries('brust brust|schraeg schraeg|negativ negativ|breit brust|schulter schulter|lat lat|highrow lat|lowrow rudern|rudern rudern|tbar rudern|dips dippresse|shrug ka-shrug|presse presse|hack presse|vsquat presse|belt presse|beuger beugersitz|wade wadesitz|glute glute'.split('|').map(z => { const [a, b] = z.split(' '); return [`hs-${a}`, b.includes('-') ? b : `ma-${b}`]; }));
 const GERAETE = ['hs', 'ma', 'ka', 'mp', 'lh', 'kh', 'ca', 'ei'], BRAUCHT = ['kg-klimm', 'kg-chin', 'kg-dips', 'kg-beinheben', 'kg-knieheben', 'kg-hyper', 'kg-roller', 'kg-trx', 'kg-swing'];
 export const ohneGeraet = u => !!u.ohne || !GERAETE.includes(u.gruppe) && !BRAUCHT.includes(u.id);
 export const passtZuOrt = (u, ort) => ort === 'studio' || u.gruppe === 'ei' || ohneGeraet(u) || ort === 'zuhause' && u.gruppe === 'kh';
@@ -71,6 +73,7 @@ export function ersatz(alt, alle, { heute = [], war = new Map(), neuling = false
   for (const u of da) { const x = punkte(u); if (x.m < 0.55) continue; if (x.k >= 0.4 && x.p >= 0.98 && (u.prim.includes(alt.prim[0]) || alt.prim.includes(u.prim[0]))) gut.push(u); else if (x.k >= 0.25 && u.prim.includes(alt.prim[0]) && !schwerNeu(u)) rest.push(u); }
   // Der vierte und fünfte Vorschlag nur, wenn er mithalten kann. Bleibt fast nichts übrig, dann lieber eine andere Bewegung als gar kein Vorschlag.
   const l = reihe(gut).filter((x, i, a) => i < 3 || x.p >= a[0].p - 0.5); if (l.length < 2) l.push(...reihe(rest).slice(0, 3 - l.length));
+  const block = ort === 'studio' && da.find(u => u.id === BLOCK[alt.id]); if (block) l.splice(0, l.length, punkte(block), ...l.filter(x => x.u !== block).slice(0, Math.max(0, n - 1)));
   if (l.length) return { l };
   // Für manche Muskeln gibt es kein zweites Gerät, zum Beispiel für die Adduktoren. Dann Übungen, die ihn wenigstens mitnehmen.
   return { l: reihe(da.filter(u => u.sek.includes(alt.prim[0]))).slice(0, 3), nebenbei: true };

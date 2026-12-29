@@ -5,13 +5,13 @@
 export const START_PLAN = {
   tage: [
     { id: 'oa', name: 'Oberkörper A', region: 'o', wtag: 0, ueb: [
-      ['hs-brust', 3], ['ma-lat', 3], ['hs-schulter', 3], ['ka-rudern', 3], ['kh-seit', 3], ['ka-curl', 3], ['ka-seil', 3]] },
+      ['ma-brust', 3], ['ma-lat', 3], ['ma-schulter', 3], ['ka-rudern', 3], ['kh-seit', 3], ['ka-curl', 3], ['ka-seil', 3]] },
     { id: 'ob', name: 'Oberkörper B', region: 'o', wtag: 2, ueb: [
-      ['kh-schraeg', 3], ['hs-rudern', 3], ['ma-butterfly', 3], ['ma-lateng', 3], ['ma-reverse', 3], ['kh-hammer', 3], ['ka-ueberkopf', 3]] },
+      ['kh-schraeg', 3], ['ma-rudern', 3], ['ma-butterfly', 3], ['ma-lateng', 3], ['ma-reverse', 3], ['kh-hammer', 3], ['ka-ueberkopf', 3]] },
     { id: 'ua', name: 'Unterkörper A', region: 'u', wtag: 3, ueb: [
       ['lh-knie', 3], ['lh-rdl', 3], ['ma-beinstrecker', 3], ['ma-beugersitz', 3], ['ma-wadesteh', 4], ['ma-bauch', 3]] },
     { id: 'ub', name: 'Unterkörper B', region: 'u', wtag: 5, alt: 6, ueb: [
-      ['hs-presse', 3], ['hs-glute', 3], ['kh-bulg', 3], ['ma-beugerliegend', 3], ['ma-add', 2], ['hs-wade', 4], ['kg-beinheben', 3]] },
+      ['ma-presse', 3], ['ma-glute', 3], ['kh-bulg', 3], ['ma-beugerliegend', 3], ['ma-add', 2], ['ma-wadesitz', 4], ['kg-beinheben', 3]] },
   ],
 };
 

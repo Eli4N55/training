@@ -15,6 +15,7 @@ const QUELLEN = [
   { titel: 'BfR: Tabelle der Höchstmengen für Nahrungsergänzungsmittel', url: 'https://www.bfr.bund.de/cm/343/hoechstmengenempfehlungen-des-bfr.pdf' },
   { titel: 'AIS (Australisches Sportinstitut): Eisen richtig einnehmen', url: 'https://www.ausport.gov.au/ais/nutrition/supplements/group_a/medical-supplements2/iron/how-and-when-do-i-use-it' },
   { titel: 'BfR: Stellungnahme 006/2024 zu den neuen Höchstmengen', url: 'https://www.bfr.bund.de/cm/343/aktualisierte-hoechstmengenvorschlaege-fuer-vitamine-und-mineralstoffe-in-nahrungsergaenzungsmitteln-und-angereicherten-lebensmitteln-2024.pdf' },
+  { titel: 'BfR: Höchstmengenvorschläge für Zink', url: 'https://www.bfr.bund.de/cm/343/hoechstmengenvorschlaege-fuer-zink-in-lebensmitteln-inklusive-nahrungsergaenzungsmitteln.pdf' },
 ];
 export const ARTEN = [
   { id: 'kreatin', name: 'Kreatin', menge: 3, einheit: 'g', von: 3, bis: 5, hoechst: 3, zeit: '06:00', beleg: 'gut', ab18: true, mehr: 'Behörden nennen 3 g am Tag, Sportstudien nutzen 3 bis 5 g.', quellen: [0, 1, 2].map(i => QUELLEN[i]),
@@ -41,10 +42,10 @@ export const ARTEN = [
     wofuer: 'Sinnvoll, wenn du wenig in die Sonne kommst, vor allem im Winter. Sonst bildet deine Haut das meiste selbst.',
     einnahme: 'Zu einer Mahlzeit mit etwas Fett. 20 µg sind 800 I.E., so steht es oft auf der Packung.',
     vorsicht: 'Hohe Dosen nur mit Blutwert und Arzt. Vorsicht bei Nierensteinen oder kranken Nieren. Unter 15 nur mit Arzt.' },
-  { id: 'zink', name: 'Zink', menge: 5, einheit: 'mg', von: 5, bis: 6.5, hoechst: 6.5, zeit: '18:30', beleg: 'nur bei Mangel', ab18: true, quellen: [6, 0].map(i => QUELLEN[i]),
+  { id: 'zink', name: 'Zink', menge: 5, einheit: 'mg', von: 5, bis: 6.5, hoechst: 6.5, zeit: '18:30', beleg: 'nur bei Mangel', ab18: true, quellen: [6, 9, 0].map(i => QUELLEN[i]),
     wofuer: 'Nur sinnvoll, wenn dir Zink fehlt, etwa bei sehr einseitigem Essen. Fleisch, Käse, Haferflocken und Nüsse liefern es auch.',
     einnahme: 'Zum Abendessen, denn auf leeren Magen wird manchen davon übel. Nicht zusammen mit Eisen nehmen.',
-    vorsicht: 'Unter 18 rät das BfR davon ab. Dauerhaft zu viel stört den Kupferhaushalt. Bei Antibiotika vorher in der Apotheke fragen.' },
+    vorsicht: 'Unter 18 nur mit Arzt, denn Jungen bekommen oft schon viel mit dem Essen. Dauerhaft zu viel stört den Kupferhaushalt. Bei Antibiotika vorher in der Apotheke fragen.' },
   { id: 'vitaminb12', name: 'Vitamin B12', menge: 10, einheit: 'µg', von: 4, bis: 25, hoechst: 25, zeit: '07:30', beleg: 'nur bei Mangel', ab18: false, quellen: [6].map(i => QUELLEN[i]),
     wofuer: 'Wichtig, wenn du vegan isst, denn Pflanzen liefern kaum B12. Mit Fleisch, Fisch, Milch und Eiern brauchst du es meist nicht.',
     einnahme: 'Die Uhrzeit ist egal. Am einfachsten jeden Tag zum Frühstück, dann vergisst du es nicht.',

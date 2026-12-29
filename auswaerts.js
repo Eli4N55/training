@@ -89,7 +89,7 @@ export function spanne(l) {
 }
 
 /* ---------- Beschreibung: Was davon kennt die App schon? ---------- */
-const DAVOR = /(?:^| )(halbe[rs]?|kleine[rsn]?|grosse[rsn]?|ohne|kein|keine[rn]?)(?: [a-z]+)? $/, DANACH = /^ (gross|klein|light|zero|ohne zucker)(?= |$)/;
+const DAVOR = /(?:^| )(halbe[rs]?|kleine[rsn]?|grosse[rsn]?|ohne|kein|keine[rn]?)(?: (?:portion|teller|schale|schussel|stuck|becher|glas|viel))? $/, DANACH = /^ (gross|klein|light|zero|ohne zucker)(?= |$)/;
 export function erkannt(text, alk = true) {
   const s = ` ${norm(text).replace(/[.%]/g, ' ').replace(/\s+/g, ' ')} `, funde = [];
   GERICHTE.forEach((g, i) => { if (!g.alk || alk) for (const w of g.w) for (let p = s.indexOf(` ${w}`); p >= 0; p = s.indexOf(` ${w}`, p + 1)) if (/^(s|n|en)? /.test(s.slice(p + 1 + w.length))) funde.push({ i, w, a: p + 1, b: p + 1 + w.length }); });

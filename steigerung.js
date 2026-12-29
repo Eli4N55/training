@@ -14,7 +14,7 @@ export const PHASEN = {
 };
 // Sechs Wochen im Kreis: drei normale Wochen mit zwei in Reserve ("von"), eine Woche Overreaching mit einer ("bis"), eine Peak Week mit keiner, ein Deload.
 // "auf" zählt die normalen Wochen und das Overreaching zusammen.
-// Ob die Reserve gleich bleibt oder sinkt, macht für Muskeln und Kraft keinen klaren Unterschied (Martikainen und andere 2025), und bis zum Limit muss niemand (ACSM 2026).
+// Wie die Reserve über die Wochen sinkt, ist eine Praxisregel. Bis zum Limit muss für Muskeln und Kraft niemand (ACSM 2026).
 export const ZYKLUS0 = { v: 3, an: true, start: null, auf: 4, rir: { von: 2, bis: 1, peak: 0, deload: 4 } };
 const FEST = 2; // Reserve ohne Wochenphasen
 export const folge = z => [...Array(Math.min(12, Math.max(1, Math.round(z.auf) || 4)) - 1).fill('normal'), 'over', 'peak', 'deload'];
@@ -52,20 +52,21 @@ export const phasenFolge = (z, ab, n) => Array.from({ length: n }, (_, i) => pha
 export const zyklusAb = ({ frage, ...z }, datum, i) => ({ ...z, an: true, start: plus(montag(datum), -7 * i), seit: datum });
 
 /* ---------- Gewichte am Gerät ---------- */
-// g: { schritt, min, max, liste, start }. Ohne Angaben gilt der Schritt der Übung.
+// g: { schritt, min, max, liste, start, dazu }. dazu sind einzelne Gewichte zwischen den Schritten, zum Beispiel mit einer kleinen Zusatzscheibe. Ohne Angaben gilt der Schritt der Übung.
 export function gewichte(u, g = {}) {
   const hilfe = u.art === 'hilfe', ohne = u.art === 'zeit' || u.art === 'cardio';
   const s = g.schritt > 0 ? g.schritt : u.schritt || 0, liste = g.liste?.length ? [...new Set(g.liste)].sort((a, b) => a - b) : null;
   const min = liste ? liste[0] : g.min ?? (['zusatz', 'hilfe'].includes(u.art) ? 0 : u.art === 'stange' ? 20 : u.art === 'sz' ? 10 : s), max = liste ? liste[liste.length - 1] : g.max > 0 || g.max === 0 && u.art === 'zusatz' ? g.max : null;
-  const r2 = x => Math.round(x * 100) / 100;
-  const mehr = kg => liste ? liste.find(x => x > kg + 1e-6) ?? null : !s || (max != null && kg >= max - 1e-6) ? null : max != null ? Math.min(max, r2(kg + s)) : r2(kg + s);
-  const wenig = kg => liste ? liste.findLast(x => x < kg - 1e-6) ?? null : !s || kg <= min + 1e-6 ? null : Math.max(min, r2(kg - s));
+  const r2 = x => Math.round(x * 100) / 100, dazu = !liste && s ? [...new Set((Array.isArray(g.dazu) ? g.dazu : []).filter(x => x >= 0 && x <= 1000))].sort((a, b) => a - b) : [];
+  const gern = l => { l = l.filter(x => x != null); return l.length ? l : null; };
+  const mehr = kg => dazu.length ? gern([kg < min ? min : (x => max != null && x > max + 1e-6 ? (kg < max - 1e-6 ? max : null) : x)(r2(min + (Math.floor((kg - min) / s + 1e-6) + 1) * s)), dazu.find(x => x > kg + 1e-6)])?.reduce((a, b) => Math.min(a, b)) ?? null : liste ? liste.find(x => x > kg + 1e-6) ?? null : !s || (max != null && kg >= max - 1e-6) ? null : max != null ? Math.min(max, r2(kg + s)) : r2(kg + s);
+  const wenig = kg => dazu.length ? gern([kg <= min + 1e-6 ? null : max != null && kg > max + 1e-6 ? max : r2(min + (Math.ceil((kg - min) / s - 1e-6) - 1) * s), dazu.findLast(x => x < kg - 1e-6)])?.reduce((a, b) => Math.max(a, b)) ?? null : liste ? liste.findLast(x => x < kg - 1e-6) ?? null : !s || kg <= min + 1e-6 ? null : Math.max(min, r2(kg - s));
   return {
-    schritt: s, min, max, liste, ohne,
+    schritt: s, min: dazu.length ? Math.min(min, dazu[0]) : min, max: dazu.length && max != null ? Math.max(max, dazu.at(-1)) : max, liste, dazu, ohne,
     schwerer: hilfe ? wenig : mehr, leichter: hilfe ? mehr : wenig, mehr, wenig,
     voll: kg => !ohne && s > 0 && (hilfe ? wenig(kg) : mehr(kg)) == null,
     // Gewicht, das es hier wirklich gibt: nicht über dem Höchsten und aus der Liste, im Zweifel leichter
-    gibt: kg => liste ? (hilfe ? liste.find(x => x >= kg - 1e-6) ?? max : liste.findLast(x => x <= kg + 1e-6) ?? min) : max != null && kg > max ? max : kg,
+    gibt: kg => liste ? (hilfe ? liste.find(x => x >= kg - 1e-6) ?? max : liste.findLast(x => x <= kg + 1e-6) ?? min) : max != null && kg > Math.max(max, dazu.at(-1) ?? 0) ? Math.max(max, dazu.at(-1) ?? 0) : kg,
   };
 }
 // Zwei leichte Sätze zum Aufwärmen, 6 Wiederholungen mit 40 und 6 mit 80 % vom Trainingsgewicht (Ribeiro und andere 2021). Nur Gewichte, die es am Gerät wirklich gibt.
@@ -78,8 +79,8 @@ export function aufwaermen(u, kg, g = {}) {
 /* ---------- Leistung umrechnen ---------- */
 export const last = (u, kg, koerper) => u.art === 'zusatz' ? (koerper || 75) * (u.ohne?.teil || 1) + (kg || 0) : u.art === 'hilfe' ? Math.max(5, (koerper || 75) - (kg || 0)) : kg || 0;
 export const bisEnde = s => s.w + (s.rir ?? 0);
-// Wiederholungen bis zum Ende bei anderer Last
-export const umrechnen = (t, von, nach) => nach > 0 ? 30 * (von * (1 + t / 30) / nach - 1) : 0;
+// Wiederholungen bis zum Ende bei anderer Last. Ohne Gewicht (0 kg) gibt es nichts umzurechnen, dann bleiben sie gleich.
+export const umrechnen = (t, von, nach) => von > 0 && nach > 0 ? 30 * (von * (1 + t / 30) / nach - 1) : t;
 
 const mittel = l => l.reduce((a, b) => a + b, 0) / l.length, klemme = (x, a, b) => Math.min(b, Math.max(a, x));
 export const DECKEL = 20;
@@ -128,7 +129,9 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   const zahl = new Map(); s.forEach(x => zahl.set(x.kg || 0, (zahl.get(x.kg || 0) || 0) + 1));
   const K0 = [...zahl].sort((a, b) => b[1] - a[1] || last(u, b[0], koerper) - last(u, a[0], koerper))[0][0], K = G.gibt(K0), L = kg => last(u, kg, koerper);
   // Ohne gemeldete Reserve: so rechnen, als hätte sie zum Ziel gepasst
-  const alt = ref.start || deload || sanft ? 2 : ph.basis ?? T, t = s.map(x => umrechnen(x.w + (x.rir > 3 ? Math.max(4, T) : x.rir ?? alt), L(x.kg || 0), L(K) / kraft)); // 4 heißt 4 oder mehr
+  const alt = ref.start || deload || sanft ? 2 : ph.basis ?? T, t0 = s.map(x => umrechnen(x.w + (x.rir > 3 ? Math.max(4, T) : x.rir ?? alt), L(x.kg || 0), L(K) / kraft)), haupt = s.map((x, i) => (x.kg || 0) === K0 ? i : -1).filter(i => i >= 0); // 4 heißt 4 oder mehr
+  // Ein leichterer Satz, zum Beispiel zum Herantasten, sagt nicht, dass beim Hauptgewicht weniger geht. Dann zählt der nächste Satz mit dem Hauptgewicht.
+  const t = t0.map((y, i) => L(s[i].kg || 0) < L(K0) ? Math.max(y, t0[haupt.find(h => h > i) ?? haupt.at(-1)]) : y);
   const tt = Array.from({ length: n }, (_, i) => t[Math.min(i, t.length - 1)]), rirAlt = mittel(s.map(x => x.rir > 3 ? Math.max(4, T) : x.rir ?? alt)), D = Math.max(DECKEL, p.bis);
   basis = { kg: K, t: tt };
   const kgT = kg => u.art === 'zusatz' ? (kg ? `${fmt(kg, 2)} kg Zusatz` : 'nur Körpergewicht') : u.art === 'hilfe' ? `${fmt(kg, 2)} kg Hilfe` : `${fmt(kg, 2)} kg`;
@@ -169,7 +172,7 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
     }
     const q = bei(hoch, 0);
     // Unter 16 (ph.min aus jung.js) erst, wenn der Bereich auch mit dem neuen Gewicht ganz geschafft wird. Das sind höchstens gut 10 % mehr auf einmal (NSCA: 5 bis 10 %).
-    const knapp = ph.min > 1 ? 0 : 1; if (mittel(q) + knapp >= p.von) return raus(q.map(w => ({ kg: hoch, w: klemme(w, p.von, p.bis) })), 'mehr', `Ziel geschafft: heute ${kgT(hoch)} statt ${kgT(K)}.`);
+    const knapp = ph.min > 1 ? 0 : 1; if (mittel(q) + knapp >= p.von) return raus(q.map(w => ({ kg: hoch, w: L(K) > 0 ? klemme(w, p.von, p.bis) : p.von })), 'mehr', `Ziel geschafft: heute ${kgT(hoch)} statt ${kgT(K)}.`);
     const braucht = Math.ceil(umrechnen(p.von - knapp + T, L(hoch), L(K)) - T);
     const x = gleich(D, Math.max(1, g1)), voll = x.every(y => y.w >= D);
     // Kleine Gewichte, große Stufen (3 auf 4 kg, 7,5 auf 10 kg): Mit höchstens 20 Wiederholungen und „4 oder mehr“ in Reserve käme man rechnerisch nie weiter. Dann geht es hoch, auch wenn es erst einmal etwas weniger als im Bereich sind.
@@ -197,11 +200,19 @@ export function wdhBei(u, basis, kg, i, T, koerper, p) {
 
 /* ---------- Während des Trainings nachregeln ---------- */
 // Nach Satz j: Restliche Sätze an die gemeldete Reserve anpassen. Von Hand geänderte Sätze bleiben.
-export function nachregeln(saetze, j, T) {
+// Mit g ({ u, g, koerper, von, bis }) geht bei viel zu schwerem Gewicht auch das Gewicht runter, statt weit unter dem Bereich zu landen. kg0 merkt sich das alte, falls die Meldung noch geändert wird.
+export const gewichtZurueck = saetze => saetze.forEach(y => { if (y.kg0 == null) return; if (!y.ok && !y.hand) { y.kg = y.kg0; y.w = y.plan ?? y.w; } delete y.kg0; });
+export function nachregeln(saetze, j, T, g) {
   const x = saetze[j]; if (!x?.ok || x.rir == null) return 0;
-  const r = x.rir > 3 ? Math.max(4, T) : x.rir, t = x.w + r; let n = 0;
+  const r = x.rir > 3 ? Math.max(4, T) : x.rir, t = x.w + r; let n = 0, leichter = null;
+  if (g && x.kg > 0 && g.von > 1 && t - T <= g.von - 2) {
+    const G = gewichte(g.u, g.g), L = kg => last(g.u, kg, g.koerper); let kg = x.kg, w = t - T;
+    if (!G.ohne) for (let i = 0; i < 20 && w < g.von; i++) { const k = G.leichter(kg); if (k == null || !(L(k) > 0) || L(k) < L(x.kg) * 0.6) break; kg = k; w = Math.floor(umrechnen(t, L(x.kg), L(kg)) - T + 0.05); }
+    if (kg !== x.kg && w > t - T) leichter = { kg, w: klemme(w, 1, g.bis) };
+  }
   saetze.forEach((y, i) => {
     if (i <= j || y.ok || y.hand || y.kg !== x.kg) return;
+    if (leichter) { y.kg0 = y.kg; y.kg = leichter.kg; y.w = leichter.w; n++; return; }
     const ziel = Math.max(1, Math.min(y.plan ?? y.w, t - T) + Math.max(0, r - T - 1)); if (ziel !== y.w) { y.w = ziel; n++; }
   });
   return n;
