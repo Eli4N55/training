@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.8.3';
+const VERSION = '2.8.5';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
