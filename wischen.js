@@ -46,3 +46,24 @@ export function wischen(flaeche, { zeile, nicht, gilt, knopf, los }) {
   const halt = e => { if (f?.an && e.cancelable) e.preventDefault(); }; let da = false;
   return an => { f = auf = null; if (da !== an) { da = an; flaeche[an ? 'addEventListener' : 'removeEventListener']('touchmove', halt, { passive: false }); } }; // nach jedem Zeichnen: Die alten Zeilen gibt es nicht mehr
 }
+
+// Der Balken unten lässt sich wegschieben, zur Seite oder nach unten. Ein kurzer Ruck reicht, nach oben gibt er nur leicht nach.
+// Ein Tipp bleibt ein Tipp: Erst wer zehn Punkte weit zieht, schiebt. Der Knopf im Balken löst dann nicht mehr aus.
+export function wegwischen(el, weg) {
+  let f = null, schluck = 0;
+  const stell = (x, y) => { el.style.transform = x || y ? `translate(${x}px, ${y}px)` : ''; el.style.opacity = Math.abs(x) + y > 0 ? Math.max(0.3, 1 - (Math.abs(x) + y) / 260) : ''; };
+  el.addEventListener('pointerdown', e => { if (e.isPrimary && !e.button) { schluck = 0; f = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: 0, y: 0, w: 0, v: 0, zeit: e.timeStamp }; } });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== f?.id) return; let x = e.clientX - f.x0, y = e.clientY - f.y0;
+    if (!f.an) { if (Math.hypot(x, y) < AB) return; f.an = Math.abs(x) > Math.abs(y) ? 'x' : 'y'; el.setPointerCapture(e.pointerId); el.classList.remove('gleitet'); }
+    if (f.an === 'x') y = 0; else { x = 0; if (y < 0) y = Math.max(-8, y / 5); }
+    const w = Math.abs(x) + Math.max(0, y), t = e.timeStamp - f.zeit, v = t > 0 ? (w - f.w) / t : f.v; Object.assign(f, { x, y, w, v: f.v ? 0.6 * v + 0.4 * f.v : v, zeit: e.timeStamp }); stell(x, y);
+  });
+  const hoch = e => {
+    if (e.pointerId !== f?.id) return; const { an, x, w, v, zeit } = f; f = null; if (!an) return; schluck = e.timeStamp; el.classList.add('gleitet');
+    if (e.type === 'pointercancel' || !(w > 80 || w > 16 && v > SCHWUNG && e.timeStamp - zeit < 90)) return stell(0, 0);
+    el.classList.add('fort'); el.style.transform = x ? `translate(${Math.sign(x) * (el.offsetWidth + 40)}px, 0)` : `translate(0, ${el.offsetHeight + 40}px)`; el.style.opacity = 0; weg();
+  };
+  el.addEventListener('pointerup', hoch); el.addEventListener('pointercancel', hoch);
+  el.addEventListener('click', e => { const n = schluck; schluck = 0; if (n && e.timeStamp - n < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+}

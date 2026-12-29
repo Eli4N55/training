@@ -134,7 +134,8 @@ export const vorab = ({ w }) => { teilVon('v', w); teilVon('h', w); };
 
 /* ---------- Farben ---------- */
 export const TON = { o: ['#26467a', '#2d68cc', '#4a90ff', '#83c8ff'], r: ['#57450f', '#94711a', '#dba31e', '#ffde66'], u: ['#7a3a33', '#b84038', '#f2503f', '#ff9238'] };
-export const FARBSTUFEN = [0, 1, 2, 3].map(i => `linear-gradient(90deg, ${TON.o[i]} 34%, ${TON.r[i]} 34% 67%, ${TON.u[i]} 67%)`);
+// Für die Erklärung unter der Figur: je Körperteil ein Streifen von dunkel (wenig) bis hell (Plan geschafft)
+export const FARBSTUFEN = Object.fromEntries(Object.entries(TON).map(([r, t]) => [r, `linear-gradient(90deg, ${t.map((f, i) => `${f} ${i * 25}% ${i * 25 + 25}%`).join(', ')})`]));
 const GRUND = '#171b1e', RAND = '#3a4146', RUHE = '#2a3035', NEBEN = '#20252a';
 
 let nr = 0;

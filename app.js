@@ -8,7 +8,7 @@ import * as C from './coach.js';
 import * as SU from './suppl.js';
 import * as SS from './supersatz.js';
 import * as AB from './ablauf.js';
-import { wischen } from './wischen.js';
+import { wischen, wegwischen } from './wischen.js';
 import * as T from './steigerung.js';
 import * as M from './momentum.js';
 import * as K from './kalorien.js';
@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.4.0';
+const VERSION = '2.4.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -91,14 +91,19 @@ function uebernimm(m) {
 const pausenNeu = plan => ({ ...plan, tage: plan.tage.map(t => ({ ...t, ueb: t.ueb.map(x => x.p > 0 && x.p === U(x.id).pauseAlt ? { ...x, p: U(x.id).pause } : x) })) });
 
 /* ==================== Meldungen und Rückfragen ==================== */
-let toastUhr, zuruecknehmen = null; const toastEl = $('#toast');
+let toastUhr, toastSeit = 0, tippSeit = 0, zuruecknehmen = null; const toastEl = $('#toast');
 const toastZeigen = () => { const o = $('#blatt').open ? $('#blatt') : document.body; if (toastEl.parentNode !== o || toastEl !== o.lastElementChild) o.append(toastEl); toastEl.style.setProperty('--fuss', `${$('#blatt > footer')?.offsetHeight || 0}px`); };
+const toastWeg = () => { clearTimeout(toastUhr); zuruecknehmen = null; toastEl.hidden = true; };
+function toastNeu(html, art = '') { const el = toastEl; clearTimeout(toastUhr); el.className = art; el.style.transform = el.style.opacity = ''; el.innerHTML = html; el.hidden = false; toastSeit = performance.now(); toastZeigen(); }
 function toast(t, undo) {
-  const el = toastEl; zuruecknehmen = undo || null;
-  el.innerHTML = `<span>${esc(t)}</span>${undo ? '<button data-a="undo">Rückgängig</button>' : ''}`; el.hidden = false;
-  toastZeigen();
-  clearTimeout(toastUhr); toastUhr = setTimeout(() => { el.hidden = true; zuruecknehmen = null; }, undo ? 6000 : 3500);
+  zuruecknehmen = undo || null; toastNeu(`<span>${esc(t)}</span>${undo ? '<button data-a="undo">Rückgängig</button>' : ''}`);
+  toastUhr = setTimeout(toastWeg, undo ? 6000 : 3500);
 }
+// Wer weitergeht, braucht die Meldung von eben nicht mehr. Sonst liegt sie im nächsten Blatt genau auf dem Knopf, den man dort sucht.
+// Eine, die derselbe Tipp gerade erst ausgelöst hat, bleibt. Der Hinweis auf eine neue Version auch, der wartet nur, bis das Blatt wieder zu ist.
+const toastAlt = () => { if (!toastEl.hidden && toastSeit < tippSeit && !toastEl.classList.contains('neu')) toastWeg(); };
+['pointerdown', 'click', 'keydown'].forEach(k => document.addEventListener(k, () => { tippSeit = performance.now(); }, true));
+wegwischen(toastEl, () => { clearTimeout(toastUhr); zuruecknehmen = null; toastUhr = setTimeout(toastWeg, 220); });
 function frage(titel, text, ja, art = '', zwei = '') { // Antwort: true, false oder 'zwei' für den zweiten Weg
   if (/lösch|verwerf|ersetz/i.test(ja)) art += ' rot';
   return new Promise(ok => {
@@ -737,8 +742,8 @@ function vMomentum() {
     <section class="tafel">${teilKopf('Progression', m.progression.wert)}<p class="leise klein">Ob du stärker wirst, gerechnet aus den letzten sechs Wochen.</p>${teil('progression').map(grund).join('')}<button class="knopf zwei kl auto" style="margin-top:10px" data-a="verlaufteil" data-w="kraft">Alle Kurven</button></section>
     ${m.gewicht.aus ? '' : `<section class="tafel">${teilKopf('Körpergewicht', m.gewicht.wert)}${teil('gewicht').map(grund).join('')}<button class="knopf zwei kl auto" style="margin-top:10px" data-a="verlaufteil" data-w="gewicht">Zum Gewicht</button></section>`}
     ${reihe.filter(x => x.v != null).length > 1 ? `<section class="tafel"><h2>Momentum im Verlauf</h2><div class="reihe" role="img" aria-label="Momentum der letzten acht Wochen">${reihe.map(x => `<span style="--f:${B.AMPEL[M.ampel(x.v)]}"><b>${x.v ?? ''}</b><i style="height:${(x.v ?? 0) * 0.52}px"></i>${L.tagMonat(x.d)}</span>`).join('')}</div></section>` : ''}
-    <section class="block"><h2>Muskeln im Detail</h2><p class="leise" style="margin-bottom:12px">${jetzt ? 'Letzte 7 Tage' : 'In dieser Woche'}: ${mehrzahl(ws.reduce((a, w) => a + satzZahl(w), 0), 'Satz', 'Sätze')}${tonnen(to, ' bewegt')}.</p><div class="koerper">${KB.koerperBild(ist, soll, figurArt())}</div><div class="stufenlegende klein leise">wenig ${KB.FARBSTUFEN.map(f => `<i style="background:${f}"></i>`).join('')} Plan geschafft</div>
-    ${klappe('muskeln', 'Jeden Muskel einzeln', muskelListe(ist, soll))}</section>`;
+    <section class="block"><h2>Muskeln im Detail</h2><p class="leise" style="margin-bottom:12px">${jetzt ? 'Letzte 7 Tage' : 'In dieser Woche'}: ${mehrzahl(ws.reduce((a, w) => a + satzZahl(w), 0), 'Satz', 'Sätze')}${tonnen(to, ' bewegt')}.</p><div class="koerper">${KB.koerperBild(ist, soll, figurArt())}</div><div class="farbhilfe">${Object.entries(REGIONEN).map(([r, t]) => `<div><i style="background:${KB.FARBSTUFEN[r]}"></i>${t}</div>`).join('')}</div><p class="leise klein" style="margin-bottom:14px">Je heller ein Muskel leuchtet, desto mehr vom Plan ist geschafft. Dunkel heißt wenig.</p>
+    ${klappe('muskeln', 'Jeden Muskel einzeln', `<p class="leise klein">Die Zahlen sind Sätze. Grau ist dein Plan, farbig hast du geschafft. Nebenmuskeln zählen halb.</p>${muskelListe(ist, soll)}`)}</section>`;
 }
 const SPANNEN = { '4w': ['4 Wochen', 28], '3m': ['3 Monate', 91], '1j': ['1 Jahr', 365], alle: ['Alles', 99999] };
 const spannenChips = () => `<div class="chips um" style="margin-bottom:16px">${Object.entries(SPANNEN).map(([k, [t]]) => chip('spanne', k, t, V.spanne === k)).join('')}</div>`;
@@ -1161,20 +1166,21 @@ const tellerSumme = s => [['kcal', s.kcal], ['Eiweiß', s.e], ['Kohlenh.', s.k],
 document.addEventListener('touchstart', () => {}, { passive: true }); // Erst damit zeigt Safari auf dem iPhone gedrückte Knöpfe (:active)
 /* ==================== Zeichnen ==================== */
 const TABS = { heute: ['Heute', 'hantel', heute], plan: ['Plan', 'kalender', planAnsicht], essen: ['Essen', 'besteck', essen], verlauf: ['Verlauf', 'verlauf', verlaufAnsicht], coach: ['Coach', 'blase', coach] };
-let vorher = '';
+let vorher = '', woVorher = '', blattTiefe = 0;
 function zeichne(nachOben) {
   const lauf = V.training && S.aktiv, k = lauf ? 'training' : V.tab, y = scrollY;
   const ru = S.aktiv?.region || wochenstand(L.montag(iso())).find(t => t.datum === iso() && !t.aus && !t.w)?.t.region; document.documentElement.dataset.bereich = lauf || V.tab === 'heute' ? { r: 'g' }[ru] || ru || 'heute' : V.tab;
   const tippt = satzTippt(); $('#inhalt').innerHTML = lauf ? trainingAnsicht() : TABS[V.tab][2](); tippt?.();
   $('#leiste').hidden = !!lauf;
   if (!lauf) $('#leiste').innerHTML = `<div>${Object.entries(TABS).map(([n, [t, s]]) => `<button data-a="tab" data-w="${n}" ${n === V.tab ? 'aria-current="page"' : ''}>${sym(s)}${t}</button>`).join('')}</div>`;
-  scrollTo(0, nachOben || k !== vorher ? 0 : y); vorher = k; pauseZeigen(); laufUhr(); figurBilder();
+  scrollTo(0, nachOben || k !== vorher ? 0 : y); vorher = k; const wo = [k, V.essen, V.plan, V.verlauf, V.etag, V.pwt, V.tag, V.monat, V.woche, V.offen].join(); if (wo !== woVorher) { woVorher = wo; toastAlt(); } pauseZeigen(); laufUhr(); figurBilder();
   wischBereit(!!lauf);
   // Alle Blätter zu: Der Fokus geht zurück auf den Knopf, der das erste geöffnet hat. Sonst springen Vorlesen und Tastatur an den Seitenanfang.
   if (V.vor && !V.blatt.length) { const v = Object.entries(V.vor); V.vor = null; if (!$('#inhalt').contains(document.activeElement)) $$('#inhalt [data-a]').find(e => v.every(([k, x]) => e.dataset[k] === x))?.focus({ preventScroll: true }); }
 }
 function blatt(neu) {
   const el = $('#blatt'), p = V.blatt.at(-1); if (neu || !p && el.open) V.bild++;
+  if (neu && p && V.blatt.length >= blattTiefe) toastAlt(); blattTiefe = V.blatt.length; // Beim Schließen bleibt die Meldung, dann ist man wieder da, wo es war
   if (!p || p.typ !== 'scanner' || neu) kameraStopp();
   filmStopp(); if (p?.typ !== 'kfa') menschWeg();
   if (!p) { if (el.open) { el.close(); leisteRuht(); document.body.classList.remove('zu'); toastZeigen(); } return; }
@@ -1404,7 +1410,7 @@ const hinweisWeg = k => { S.einst.weg[k] = 1; sichere('einst'); };
 const planTag = id => S.plan.tage.find(t => t.id === id), planSpeichern = () => { sichere('plan'); blatt(); zeichne(); };
 const verschiebe = (mo, id, v) => { const t = planTag(id); if (v === L.plus(mo, t.wtag)) delete S.versch[`${mo}|${id}`]; else S.versch[`${mo}|${id}`] = v; const alt = L.plus(iso(), -60); for (const k of Object.keys(S.versch)) if (k.slice(0, 10) < alt) delete S.versch[k]; return sichere('versch'); };
 const A = {
-  undo: () => { zuruecknehmen?.(); toastEl.hidden = true; }, zu: () => { const { typ } = V.blatt.at(-1) || {}; if (typ === 'planer' && V.frisch) return A['plan-spaeter'](); if (typ === 'uebneu') V.uneu = null; zu(); zeichne(); },
+  undo: () => { zuruecknehmen?.(); toastWeg(); }, zu: () => { const { typ } = V.blatt.at(-1) || {}; if (typ === 'planer' && V.frisch) return A['plan-spaeter'](); if (typ === 'uebneu') V.uneu = null; zu(); zeichne(); },
   momentum: () => { V.tab = 'verlauf'; V.verlauf = 'momentum'; V.woche = L.montag(iso()); zeichne(true); },
   tab: ({ w }) => { if (w === 'essen' && V.tab !== 'essen') V.etag = iso(); if (w === V.tab) { if (w === 'heute' && V.wahl) { V.wahl = null; zeichne(); } scrollTo(0, 0); return; } V.tab = w; V.supplda = ''; V.auf = {}; zeichne(true); },
   blatt: ({ w, id }) => { if (w === 'wiegen') V.kgneu = null; if (w === 'ziel') { V.pers = null; V.zielneu = V.zielwahl = null; } if (w === 'uebneu') V.uneu = null; if (w === 'aktiv') V.akt = null; if (w === 'planer') V.pl = null; if (w === 'startwerte') V.start = {}; if (w === 'tagplan') V.planoffen = null; oeffne(w, { id }); },
@@ -1721,9 +1727,11 @@ function supplTafel(h, oben = false) {
   supplBild = supplLage(); const next = l.length ? null : SU.naechster(s, h);
   const kopf = `<button class="supplkopf" data-a="suppl-auf" aria-label="Supplemente ansehen und einstellen${seit ? `, seit ${seit} offen` : ''}"><i>${sym('pille', 's')}</i><span class="wer"><h2>Supplemente</h2>${seit ? `<b>seit ${seit} offen</b>` : ''}</span>${sym('weiter', 's')}</button>`;
   if (!l.length) return `<section class="tafel suppl">${kopf}<p class="leise">Heute ist nichts dran.${next ? ` Weiter geht’s ${L.abstand(h, next) === 1 ? 'morgen' : `am ${L.TAGE[L.wtag(next)]}`}.` : ''}</p></section>`;
+  // Die Tafel steht neben den Trainingstagen. Damit klar ist, dass sie nichts damit zu tun hat, sagt ein Satz, wann etwas dran ist. Hat etwas eigene Tage, stehen sie bei jedem dabei.
+  const immer = l.every(e => !e.tage);
   // Alles genommen: nur noch eine Zeile. Gerade erst abgehakt bleibt es offen, damit unter dem Finger nichts wegspringt.
-  if (!offen.length && V.supplda !== h) return `<section class="tafel suppl fertig schmal"><button class="supplkopf" data-a="suppl-zeig" aria-expanded="false"><i>${sym('pille', 's')}</i><span class="wer"><h2>Supplemente</h2><span class="ok">${sym('haken', 's')}alles genommen</span></span>${sym('runter', 's')}</button></section>`;
-  return `<section class="tafel suppl ${seit ? 'spaet' : offen.length ? '' : 'fertig'}">${kopf}<ul>${l.map(e => `<li><button data-a="suppl-ab" data-id="${e.id}" data-d="${h}" aria-pressed="${e.an}" ${seit && !e.an && !e.offenSeit ? 'class="erst"' : ''}><span class="t"><b>${esc(e.n)}</b><small>${esc([supplMenge(e), e.offenSeit && e.offenSeit !== seit ? `seit ${e.offenSeit} offen` : e.zeit && `${e.zeit} Uhr`].filter(Boolean).join(', ') || (e.an ? 'genommen' : 'noch offen'))}</small></span><i class="sbox">${sym('haken')}</i></button></li>`).join('')}</ul>${offen.length ? '' : `<button class="ruhig" data-a="suppl-zeig" aria-expanded="true">${sym('haken', 's')}<span>Alles genommen für heute.</span>${sym('hoch', 's')}</button>`}</section>`;
+  if (!offen.length && V.supplda !== h) return `<section class="tafel suppl fertig schmal"><button class="supplkopf" data-a="suppl-zeig" aria-expanded="false"><i>${sym('pille', 's')}</i><span class="wer"><h2>Supplemente</h2><span class="ok">${sym('haken', 's')}heute genommen</span></span>${sym('runter', 's')}</button></section>`;
+  return `<section class="tafel suppl ${seit ? 'spaet' : offen.length ? '' : 'fertig'}">${kopf}${immer ? '<p class="immer">Jeden Tag neu, auch ohne Training.</p>' : ''}<ul>${l.map(e => `<li><button data-a="suppl-ab" data-id="${e.id}" data-d="${h}" aria-pressed="${e.an}" ${seit && !e.an && !e.offenSeit ? 'class="erst"' : ''}><span class="t"><b>${esc(e.n)}</b><small>${esc([supplMenge(e), e.offenSeit && e.offenSeit !== seit ? `seit ${e.offenSeit} offen` : e.zeit && `${e.zeit} Uhr`, !immer && SU.tageText(e)].filter(Boolean).join(', ') || (e.an ? 'genommen' : 'noch offen'))}</small></span><i class="sbox">${sym('haken')}</i></button></li>`).join('')}</ul>${offen.length ? '' : `<button class="ruhig" data-a="suppl-zeig" aria-expanded="true">${sym('haken', 's')}<span>Alles genommen für heute.</span>${sym('hoch', 's')}</button>`}</section>`;
 }
 const supplZeile = e => [supplMenge(e), e.zeit ? `${e.zeit} Uhr` : 'ohne Uhrzeit', SU.tageText(e)].filter(Boolean).join(', ');
 function supplWoche(e) {
@@ -2397,4 +2405,4 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   // Übernimmt eine neue Fassung, während die App offen ist, kommt der Hinweis. Beim allerersten Öffnen war vorher keine da.
   const sw = navigator.serviceWorker; if (sw.controller) sw.addEventListener('controllerchange', neueVersion); sw.register('sw.js').catch(e => console.warn(e));
 }
-function neueVersion() { const el = toastEl; toastZeigen(); clearTimeout(toastUhr); el.innerHTML = '<span>Eine neue Version ist da.</span><button data-a="neuladen">Neu laden</button>'; el.hidden = false; }
+function neueVersion() { zuruecknehmen = null; toastNeu('<span>Eine neue Version ist da.</span><button data-a="neuladen">Neu laden</button>', 'neu'); }
