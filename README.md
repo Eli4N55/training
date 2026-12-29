@@ -55,7 +55,7 @@ Nach jeder Änderung in `sw.js` die `VERSION` hochzählen, zum Beispiel auf `tra
 - **Unter 18:** kein Defizit, keine Körperfettbereiche, keine Mengen bei Supplementen, immer mindestens eine Wiederholung in Reserve. Unter 16 gibt es einen leichteren Plan und statt Kalorien Eiweiß, Gemüse und Obst.
 - **Flammen:** Beim Essen zählt jeder Tag mit einem Eintrag, auch wenn es über dem Ziel liegt. Beim Training zählt jedes fertige Training. Die Flamme geht erst aus, wenn eine Woche mit weniger Trainings als geplant zu Ende ist. Urlaub, Pause und Krankheit lassen beide Flammen stehen.
 - **Nach einer Pause:** bis sechs Tage normal weiter, bis zwei Wochen mindestens zwei Wiederholungen in Reserve, danach erst leicht und dann neu ab Woche 1. Nach einer Krankheit wartet die App auf beschwerdefreie Tage. Das Warten ist belegt, die genauen Anteile für Sätze und Gewicht sind abgeleitet.
-- **Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren:** Fehlt eine Angabe auf dem Produkt, zählt sie nicht als null. Die App zeigt dann, dass etwas fehlt.
+- **Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren:** Die Zucker-Grenze (50 g) meint freien Zucker. Pures Obst, Gemüse und Milchprodukte ohne Zusatz zählen nicht mit, bei Marken ist das geschätzt. Fehlt eine Angabe auf dem Produkt, zählt sie nicht als null. Die App zeigt dann, dass etwas fehlt.
 
 Das sind Richtwerte für gesunde Trainierende und kein ärztlicher Rat.
 

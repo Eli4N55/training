@@ -17,14 +17,14 @@ export const RICHT = {
     ],
   },
   z: {
-    name: 'Zucker', art: 'hoechstens', regel: { jeKcal: 45 }, jung: null,
+    name: 'Zucker', art: 'hoechstens', regel: { fest: 50 }, jung: [{ bis: 17, jeKcal: 25, max: 50 }],
     was: 'Zucker gehört zu den Kohlenhydraten und ist dort schon mitgezählt.',
-    kurz: 'Hier zählt auch der Zucker aus Obst und Milch, darum liegt der Wert höher als bei zugesetztem Zucker.',
+    kurz: 'Zucker aus purem Obst, Gemüse und Milchprodukten ohne Zusatz zählt hier nicht mit.',
     tipp: 'Am meisten sparst du bei Süßigkeiten, Saft und Limo, ganzes Obst darf gern bleiben.',
-    woher: '90 g bei 2.000 kcal ist die Vergleichsmenge der EU für die Angaben auf Packungen. Sie ist eine Orientierung und keine medizinische Grenze. Für zugesetzten Zucker, Honig und Saft allein empfehlen Fachleute höchstens 50 g. Das kann die App nicht getrennt zählen.',
-    unter18: 'Einen eigenen Wert für Kinder und Jugendliche gibt es dafür nicht.',
+    woher: 'Die Weltgesundheitsorganisation empfiehlt weniger als 10 % der Kalorien aus zugesetztem Zucker, Honig und Saft, bei 2.000 kcal sind das 50 g. Noch besser wären unter 25 g. Bei Fertigprodukten steht nur der gesamte Zucker auf der Packung, darum kann die App dort nur schätzen. Die Angabe an einem einzelnen Lebensmittel zeigt immer den gesamten Zucker.',
+    unter18: 'Unter 18 rechnet die App 10 % deiner Kalorien, höchstens 50 g.',
     quellen: [
-      { titel: 'Verordnung (EU) Nr. 1169/2011, Anhang XIII: Referenzmengen (englische Fassung)', url: 'https://eur-lex.europa.eu/eli/reg/2011/1169/oj/eng' },
+      { titel: 'WHO: Leitlinie zur Zuckerzufuhr für Erwachsene und Kinder (2015)', url: 'https://www.who.int/publications/i/item/9789241549028' },
       { titel: 'DAG, DDG und DGE: Konsensuspapier zur Zuckerzufuhr in Deutschland (2018)', url: 'https://www.dge.de/fileadmin/dok/wissenschaft/stellungnahmen/Konsensuspapier_Zucker_DAG_DDG_DGE_2018.pdf' },
     ],
   },
@@ -57,7 +57,7 @@ const KURZ = { b: 'Ballastst.', z: 'Zucker', gf: 'ges. Fett', s: 'Salz' }, OHNE_
 export function richtwerte({ kcal, alter, g } = {}) { // g (m oder w) macht bisher keinen Unterschied
   const E = kcal > 0 ? kcal : OHNE_ZIEL;
   return Object.fromEntries(FOLGE.map(k => {
-    const R = RICHT[k], r = alter > 0 && R.jung?.find(x => Math.floor(alter) <= x.bis) || R.regel, w = r.fest ?? r.jeKcal * E / 1000;
+    const R = RICHT[k], r = alter > 0 && R.jung?.find(x => Math.floor(alter) <= x.bis) || R.regel, w = Math.min(r.fest ?? r.jeKcal * E / 1000, r.max ?? Infinity);
     return [k, { art: R.art, wert: glatt(w), jeKcal: r.jeKcal, kcal: E, standard: !(kcal > 0), bis: r.bis }];
   }));
 }
@@ -83,6 +83,20 @@ export function pruefe(p, einheit = 'g') {
   return { p: r };
 }
 
+/* ---------- Zucker, der nicht zur Grenze zählt ---------- */
+// Gemeint ist freier Zucker. Aus der Liste zählen Obst (F), Gemüse (G) und Milchprodukte (M) ohne Zusatz nicht mit.
+// Bei Marken und eigenen Einträgen ist es eine Schätzung: Milchprodukt ohne Geschmack und höchstens 6 g Zucker je 100 g.
+const ZUSATZ = /(?<!un)ge(süßt|zuckert)|saft|nektar|sirup|soße|grütze|riegel|schnitte|chips|kandiert|konfitüre/i;
+const MILCH_ZUSATZ = /(?<!un)ge(süßt|zuckert)|zucker|frucht|schoko|kakao|vanille|aromat|honig|pudding|karamell|erdbeer|himbeer|kirsch|pfirsich|banane|mango|stracciatella|müsli/i;
+const MILCH = /milch|joghurt|jogurt|skyr|quark|kefir|buttermilch|körniger frischkäse|hüttenkäse/i;
+const OHNE_MILCH = /hafer|soja|mandel|reis|kokos|schokolade|eis\b/i;
+export function ohneNatur(p, name = '', code = '') {
+  const g = code[0];
+  const natur = g === 'F' || g === 'G' ? !ZUSATZ.test(name) : g === 'M' ? !MILCH_ZUSATZ.test(name)
+    : !code && p.z <= 6 && MILCH.test(name) && !MILCH_ZUSATZ.test(name) && !OHNE_MILCH.test(name);
+  return natur ? { ...p, z: 0 } : p;
+}
+
 /* ---------- Anzeige ---------- */
 const TEIL = 0.1; // ab diesem Anteil ohne Angabe steht „mindestens“ dabei
 const rund = (k, v) => { const f = v < 1 && k === 's' ? 100 : v < 10 ? 10 : 1; return Math.round(v * f) / f; };
@@ -91,7 +105,7 @@ export const luecke = (s, k) => s.kcal > 0 ? s.ohne[k] / s.kcal : 0;
 // art: genau, mindestens (ein spürbarer Teil fehlt) oder leer (keine brauchbare Angabe)
 export function anzeige(k, s, r) {
   const v = rund(k, s[k]), l = luecke(s, k), art = l > 0.999 || l > TEIL && !v ? 'leer' : l > TEIL ? 'mindestens' : 'genau', hoch = r.art === 'hoechstens', voll = art !== 'leer' && (hoch ? v > r.wert : v >= r.wert);
-  return { art, v, hoch, ueber: hoch && voll, da: !hoch && voll, rest: rund(k, Math.abs(r.wert - v)), breit: art === 'leer' ? 0 : Math.min(100, Math.round(v / r.wert * 100)), text: art === 'leer' ? '–' : gramm(k, v), ziel: `${hoch ? 'bis' : 'ab'} ${fmt(r.wert, 1)} g`, farbe: hoch ? voll ? 'var(--gelb2)' : 'var(--stahl)' : 'var(--gruen2)' };
+  return { art, v, hoch, ueber: hoch && voll, da: !hoch && voll, rest: rund(k, Math.abs(r.wert - v)), breit: art === 'leer' ? 0 : Math.min(100, Math.round(v / r.wert * 100)), text: art === 'leer' ? '–' : gramm(k, v), ziel: `${hoch ? 'bis ' : ''}${fmt(r.wert, 1)} g`, farbe: hoch ? voll ? 'var(--gelb2)' : 'var(--stahl)' : 'var(--gruen2)' };
 }
 // Ein freundlicher Satz zum Stand. tag: ein einzelner Tag, sonst der Schnitt
 export function satz(a, tag) {

@@ -395,7 +395,9 @@ function sicherungHinweis() {
 }
 // Fehlt einem Eintrag ein Wert, hilft die Quelle aus, aus der er stammt. Gespeichert wird das nicht.
 const werteVon = e => NW.ergaenzt(e.p, e.q === 'bls' ? BLS.get(e.ref)?.p : e.q === 'off' ? S.off[e.ref]?.p : e.q === 'eigen' ? S.eigen.find(x => x.id === e.ref || x.code && x.code === e.ref)?.p : null);
-const tagesSumme = d => L.addiere((S.f.get(d) || []).map(e => L.naehr(werteVon(e), e.g)));
+// Für Summen: Zucker aus purem Obst, Gemüse und Milch zählt nicht zur Grenze. Gespeichert bleibt immer der volle Wert.
+const zaehlWerte = e => NW.ohneNatur(werteVon(e), (e.q === 'bls' && BLS.get(e.ref)?.n) || e.n || '', e.q === 'bls' ? e.ref || '' : '');
+const tagesSumme = d => L.addiere((S.f.get(d) || []).map(e => L.naehr(zaehlWerte(e), e.g)));
 /* ---------- Aktivitäten und Serien ---------- */
 const aktAm = d => AK.amTag(d, { akt: S.akt, ws: alleW(), kg: kgJetzt(), modus: S.einst.modus, alter: S.einst.person?.alter }), gut = l => l.length ? AK.gutschrift(l, K.sportFrei(S.einst.person && persVoll({ ...S.einst.person, kg: kgJetzt(), kfa: kfaJetzt()?.v }), S.einst.ziel?.kcal)) : 0, bonus = d => gut(aktAm(d));
 // Wer richtig krank ist, bekommt kein Defizit: Dann gilt der Verbrauch als Ziel, danach wieder das alte
@@ -1151,7 +1153,7 @@ const BL = {
   // Ein Wert im Einzelnen, für einen Tag (d) oder als Schnitt der letzten 14 Tage
   naehrwert({ k, d }) {
     const R = NW.RICHT[k], h = iso(), alle = d ? [d] : essenTage(), tage = d ? alle : alle.filter(t => NW.reicht(tagesSumme(t), k)), r = richtAm(d)[k], a = NW.anzeige(k, d ? tagesSumme(d) : NW.schnitt(alle.map(tagesSumme)), r), ziel = `${fmt(r.wert, 1)} g`;
-    const { top, fehlt } = NW.beitraege(tage.flatMap(t => (S.f.get(t) || []).map(e => ({ ...e, n: e.mz === 'mci' ? 'Summe aus der alten App' : e.n, p: werteVon(e) }))), k, tage.length);
+    const { top, fehlt } = NW.beitraege(tage.flatMap(t => (S.f.get(t) || []).map(e => ({ ...e, n: e.mz === 'mci' ? 'Summe aus der alten App' : e.n, p: zaehlWerte(e) }))), k, tage.length);
     return { t: R.name, r: `<p class="${d ? 'tag' : 'leise'}">${d === h ? 'Heute' : !d ? `Im Schnitt am Tag, aus ${mehrzahl(tage.length, 'Tag', 'Tagen')}` : d === L.plus(h, -1) ? 'Gestern' : L.langDatum(d)}</p><p>${a.art === 'mindestens' ? '<span class="leise">mindestens</span> ' : ''}<span class="gross">${a.text}</span> <span class="leise">${a.hoch ? 'von höchstens' : 'Ziel: mindestens'} ${ziel}</span></p><div class="nwgross">${NW.spur(a)}</div><p>${NW.satz(a, !!d)}</p>
       ${top.length ? `<section class="block"><h2>${d === h ? 'Das meiste kommt heute von' : 'Das meiste kam von'}</h2><ul class="uebersicht">${top.map(x => `<li><span>${esc(x.n)}${d ? `<small class="leise">, ${fmt(x.g)} ${esc(x.eh)}</small>` : ''}</span><span class="z"><b style="color:var(--text)">${NW.gramm(k, x.v)}</b></span></li>`).join('')}</ul></section>` : ''}
       ${d && fehlt.length ? `<p class="leise klein" style="margin-top:12px">Ohne Angabe: ${esc(fehlt.slice(0, 3).join(', '))}${fehlt.length > 3 ? ` und ${fehlt.length - 3} weitere` : ''}. In Wahrheit ist es also eher mehr.</p>` : ''}
@@ -1235,7 +1237,7 @@ function trefferListe(p) {
     return k('Meine Mahlzeiten', S.mahl.map(m => `<li class="r"><button class="t" data-a="mahl-dazu" data-id="${m.id}">${esc(m.n)}<span>${esc(m.t.map(x => x.n).join(', ').slice(0, 70))}</span></button>${ohneKcal() ? '' : `<span class="w">${fmt(L.addiere(m.t.map(x => L.naehr(x.p, x.g))).kcal)}<small>kcal</small></span>`}<button class="rund" data-a="mahl-weg" data-id="${m.id}" aria-label="${esc(m.n)} löschen">${sym('kreuz', 's')}</button></li>`)) + k('Zuletzt', L1.zuletzt.map((x, i) => essenZeile(x, i, 'zuletzt'))) + k('Häufig', L1.haeufig.map((x, i) => essenZeile(x, i, 'haeufig')));
   }
   const eig = [...S.eigen.map(x => ({ ...x, bonus: 3.5 })), ...Object.values(S.off).filter(x => x.voll).map(x => ({ ...x, id: x.code, bonus: 2.5 })), ...HAEUFIG.map(h => ({ ...h, p: BLS.get(h.c).p, bonus: 3 }))];
-  L1.treffer = L.suche([...L.index(eig), ...suchIndex()], p.q, 40);
+  L1.treffer = L.suche([...L.index(eig), ...suchIndex()], p.q, 120);
   return `${L1.treffer.length ? `<ul class="liste">${L1.treffer.map((x, i) => essenZeile(x, i, 'treffer')).join('')}</ul>` : '<p class="leise">In der Liste ist nichts Passendes.</p>'}${L1.online.length ? k('Marken von Open Food Facts', L1.online.map((x, i) => essenZeile(x, i, 'online'))) : p.onlineInfo ? `<p class="leise" style="margin-top:14px">${esc(p.onlineInfo)}</p>` : ''}${L1.online.length ? '' : `<button class="knopf zwei" style="margin-top:16px" data-a="online" ${p.laedt ? 'disabled' : ''}>${p.laedt ? 'Wird gesucht …' : 'Marken online suchen'}</button>`}`;
 }
 
@@ -1715,7 +1717,7 @@ const A = {
   waehlen: ({ l, n }) => { const x = V.listen[l][n]; if (l === 'online') merkeOff(x); mengeAuf(x, V.blatt.at(-1)?.mz); },
   online: async () => {
     const p = V.blatt.at(-1), q = p.q.trim(); p.laedt = true; p.online = []; p.onlineInfo = ''; $('#treffer').innerHTML = trefferListe(p);
-    try { const r = await hole(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=de&page_size=24&fields=${OFF_FELDER}`); if (p.q.trim() !== q) { p.laedt = false; return V.blatt.at(-1) === p && ($('#treffer').innerHTML = trefferListe(p)); } const da2 = new Set(); p.online = (r?.hits || []).map(h => L.offProdukt(h)).filter(x => x?.voll && !da2.has(x.code) && da2.add(x.code)); p.onlineInfo = p.online.length ? '' : 'Dazu gibt es online keine Produkte mit vollständigen Nährwerten.'; } catch (e) { console.warn(e); p.onlineInfo = navigator.onLine ? 'Die Online-Suche antwortet gerade nicht. Versuch es gleich noch einmal.' : 'Kein Internet. Die Liste oben funktioniert trotzdem.'; }
+    try { const r = await hole(`https://search.openfoodfacts.org/search?q=${encodeURIComponent(q)}&langs=de&page_size=60&fields=${OFF_FELDER}`); if (p.q.trim() !== q) { p.laedt = false; return V.blatt.at(-1) === p && ($('#treffer').innerHTML = trefferListe(p)); } const da2 = new Set(); p.online = (r?.hits || []).map(h => L.offProdukt(h)).filter(x => x?.voll && !da2.has(x.code) && da2.add(x.code)); p.onlineInfo = p.online.length ? '' : 'Dazu gibt es online keine Produkte mit vollständigen Nährwerten.'; } catch (e) { console.warn(e); p.onlineInfo = navigator.onLine ? 'Die Online-Suche antwortet gerade nicht. Versuch es gleich noch einmal.' : 'Kein Internet. Die Liste oben funktioniert trotzdem.'; }
     p.laedt = false; if (V.blatt.at(-1) === p && p.q.trim() === q) $('#treffer').innerHTML = trefferListe(p);
   },
   eigenes: () => { const p = V.blatt.at(-1); V.ess = { n: p.q || '', marke: '', p: {}, einheit: 'g' }; V.essmz = p.mz; oeffne('lebensmittel'); }, 'ess-eh': ({ w }) => { V.ess.einheit = w; blatt(); },
