@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.6.1';
+const VERSION = '2.7.0';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -35,6 +35,14 @@ const sym = B.symbol, mehrzahl = (n, e, m) => `${fmt(n, 1)} ${n === 1 ? e : m}`;
 const tonnen = (kg, x = '') => { const t = fmt(kg / 1000, 1); return kg >= 50 ? `, <span class="ganz">${t} ${t === '1' ? 'Tonne' : 'Tonnen'}</span>${x}` : ''; };
 
 /* ==================== Zustand und Speicher ==================== */
+// Dunkel, hell oder wie das iPhone. Die Wahl liegt auch im localStorage, damit es beim Öffnen nicht erst schwarz aufblitzt.
+const hellSys = matchMedia('(prefers-color-scheme: light)');
+function lichtAn(w) {
+  const hell = w === 'hell' || w === 'auto' && hellSys.matches, d = document.documentElement.dataset; if (hell) d.licht = 'hell'; else delete d.licht;
+  $('meta[name=theme-color]').content = hell ? '#ffffff' : '#000000'; try { localStorage.setItem('licht', w); } catch { /* dann eben ohne */ }
+}
+try { lichtAn(localStorage.getItem('licht') || 'dunkel'); } catch { /* dunkel */ }
+hellSys.addEventListener('change', () => lichtAn(S.einst.licht || 'dunkel'));
 const LEER = () => ({
   einst: { farbe: 'bunt', ton: true, wach: false, ziel: null, modus: null, auto: true, person: null, sicherung: null, weg: {}, zeit: 0, ss: false }, // zeit: Minuten je Training, 0 heißt egal
   etappe: null, // Wunschgewicht mit Etappen, siehe etappen.js
@@ -85,7 +93,7 @@ function uebernimm(m) {
   // Bis Version 2.1.0 waren die Satzpausen kürzer
   if (!(S.einst.v >= 3)) { S.plan = pausenNeu(S.plan); S.einst.v = 3; if (m.size) { sichere('plan'); sichere('einst'); } }
   S.gut = JU.pruefe(S.gut); alterAnwenden(!!m.size);
-  document.documentElement.dataset.farbe = S.einst.farbe;
+  document.documentElement.dataset.farbe = S.einst.farbe; lichtAn(S.einst.licht || 'dunkel');
 }
 // Hebt nur Pausen an, die noch auf dem früheren Vorgabewert stehen. Von Hand geänderte bleiben.
 const pausenNeu = plan => ({ ...plan, tage: plan.tage.map(t => ({ ...t, ueb: t.ueb.map(x => x.p > 0 && x.p === U(x.id).pauseAlt ? { ...x, p: U(x.id).pause } : x) })) });
@@ -965,7 +973,7 @@ const BL = {
       an('abfrage', 'Vorher nach Befinden fragen', 'Muskelkater und Müdigkeit passen das Training an', e.abfrage !== false),
       an('ton', `Ton ${G.VIBRIERT ? 'und Vibrieren ' : ''}am Ende der Pause`, 'Auch bei der Uhr für Plank, nur bei offener App', e.ton),
       an('wach', 'Bildschirm anlassen', 'Braucht mehr Akku', e.wach))}
-    ${gruppe('Aussehen', `<div class="farben">${Object.entries(F).map(([k, c]) => `<button data-a="farbe" data-w="${k}" class="${k}" style="--c:${c}" aria-pressed="${e.farbe === k}" aria-label="${N[k]}"></button>`).join('')}</div>`,
+    ${gruppe('Aussehen', `${segment('licht', e.licht || 'dunkel', [['dunkel', 'Dunkel'], ['hell', 'Hell'], ['auto', 'Wie iPhone']])}<p class="leise klein" style="margin:-8px 0 16px">Dunkel spart am meisten Akku.</p><div class="farben">${Object.entries(F).map(([k, c]) => `<button data-a="farbe" data-w="${k}" class="${k}" style="--c:${c}" aria-pressed="${e.farbe === k}" aria-label="${N[k]}"></button>`).join('')}</div>`,
       an('flammen', 'Flammen zeigen', 'Wie oft du am Stück dabei warst', e.flammen !== false),
       an('tipps', 'Empfehlungen zeigen', '', e.tipps !== false))}
     ${gruppe('Deine Daten', `<p class="leise">Alle Einträge liegen nur auf diesem Gerät. ${e.sicherung ? `Letzte Sicherung <b class="wann">${punkt(L.relativ(e.sicherung))}</b>` : 'Es gibt noch keine Sicherung.'}</p><div class="stapel"><button class="knopf" data-a="sichern">Sicherung speichern</button><label class="knopf zwei">Sicherung einspielen<input type="file" data-i="einspielen" accept=".json,application/json" hidden></label></div>`, liste([
@@ -1516,6 +1524,7 @@ const A = {
   naechst: ({ id, w }) => waehle(w, id, e => e.dataset.id === id), 'suppl-zeig': () => { V.supplda = V.supplda ? '' : iso(); zeichne(); $('[data-a=suppl-zeig]')?.focus({ preventScroll: true }); },
   'einr-weg': () => { const alt = { ...S.einst.weg }; einrichten().forEach(([k]) => { S.einst.weg[k] = 1; }); sichere('einst'); zeichne(); toast('Ausgeblendet. Alles davon findest du in den Einstellungen und im Plan.', () => { S.einst.weg = alt; sichere('einst'); zeichne(); }); },
   einrichten: ({ w }) => { if (w === 'geraete') { hinweisWeg('geraete'); V.tab = 'plan'; V.plan = 'geraete'; V.ggruppe = ''; zeichne(true); } else if (w === 'suppl') A['suppl-auf'](); else A.blatt({ w }); }, weglassen: ({ w }) => { hinweisWeg(w); zeichne(); },
+  licht: ({ w }) => { S.einst.licht = w; lichtAn(w); sichere('einst'); blatt(); },
   farbe: ({ w }) => { S.einst.farbe = w; document.documentElement.dataset.farbe = w; sichere('einst'); blatt(); }, sichern, 'alles-weg': async () => {
     if (!await frage('Alle Daten löschen?', 'Trainings, Essen, Gewicht und Plan werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen.', 'Alles löschen')) return;
     DB.nurLesen(V.nur = false); await DB.ersetzeAlles([]); V.not = false; uebernimm(new Map()); alleZu(); V.tab = 'heute'; zeichne(true); toast('Alles gelöscht');
