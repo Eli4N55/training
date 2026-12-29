@@ -5,29 +5,31 @@ import { montag, plus, abstand, fmt, uebIn } from './logik.js';
 import { lage, stelle } from './pause.js';
 
 export const PHASEN = {
-  normal: { name: 'Aufbau', kurz: 'Aufbau', info: 'Jede Woche etwas mehr: eine Wiederholung oder ein Gewicht dazu und Schritt für Schritt näher ans Limit.' },
+  normal: { name: 'Aufbau', kurz: 'Aufbau', info: 'Normales Training: Geht ein Gewicht gut, kommt eine Wiederholung oder das nächste Gewicht dazu.' },
   peak: { name: 'Peak Week', kurz: 'Peak', info: 'Alles geben: keine Wiederholung in Reserve, aber sauber.' },
   deload: { name: 'Deload', kurz: 'Deload', info: 'Erholen: weniger Sätze, leichter, viel in Reserve.' },
   einstieg: { name: 'Wiedereinstieg', kurz: 'Wiedereinstieg', info: 'Nach der Pause sanft anfangen: weniger Sätze und mehr in Reserve, damit sich dein Körper wieder gewöhnt.' },
   pause: { name: 'Pause', kurz: 'Pause', info: 'Der Zyklus steht still und wartet auf dich.' },
   over: { name: 'Overreaching', kurz: 'Overreaching', alt: true }, // gab es bis Version 2.2, steht noch in alten Trainings
 };
-// Sechs Wochen im Kreis: vier Wochen Aufbau, eine Peak Week, ein Deload. Im Aufbau sinkt die Reserve gleichmäßig von "von" auf "bis".
-// Sinkende Reserve bringt so viel wie immer eine Wiederholung vor Schluss, fühlt sich aber leichter an (Martikainen und andere 2025).
-export const ZYKLUS0 = { v: 2, an: true, start: null, auf: 4, rir: { von: 3, bis: 1, peak: 0, deload: 4 } };
+// Sechs Wochen im Kreis: drei Wochen normales Training mit zwei in Reserve ("von"), eine Woche mit einer ("bis"), eine Peak Week mit keiner, ein Deload.
+// Ob die Reserve gleich bleibt oder sinkt, macht für Muskeln und Kraft keinen klaren Unterschied (Martikainen und andere 2025), und bis zum Limit muss niemand (ACSM 2026).
+export const ZYKLUS0 = { v: 3, an: true, start: null, auf: 4, rir: { von: 2, bis: 1, peak: 0, deload: 4 } };
 const FEST = 2; // Reserve ohne Wochenphasen
 export const folge = z => [...Array(Math.min(12, Math.max(1, Math.round(z.auf) || 4))).fill('normal'), 'peak', 'deload'];
-export const reserve = (z, i) => { const f = folge(z), r = z.rir; return f[i] === 'normal' ? z.auf < 2 ? r.bis : Math.round(r.von + (r.bis - r.von) * i / (z.auf - 1)) : r[f[i]]; };
+export const reserve = (z, i) => { const f = folge(z), r = z.rir; return f[i] === 'normal' ? i < z.auf - 1 ? r.von : r.bis : r[f[i]]; };
 // Bis gar nichts mehr geht, muss für Muskeln und Kraft niemand trainieren (ACSM 2026). Wer neu dabei oder ab 60 ist, behält in der Peak Week darum
 // eine Wiederholung in Reserve, außer die Zahl wurde von Hand gewählt (peakHand). Hier steht, was dann wirklich gilt.
 export const NEU_TAGE = 183;
 export const sacht = ({ alter, stufe, tage }) => alter >= 60 || stufe === 'neu' && tage < NEU_TAGE;
 export const mindReserve = (ph, n) => n ? { ...ph, rir: Math.max(ph.rir, n), mind: n } : ph;
 // Bis Version 2.2 waren es drei normale Wochen und eine Woche Overreaching. Das sind jetzt die vier Aufbauwochen, der Platz im Zyklus bleibt.
+// Von 2.3 bis 2.4.1 sank die Reserve im Aufbau von drei auf eins. Wer daran nichts verstellt hat, bekommt die neue Aufteilung.
 export function zyklusNeu(z) {
-  if (!z || z.v >= 2) return ganz({ ...ZYKLUS0, ...z, rir: { ...ZYKLUS0.rir, ...z?.rir } });
-  const r = z.rir || {}, eigen = (r.normal ?? 2) !== 2 || (r.over ?? 1) !== 1;
-  return ganz({ v: 2, an: z.an !== false, start: z.start || null, auf: (z.normal ?? 3) + 1, rir: { von: eigen ? r.normal ?? 2 : 3, bis: eigen ? Math.min(r.over ?? 1, r.normal ?? 2) : 1, peak: r.peak ?? 0, deload: r.deload ?? 4 }, ...(z.start ? { frage: 1 } : {}) });
+  if (z?.v === 2) { const { von, bis } = { von: 3, bis: 1, ...z.rir }; z = { ...z, v: 3, rir: { ...z.rir, von: von === 3 && bis === 1 ? 2 : von, bis } }; }
+  if (!z || z.v >= 3) return ganz({ ...ZYKLUS0, ...z, rir: { ...ZYKLUS0.rir, ...z?.rir } });
+  const r = z.rir || {}, von = r.normal ?? 2;
+  return ganz({ v: 3, an: z.an !== false, start: z.start || null, auf: (z.normal ?? 3) + 1, rir: { von, bis: Math.min(r.over ?? 1, von), peak: r.peak ?? 0, deload: r.deload ?? 4 }, ...(z.start ? { frage: 1 } : {}) });
 }
 // Auch aus einer fremden Datei nur Zahlen, mit denen sich rechnen lässt. Eine riesige Wochenzahl würde die App anhalten.
 const ganz = z => { const r = (x, a, b, sonst) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : sonst; return { ...z, start: /^\d{4}-\d\d-\d\d$/.test(z.start) ? z.start : null, auf: r(z.auf, 1, 12, ZYKLUS0.auf), rir: Object.fromEntries(Object.entries(z.rir).map(([k, v]) => [k, r(v, 0, 6, ZYKLUS0.rir[k] ?? FEST)])) }; };
