@@ -8,7 +8,7 @@ const RAND = 24, AB = 10, OFFEN = 104, HALB = 44, SCHWUNG = 0.35;
 export function wischen(flaeche, { zeile, nicht, gilt, knopf, los }) {
   let f = null, auf = null, schluck = 0; // f: Finger, auf: Zeile mit offenem Knopf, schluck: Zeitpunkt, der Tipp direkt danach gehört noch zum Wischen
   const schieb = (el, x) => { el.style.transform = x ? `translateX(${x}px)` : ''; }, weg = el => { el.querySelectorAll('.wknopf').forEach(b => b.remove()); el.classList.remove('gleitet'); };
-  const zu = (el = auf?.el) => { if (!el) return; if (auf?.el === el) auf = null; el.classList.add('gleitet'); schieb(el, 0); setTimeout(() => { if (f?.el !== el && auf?.el !== el) weg(el); }, 260); };
+  const zu = (el = auf?.el) => { if (!el) return; if (auf?.el === el) auf = null; el.classList.add('gleitet'); schieb(el, 0); setTimeout(() => { if (f?.el !== el && auf?.el !== el) weg(el); }, 440); };
   function bau(el, seite) {
     weg(el); const k = knopf(el, seite); if (!k) return null; const b = document.createElement('button');
     b.className = `wknopf ${seite > 0 ? 'vorn' : 'hinten'} ${k.farbe || ''}`; b.dataset.a = k.a; b.dataset.n = k.n; if (k.id) b.dataset.id = k.id; b.tabIndex = -1; b.innerHTML = `<span>${k.html}</span>`; el.append(b); return { ...k, b };
@@ -68,18 +68,43 @@ export function wegwischen(el, weg) {
   el.addEventListener('click', e => { const n = schluck; schluck = 0; if (n && e.timeStamp - n < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
 
-// Eine Leiste ziehen: runter, hoch, links oder rechts. wohin(richtung) gibt das Ziel oder null, dann scrollt die Seite wie immer.
-// Runter und hoch gelten nur ganz oben auf der Seite, damit normales Scrollen nie hängen bleibt.
+// Eine Leiste ziehen: runter, hoch, links oder rechts. wohin(richtung) gibt den Knopf dafür oder null.
+// Seitlich folgt sie dem Finger genau und die nächste Seite kommt gleich mit. Runter und hoch gelten nur ganz oben auf der Seite, damit normales Scrollen nie hängen bleibt.
+const FEDER = 'cubic-bezier(.32, .72, 0, 1)', ruhig = () => matchMedia('(prefers-reduced-motion: reduce)').matches, gummi = (x, m = 90) => m * (1 - 1 / (Math.max(0, x) * 0.55 / m + 1));
+const danach = el => { const l = []; for (let n = el.nextElementSibling; n; n = n.nextElementSibling) l.push(n); return l; };
+const rueck = (el, von) => el.animate([{ transform: von }, { transform: 'none' }], { duration: 420, easing: FEDER });
 export function ziehen(el, wohin, tu) {
-  let f = null; const los = () => { el.classList.add('gleitet'); el.style.transform = ''; };
-  el.addEventListener('touchstart', e => { const t = e.touches[0]; f = e.touches.length > 1 || t.clientX < RAND ? null : { x: t.clientX, y: t.clientY, breit: !!e.target.closest('.viele') }; el.classList.remove('gleitet'); }, { passive: true });
+  let f = null;
+  const stell = (x, y) => { const t = x || y ? `translate3d(${x}px, ${y}px, 0)` : ''; el.style.transform = t; if (f?.unten) for (const n of f.unten) n.style.transform = y ? t : ''; el.dataset.x = x; el.dataset.y = y; };
+  const los = () => { const x = Number(el.dataset.x || 0), y = Number(el.dataset.y || 0), u = f?.unten; stell(0, 0); if (!ruhig() && (x || y)) for (const n of [el, ...(y && u || [])]) rueck(n, `translate3d(${x}px, ${y}px, 0)`); };
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; f = e.touches.length > 1 || t.clientX < RAND ? null : { x: t.clientX, y: t.clientY, breit: !!e.target.closest('.viele') }; }, { passive: true });
   el.addEventListener('touchmove', e => {
     if (!f) return; const t = e.touches[0], dx = t.clientX - f.x, dy = t.clientY - f.y, ax = Math.abs(dx), ay = Math.abs(dy);
     if (!f.r) {
-      if (Math.max(ax, ay) < 6) return; const r = ax > ay * 1.3 ? f.breit ? '' : dx < 0 ? 'links' : 'rechts' : ay > ax && scrollY < 3 ? dy > 0 ? 'runter' : 'hoch' : '', z = r && wohin(r); if (!z) { f = null; return; }
-      f.r = r; f.z = z;
+      if (Math.max(ax, ay) < 6) return; const quer = ax > ay * 1.2, r = quer ? f.breit ? '' : 'quer' : scrollY < 3 ? dy > 0 ? 'runter' : 'hoch' : ''; if (!r || !quer && !wohin(r)) { f = null; return; }
+      Object.assign(f, { r, x: t.clientX, y: t.clientY, w: 0, v: 0, zeit: e.timeStamp, unten: quer ? null : danach(el) }); if (e.cancelable) e.preventDefault(); return;
     }
-    if (e.cancelable) e.preventDefault(); const w = { links: -dx, rechts: dx, runter: dy, hoch: -dy }[f.r]; f.w = w; const g = Math.min(28, Math.max(0, w) * 0.35); el.style.transform = `translate(${{ links: -g, rechts: g }[f.r] || 0}px, ${{ runter: g, hoch: -g }[f.r] || 0}px)`;
+    if (e.cancelable) e.preventDefault(); const w = f.r === 'quer' ? dx : dy, dt = e.timeStamp - f.zeit; if (dt > 0) f.v = 0.7 * (w - f.w) / dt + 0.3 * f.v; f.w = w; f.zeit = e.timeStamp;
+    if (f.r === 'quer') { f.z = wohin(w < 0 ? 'links' : 'rechts'); stell(f.z ? w : Math.sign(w) * gummi(Math.abs(w), 60), 0); } else stell(0, f.r === 'runter' ? gummi(w) : -gummi(-w, 60));
   }, { passive: false });
-  el.addEventListener('touchend', () => { const g = f; f = null; los(); if (g?.w > 40) tu(g.z); }); el.addEventListener('touchcancel', () => { f = null; los(); });
+  const ende = e => {
+    if (!f?.r) { f = null; return; } const s = f.r === 'quer' ? Math.sign(f.w) : f.r === 'runter' ? 1 : -1, w = f.w * s, v = e.timeStamp - f.zeit < 90 ? f.v * s : 0, z = f.r === 'quer' ? f.z : wohin(f.r);
+    if (e.type === 'touchend' && z && v > -0.2 && (w > (f.r === 'quer' ? el.offsetWidth * 0.35 : 45) || w > 12 && v > 0.3)) tu(z); else los(); f = null;
+  };
+  el.addEventListener('touchend', ende); el.addEventListener('touchcancel', ende);
+}
+// Übergang beim Blättern (seite 1 oder -1) und beim Wechsel zwischen Woche, Monat und Jahr (seite 0). vorher() merkt sich die alte Leiste, das Ergebnis bewegt die neue.
+export function uebergang(el, seite) {
+  if (ruhig()) return null; const x = Number(el.dataset.x || 0), y = Number(el.dataset.y || 0), h = el.offsetHeight, unten = el.getBoundingClientRect().bottom, alt = el.cloneNode(true);
+  alt.querySelectorAll('[id]').forEach(n => n.removeAttribute('id')); alt.removeAttribute('data-zieh'); alt.classList.replace('ziehbar', 'altbar'); alt.inert = true; alt.setAttribute('aria-hidden', 'true');
+  return neu => {
+    if (!neu) return; const b = neu.offsetWidth + 32, rest = danach(neu), d = unten - neu.getBoundingClientRect().bottom, o = { duration: 460, easing: FEDER };
+    alt.style.cssText = `position:absolute;top:0;width:100%;margin:0;pointer-events:none;left:${seite ? -seite * b : 0}px`; neu.append(alt); let a;
+    if (seite) a = neu.animate([{ transform: `translate3d(${seite * b + x}px, 0, 0)` }, { transform: 'none' }], o);
+    else {
+      a = alt.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 200, easing: 'ease-out', fill: 'forwards' }); for (const n of neu.children) if (n !== alt) n.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, easing: 'ease-out' });
+      if (d < 0) neu.animate([{ clipPath: `inset(-20px -40px ${-d}px)` }, { clipPath: 'inset(-20px -40px 0px)' }], o); if (y) rueck(neu, `translate3d(0, ${y}px, 0)`);
+    }
+    a.onfinish = a.oncancel = () => alt.remove(); if (Math.abs(d) > 1) for (const n of rest) if (n.getBoundingClientRect().top < innerHeight * 2) n.animate([{ transform: `translate3d(0, ${d}px, 0)` }, { transform: 'none' }], o);
+  };
 }

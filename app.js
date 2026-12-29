@@ -8,7 +8,7 @@ import * as C from './coach.js';
 import * as SU from './suppl.js';
 import * as SS from './supersatz.js';
 import * as AB from './ablauf.js';
-import { wischen, wegwischen, ziehen } from './wischen.js';
+import { wischen, wegwischen, ziehen, uebergang } from './wischen.js';
 import * as T from './steigerung.js';
 import * as M from './momentum.js';
 import * as K from './kalorien.js';
@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.5.0';
+const VERSION = '2.5.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -251,13 +251,13 @@ function wochenText(l, mo, h, kurz) {
 }
 // Die Übungen unter der Karte: antippen klappt auf, wischen oder der Doppelpfeil ändert. Gilt nur für dieses eine Training.
 function uebVor(x, h) {
-  const mo = x.mo || L.montag(x.datum || h), k = `v|${mo}|${x.id}`, d = x.lage === 'offen' ? h : x.d || x.datum, l = x.t.ueb, rir = phaseAm(d).rir, neu = vorabVon(mo, S.plan.tage.find(t => t.id === x.id));
-  return `<section class="vor"><div class="zeile"><h2>Übungen</h2>${neu ? `<button class="knopf leer kl" data-a="vorab-weg" data-id="${esc(k)}">Wie im Plan</button>` : ''}</div><div class="uebungen">${l.map((p, n) => {
+  const mo = x.mo || L.montag(x.datum || h), k = `v|${mo}|${x.id}`, d = x.lage === 'offen' ? h : x.d || x.datum, l = x.t.ueb, rir = phaseAm(d).rir, neu = vorabVon(mo, S.plan.tage.find(t => t.id === x.id)), frei = V.vfrei === k; // frei: Erst „Ändern“ schaltet Wechseln, Wischen und Zahlen frei, damit auf der Startseite nichts aus Versehen passiert
+  return `<section class="vor${frei ? '' : ' vfest'}"><div class="zeile"><h2>Übungen${neu && !frei ? '<small>für dieses Mal geändert</small>' : ''}</h2><button class="knopf ${frei ? '' : 'zwei'} kl" data-a="vfrei" data-id="${esc(k)}" aria-pressed="${frei}">${frei ? 'Fertig' : 'Ändern'}</button></div><div class="uebungen">${l.map((p, n) => {
     const u = U(p.id), v = vorschlagFuer(p, x.id, d), auf = V.voff === `${k}|${n}`, D = `data-id="${esc(k)}" data-n="${n}"`, A2 = ARTEN[u.art];
-    return `<div class="uebung${auf ? ' offen' : ''}" data-v="${esc(k)}" data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${mehrzahl(v.saetze.length, 'Satz', 'Sätze')}, <span class="vsum">${vorgabe(u, v.saetze)}</span></small></span>${sym('runter', 's')}</button><button class="rund voll" data-a="plantausch" ${D} aria-label="${esc(u.name)} wechseln">${sym('tausch')}</button></div>${auf ? `<div class="vinhalt">
+    return `<div class="uebung${auf ? ' offen' : ''}" ${frei ? `data-v="${esc(k)}"` : ''} data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${mehrzahl(v.saetze.length, 'Satz', 'Sätze')}, <span class="vsum">${vorgabe(u, v.saetze)}</span></small></span>${sym('runter', 's')}</button>${frei ? `<button class="rund voll" data-a="plantausch" ${D} aria-label="${esc(u.name)} wechseln">${sym('tausch')}</button>` : ''}</div>${auf && !frei ? `<div class="tinhalt">${v.saetze.map((s, j) => `<p><span>Satz ${j + 1}</span><b>${s.kg == null && !ohneRir(u) ? `${s.w} Wdh.` : satzMit(u, s)}</b></p>`).join('')}${ohneRir(u) ? '' : `<p class="leise klein">${reserveText(v.rir ?? rir)}</p>`}<div class="chips um"><button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button></div></div>` : auf ? `<div class="vinhalt">
       <div class="vsatz vkopf"><span></span><span>${A2.kg}</span><span>${A2.wdh || 'Wdh.'}</span></div>${v.saetze.map((s, j) => `<div class="vsatz"><span>Satz ${j + 1}</span>${['kg', 'w'].map(f => `<input data-i="vsatz" ${D} data-j="${j}" data-k="${f}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" placeholder="–" value="${s[f] == null ? '' : fmt(s[f], 2).replace(/\./g, '')}" aria-label="${f === 'kg' ? A2.kg : A2.wdh || 'Wiederholungen'}, Satz ${j + 1}">`).join('')}</div>`).join('')}
       ${ohneRir(u) ? '' : `<p class="leise klein">${reserveText(v.rir ?? rir)}</p>`}<div class="chips um"><button class="chip" data-a="vsatzzahl" ${D} data-r="1">Satz dazu</button>${v.saetze.length > 1 ? `<button class="chip" data-a="vsatzzahl" ${D} data-r="-1">Satz weg</button>` : ''}<button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button>${ssPlanChip({ id: esc(k), ueb: l }, n)}${l.length > 1 ? `<button class="chip" data-a="vweg" ${D}>Entfernen</button>` : ''}</div></div>` : ''}</div>`; }).join('')}</div>
-    <button class="knopf leer kl" data-a="plandazu" data-id="${esc(k)}">Übung hinzufügen</button><p class="leise klein">Nach links wischen wechselt, nach rechts macht einen Supersatz. Es gilt nur für dieses Training.</p></section>`;
+    ${frei ? `<div class="paar"><button class="knopf zwei kl" data-a="plandazu" data-id="${esc(k)}">Übung dazu</button>${neu ? `<button class="knopf leer kl" data-a="vorab-weg" data-id="${esc(k)}">Wie im Plan</button>` : ''}</div><p class="leise klein">Nach links wischen wechselt, nach rechts macht einen Supersatz. Es gilt nur für dieses Training.</p>` : ''}</section>`;
 }
 // Zum ersten Ändern werden die vorgeschlagenen Sätze übernommen, danach zählen die eigenen Zahlen
 function handSaetze(id, n) {
@@ -508,7 +508,7 @@ async function starte(tagId, datum = iso(), form, kurz) {
   const t = kurz || startTag(tagId, datum);
   S.aktiv = { id: neuId(), tag: t?.id || null, name: t?.name || 'Freies Training', region: t?.region || 'g', datum, start: Date.now(), nach: datum !== iso(), phase: phaseAm(datum).art, rir: phaseAm(datum).rir, ...(form ? { form } : {}), ueb: [] };
   S.aktiv.ueb = (t?.ueb || []).map(p => neueUebung(p.id, p));
-  V.training = true; V.offen = 0; V.timer = V.satz = V.zu = V.gestoppt = null; V.fauf = false; V.blatt = []; blatt(); await sichere('aktiv'); weiterMachen(); wachbleiben();
+  V.vfrei = V.voff = null; V.training = true; V.offen = 0; V.timer = V.satz = V.zu = V.gestoppt = null; V.fauf = false; V.blatt = []; blatt(); await sichere('aktiv'); weiterMachen(); wachbleiben();
 }
 function trainingAnsicht() {
   const a = S.aktiv, g = a.ueb.reduce((x, e) => x + e.saetze.length, 0);
@@ -1487,7 +1487,7 @@ const verschiebe = (mo, id, v) => { const t = planTag(id); if (v === L.plus(mo, 
 const A = {
   undo: () => { zuruecknehmen?.(); toastWeg(); }, zu: () => { const { typ } = V.blatt.at(-1) || {}; if (typ === 'planer' && V.frisch) return A['plan-spaeter'](); if (typ === 'uebneu') V.uneu = null; zu(); zeichne(); },
   momentum: () => { V.tab = 'verlauf'; V.verlauf = 'momentum'; V.woche = L.montag(iso()); zeichne(true); },
-  tab: ({ w }) => { if (w === 'essen' && V.tab !== 'essen') { V.etag = iso(); V.em = null; V.estufe = 'w'; } if (w === V.tab) { if (w === 'heute' && (V.wahl || V.hm)) { V.wahl = V.hm = V.htag = null; zeichne(); } scrollTo(0, 0); return; } V.tab = w; V.supplda = ''; V.auf = {}; zeichne(true); },
+  tab: ({ w }) => { if (w === 'essen' && V.tab !== 'essen') { V.etag = iso(); V.em = null; V.estufe = 'w'; } if (w === V.tab) { if (w === 'heute' && (V.wahl || V.hm)) { V.wahl = V.hm = V.htag = null; zeichne(); } scrollTo(0, 0); return; } V.tab = w; V.vfrei = V.voff = null; V.supplda = ''; V.auf = {}; zeichne(true); },
   blatt: ({ w, id }) => { if (w === 'wiegen') V.kgneu = null; if (w === 'ziel') { V.pers = null; V.zielneu = V.zielwahl = null; } if (w === 'uebneu') V.uneu = null; if (w === 'aktiv') V.akt = null; if (w === 'planer') V.pl = null; if (w === 'startwerte') V.start = {}; if (w === 'tagplan') V.planoffen = null; oeffne(w, { id }); },
   planteil: ({ w }) => { V.plan = w; zeichne(); }, essenteil: ({ w }) => { V.essen = w; zeichne(); }, verlaufteil: ({ w }) => { V.verlauf = w; zeichne(true); },
   monat: ({ w }) => { const [j, m] = V.monat.split('-').map(Number); V.monat = iso(new Date(j, m - 1 + Number(w), 1, 12)).slice(0, 7); zeichne(); },
@@ -1564,6 +1564,7 @@ const A = {
   htag: ({ w }) => { const h = iso(), mo = L.montag(w), x = scheibenVon(mo, h).find(y => y.d === w); if (V.hm) V.hm = w.slice(0, 7); V.htag = x ? null : w; waehle(mo, x && w !== h ? x.id : null, e => e.dataset.w === w); },
   estufe: ({ w }) => { V.em = w === 'w' ? null : V.em || V.etag.slice(0, 7); V.estufe = w; zeichne(); $('.stufen [aria-pressed=true]')?.focus({ preventScroll: true }); },
   emonat: ({ w }) => { V.em = monatPlus(V.em || V.etag.slice(0, 7), V.estufe === 'j' ? 12 * w : w); if (V.em > iso().slice(0, 7)) V.em = iso().slice(0, 7); zeichne(); }, ejmonat: ({ w }) => { V.em = w; V.estufe = 'm'; zeichne(); },
+  vfrei: ({ id }) => { V.vfrei = V.vfrei === id ? null : id; zeichne(); },
   vauf: ({ id, n }) => { const k = `${id}|${n}`; V.voff = V.voff === k ? null : k; zeichne(); },
   vsatzzahl: ({ id, n, r }) => { const p = handSaetze(id, n), l = p.hand; if (Number(r) > 0) { if (l.length < 10) l.push({ ...l.at(-1) }); } else if (l.length > 1) l.pop(); p.s = l.length; sichere('plan'); zeichne(); },
   vweg: ({ id, n }) => { const t = planTag(id), alt = t.ueb.map(x => ({ ...x })), name = U(t.ueb[n].id).name; SS.loese(t.ueb, Number(n)); t.ueb.splice(n, 1); V.voff = null; sichere('plan'); zeichne(); toast(`${name} ist heute raus`, () => { planTag(id).v.ueb = alt; sichere('plan'); zeichne(); }); },
@@ -1773,10 +1774,10 @@ function ersatzTeil(p) {
   p.emp = l.map(x => x.u.id); p.k = Math.min(p.k || 0, Math.max(0, n - 1)); if (p.m && !filtere(da(), '', '', p.m).some(u => u.id !== p.ausser && !p.emp.includes(u.id))) delete p.m;
   const karte = x => {
     const u = x.u, s = war.get(u.id), a = alsErsatz(u.id, alt).saetze[0], jetzt = p.zweck === 'tausch' && S.aktiv, bild = fbild(u.id, 'ebild') || `<span class="ebild leer">${sym('hantel')}</span>`;
-    return `<li><button data-a="geraet" data-id="${u.id}" aria-label="Ausführung von ${esc(u.name)} ansehen">${bild}<span class="marke">${GRUPPEN[u.gruppe]}</span><i>${sym('spielen')}</i></button><h3>${esc(u.name)}</h3><p>${EZ.grund(v, x, nebenbei)}</p>${s ? `<p class="gut">${sym('haken')}Schon gemacht, zuletzt ${satzMit(u, s[0])}</p>` : ''}${jetzt?.bearb ? '' : `<p><b>${a?.kg == null ? `Zum ersten Mal: ${u.art === 'hilfe' ? 'Stell viel Hilfe ein' : 'Fang leicht an'}` : `${!s ? 'Start' : !jetzt || jetzt.nach ? 'Vorschlag' : 'Heute'}: ${satzMit(u, a)}`}</b></p>`}</li>`;
+    return `<li><button data-a="geraet" data-id="${u.id}" aria-label="Ausführung von ${esc(u.name)} ansehen">${bild}<span class="marke">${GRUPPEN[u.gruppe]}</span><i>${sym('spielen')}</i></button><h3><span class="gold">${esc(u.name)}</span></h3><p>${EZ.grund(v, x, nebenbei)}</p>${s ? `<p class="gut">${sym('haken')}Schon gemacht, zuletzt ${satzMit(u, s[0])}</p>` : ''}${jetzt?.bearb ? '' : `<p><b>${a?.kg == null ? `Zum ersten Mal: ${u.art === 'hilfe' ? 'Stell viel Hilfe ein' : 'Fang leicht an'}` : `${!s ? 'Start' : !jetzt || jetzt.nach ? 'Vorschlag' : 'Heute'}: ${satzMit(u, a)}`}</b></p>`}</li>`;
   };
   const wahl = (istVorab(p.tag) ? planTag(p.tag).t.ueb.some(x => x.id === alt.id) : p.zweck === 'tausch' && !S.aktiv.bearb && planTag(S.aktiv.tag)?.ueb.some(x => x.id === alt.id)) ? segment('ers-dauer', p.immer ? 1 : 0, [[0, 'Nur heute'], [1, 'Immer im Plan']]) : '';
-  return `<section class="ersatz">${wahl}${n ? `<div class="zeile"><h2>Empfohlen</h2><span class="z" role="status"></span></div>${nebenbei ? '<p class="leise">Ein zweites Gerät nur dafür gibt es hier nicht.</p>' : ''}<ul>${l.map(karte).join('')}</ul>
+  return `<section class="ersatz">${wahl}${n ? `<div class="zeile"><h2 class="gold">Empfohlen</h2><span class="z" role="status"></span></div>${nebenbei ? '<p class="leise">Ein zweites Gerät nur dafür gibt es hier nicht.</p>' : ''}<ul>${l.map(karte).join('')}</ul>
     <div class="eknopf">${n > 1 ? `<button class="rund voll" data-a="ers-weiter" data-r="-1" aria-label="Vorheriger Vorschlag">${sym('zurueck')}</button>` : ''}<button class="knopf" data-a="ers-nimm">Diese nehmen</button>${n > 1 ? `<button class="rund voll" data-a="ers-weiter" data-r="1" aria-label="Nächster Vorschlag">${sym('weiter')}</button>` : ''}</div>${n < 3 && !nebenbei ? '<p class="leise klein">Mehr, was wirklich passt, gibt es hier nicht.</p>' : ''}` : '<p class="leise">Dafür gibt es hier keinen guten Ersatz. In der Liste stehen alle anderen Übungen.</p>'}</section><h2 class="eandere">Alle anderen</h2>`;
 }
 // Der Streifen lässt sich mit dem Finger schieben oder mit den Pfeilen blättern. Genommen wird immer die Karte, die gerade vorn steht.
@@ -2169,12 +2170,14 @@ Object.assign(A, {
 // Einmal sagen, dass man wischen kann. Der Hinweis bleibt in dem Training stehen, in dem er zuerst da war, und kommt danach nie wieder.
 const wischTipp = a => a.bearb || a.nach || a.ueb.length < 2 || S.einst.weg.wisch && S.einst.weg.wisch !== a.id ? '' : `<div class="wtipp">${sym('wisch')}<p><b>Übungen kannst du wischen.</b> Nach rechts für einen Supersatz, nach links zum Wechseln.</p><button class="rund" data-a="wisch-ok" aria-label="Hinweis schließen">${sym('kreuz', 's')}</button></div>`;
 // Leiste oben: runter zeigt mehr (Monat, Jahr), hoch wieder weniger, zur Seite blättert. Es drückt nur die Knöpfe, die dort stehen.
-const ziehbar = el => ziehen(el, r => {
+let gleitUm = null; // Übergang für den Tipp, der gerade läuft
+const ziehbar = el => { el.addEventListener('click', e => { const k = e.target.closest('[data-a]'), a = k?.dataset.a; gleitUm = ['hwoche', 'hmonat', 'ewoche', 'emonat'].includes(a) ? uebergang(el, Number(k.dataset.w)) : ['hstufe', 'estufe', 'ejmonat'].includes(a) && k.getAttribute('aria-pressed') !== 'true' ? uebergang(el, 0) : null; }); ziehen(el, r => {
   const s = [...el.querySelectorAll('.stufen button')], i = s.findIndex(b => b.getAttribute('aria-pressed') === 'true');
   const b = r === 'runter' ? s[i + 1] : r === 'hoch' ? s[i - 1] : $$('[data-a=hwoche], [data-a=hmonat], [data-a=ewoche], [data-a=emonat]', el).find(x => x.dataset.w === (r === 'links' ? '1' : '-1')); return b && !b.disabled ? b : null;
-}, b => { b.click(); V.sprung = performance.now(); });
+}, b => { b.click(); V.sprung = performance.now(); }); };
+document.addEventListener('click', () => { const g = gleitUm; gleitUm = null; g?.($('.ziehbar')); });
 const wischer = wischen($('#inhalt'), {
-  zeile: '.uebung', nicht: 'input, .steller, .reserve, .vinhalt', gilt: '.satz, .reserve', los: () => { if (S.einst.weg.wisch !== 1) hinweisWeg('wisch'); },
+  zeile: '.uebung', nicht: 'input, .steller, .reserve, .vinhalt, .vfest', gilt: '.satz, .reserve', los: () => { if (S.einst.weg.wisch !== 1) hinweisWeg('wisch'); },
   knopf: (el, seite) => {
     if (el.dataset.v) {
       const { v: id, n } = el.dataset, l = planTag(id)?.ueb, e = l?.[n]; if (!e) return null; const k = (a, s, t, farbe) => ({ a, n, id, farbe, html: `${sym(s)}<b>${t}</b><b>Loslassen</b>`, tu: () => A[a]({ id, n }) });
