@@ -1,10 +1,10 @@
 // Momentum: Volumen, Progression und Körpergewicht, jeweils 0 bis 100, mit Begründung.
-import { plus, wtag, montag, abstand, fmt, e1rm, koerpergewichtAm, MITKOERPER, TAGE } from './logik.js';
+import { plus, wtag, montag, abstand, fmt, e1rm, koerpergewichtAm, uebIn, MITKOERPER, TAGE } from './logik.js';
 import { phase, last } from './steigerung.js';
 
 export const GRUPPEN6 = {
   ruecken: ['Rücken', ['la', 'or']], schultern: ['Schultern', ['sv', 'ss', 'sh']], arme: ['Arme', ['bi', 'tr', 'ua']],
-  beine: ['Beine', ['qu', 'bb', 'ge', 'ad', 'ab', 'wa']], core: ['Core', ['ba', 'ur']], brust: ['Brust', ['br']],
+  beine: ['Beine', ['qu', 'bb', 'ge', 'ad', 'ab', 'wa']], core: ['Rumpf', ['ba', 'ur']], brust: ['Brust', ['br']],
 };
 export const ampel = x => x == null ? 'grau' : x >= 80 ? 'gruen' : x >= 50 ? 'gelb' : 'rot';
 const klemme = (x, a, b) => Math.min(b, Math.max(a, x)), mittel = l => l.reduce((a, b) => a + b, 0) / l.length;
@@ -17,6 +17,11 @@ function zaehle(liste, map) {
   for (const { id, n } of liste) { const u = map.get(id); if (u) for (const [k, [, t]] of Object.entries(GRUPPEN6)) v[k] += n * anteil(u, t); }
   return v;
 }
+// Dasselbe für jeden Muskel einzeln, damit die Liste unter dem Körperbild zu den Gruppen passt
+function jeMuskel(liste, map, v = {}) {
+  for (const { id, n } of liste) { const u = map.get(id); if (u) for (const [l, x] of [[u.prim, 1], [u.sek, 0.5]]) for (const m of l) v[m] = (v[m] || 0) + n * x; }
+  return v;
+}
 export const planSaetze = (s, art, teil) => art === 'deload' || art === 'einstieg' ? Math.max(1, Math.round(s * (art === 'deload' ? 0.6 : teil ?? 1))) : s;
 // Urlaub, Krankheit und Pause: zyklus.pausen kommt aus bloecke() in pause.js. Diese Tage zählen nirgends mit.
 const frei = (P, d) => !!P?.some(x => d >= x.von && d <= x.bis), freiVor = (P, a, b) => (P || []).reduce((n, x) => n + Math.max(0, abstand(x.von > a ? x.von : a, x.bis < b ? x.bis : plus(b, -1)) + 1), 0);
@@ -27,22 +32,25 @@ export function volumenStand({ ws, plan, map, zyklus, versch = {}, datum, heuteO
   const offen = heuteOffen && plan.tage.some(t => t.wtag === wtag(datum)) && !ws.some(w => w.ende && !w.start0 && w.datum === datum), bis = offen ? plus(datum, -1) : datum;
   const von = plus(bis, -6), da = ws.filter(w => w.ende && !w.start0 && w.datum >= von && w.datum <= bis);
   // w.ohne: Übungen aus der alten App, die trainiert wurden, deren Werte aber fehlen
-  const ist = zaehle(da.flatMap(w => [...w.ueb.map(e => ({ id: e.id, n: e.saetze.filter(s => s.ok && s.w > 0).length })), ...(w.ohne || [])]), map);
+  const gemacht = da.flatMap(w => [...w.ueb.map(e => ({ id: e.id, n: e.saetze.filter(s => s.ok && s.w > 0).length })), ...(w.ohne || [])]), ist = zaehle(gemacht, map), muskeln = { ist: jeMuskel(gemacht, map), soll: {} };
   const soll = Object.fromEntries(Object.keys(GRUPPEN6).map(k => [k, 0])), fehlt = [], los = ws.reduce((a, w) => w.ende && !w.start0 && w.datum < a ? w.datum : a, '9999'); // vor dem ersten Training fehlt nichts
   for (let i = 0; i < 7; i++) {
     const d = plus(von, i), ph = phase(zyklus?.start && montag(d) < zyklus.start ? { an: false, pausen: zyklus.pausen } : zyklus, d); // vor dem Zyklus gab es keinen Deload
     for (const t of plan.tage) if (t.wtag === wtag(d) && d >= los) {
       const fertig = da.find(w => w.tag === t.id), v = versch[`${montag(d)}|${t.id}`]; if (!fertig && v && v !== 'aus' && v > bis) continue; // auf später verschoben
       if (frei(zyklus?.pausen, v && v !== 'aus' ? v : d)) continue; // Urlaub, krank oder Pause
-      const x = zaehle(t.ueb.map(p => ({ id: p.id, n: planSaetze(p.s, ph.art, ph.saetze) - (fertig?.ueb.find(e => e.id === p.id)?.weg || 0) })), map); for (const k in soll) soll[k] += x[k];
+      // Gewechselt: Einen Satz, den die App gestrichen hat, trägt dann die neue Übung. Er fehlt trotzdem nicht.
+      const ueb = fertig?.ueb || [], neu = ueb.filter(e => e.weg && !t.ueb.some(p => p.id === e.id)).slice(0, t.ueb.filter(p => !ueb.some(e => e.id === p.id)).length);
+      const tag = [...t.ueb.map(p => ({ id: p.id, n: planSaetze(p.s, ph.art, ph.saetze) - (ueb.find(e => e.id === p.id)?.weg || 0) })), ...neu.map(e => ({ id: e.id, n: -1 }))], x = zaehle(tag, map); for (const k in soll) soll[k] += x[k]; jeMuskel(tag, map, muskeln.soll);
       if (!fertig && !(plan.seit > d)) fehlt.push({ name: t.name, datum: d });
     }
   }
+  for (const m in muskeln.soll) muskeln.soll[m] = Math.max(0, muskeln.soll[m]); // die neue Übung kann Muskeln treffen, die der Plan gar nicht hat
   const g = Object.entries(GRUPPEN6).map(([k, [name]]) => ({ k, name, ist: ist[k], soll: soll[k], wert: soll[k] > 0 ? Math.round(klemme(ist[k] / soll[k], 0, 1) * 100) : ist[k] > 0 ? 100 : null }));
   const w = g.filter(x => x.wert != null);
   // Übernommene Trainings, von denen nur einzelne Übungen bekannt sind, taugen nicht für das Volumen
-  const erst = ws.some(x => x.teil) && ws.filter(x => !x.teil && !x.start0).reduce((a, x) => x.datum < a ? x.datum : a, '9999'); if (erst && von < erst) return { wert: null, gruppen: g.map(x => ({ ...x, wert: null })), fehlt: [], teil: true };
-  return { wert: da.length || fehlt.length ? w.length ? Math.round(mittel(w.map(x => x.wert))) : null : null, gruppen: g, fehlt };
+  const erst = ws.some(x => x.teil) && ws.filter(x => !x.teil && !x.start0).reduce((a, x) => x.datum < a ? x.datum : a, '9999'); if (erst && von < erst) return { wert: null, gruppen: g.map(x => ({ ...x, wert: null })), fehlt: [], teil: true, von, bis, muskeln };
+  return { wert: da.length || fehlt.length ? w.length ? Math.round(mittel(w.map(x => x.wert))) : null : null, gruppen: g, fehlt, von, bis, muskeln };
 }
 
 /* ---------- Progression: Steigung der geschätzten Maximalkraft ---------- */
@@ -50,7 +58,7 @@ function reihe(ws, u, von, bis, gewichte, P) {
   const p = [];
   for (const w of ws) {
     if (!w.ende || w.start0 || w.phase === 'deload' || w.phase === 'einstieg' || w.datum < von || w.datum > bis) continue;
-    const e = w.ueb.find(x => x.id === u.id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length || e.schon) continue;
+    const e = uebIn(w, u.id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length || e.schon) continue;
     const kg = MITKOERPER.includes(u.art) ? koerpergewichtAm(gewichte, w.datum) : null, v = u.art === 'zeit' ? Math.max(...s.map(x => x.w)) : u.art === 'cardio' ? 0 : mittel(s.map(x => e1rm(last(u, x.kg, kg), x.w + (x.rir || 0))));
     if (v > 0) p.push({ x: abstand(von, w.datum) - freiVor(P, von, w.datum), v, d: w.datum });
   }
@@ -75,7 +83,8 @@ export function progressionStand({ ws, plan, map, gewichte = [], datum, zyklus }
 /* ---------- Körpergewicht: Trend gegen das Ziel ---------- */
 // Zielkorridor in Prozent pro Woche
 export const KORRIDOR = { reko: [-0.25, 0.25], halten: [-0.25, 0.25], aufbau: [0.15, 0.5], abnehmen: [-0.8, -0.3] };
-export function gewichtStand({ gewichte: alle, modus = 'reko', datum, zyklus }) {
+export function gewichtStand({ gewichte: alle, modus = 'reko', datum, zyklus, baby }) {
+  if (baby) return { wert: null, n: 0, proWoche: null, korridor: KORRIDOR.halten, baby }; // In Schwangerschaft und Stillzeit ist jede Richtung in Ordnung
   // Was die Waage in der Pause zeigt, zählt nicht. Nach einer Woche oder mehr beginnt der Trend neu.
   const P = zyklus?.pausen, ab = (P || []).findLast(x => x.bis < datum && abstand(x.von, x.bis) >= 6)?.ab, gewichte = P?.length ? alle.filter(x => !frei(P, x.d) && !(ab && x.d < ab)) : alle;
   const g = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 27).map(x => ({ x: abstand(plus(datum, -27), x.d), v: x.kg })).sort((a, b) => a.x - b.x), neu = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 13).length;
@@ -84,14 +93,19 @@ export function gewichtStand({ gewichte: alle, modus = 'reko', datum, zyklus }) 
   return { wert: Math.round(klemme(100 - daneben / 0.8 * 100, 0, 100)), n: neu, proWoche: s, korridor: [a, b], richtung: s < a ? 'tief' : s > b ? 'hoch' : 'ok' };
 }
 
+// jung (aus jung.js): Unter 16 zählt das Gewicht gar nicht, mit 16 und 17 ist Zunehmen beim Wachsen normal.
+KORRIDOR.jung = [-0.25, 0.5];
+const gewichtJung = ctx => ctx.jung === 2 ? { wert: null, n: 0, proWoche: null, korridor: null, aus: true } : { ...gewichtStand(ctx.modus === 'aufbau' ? ctx : { ...ctx, modus: 'jung' }), jung: true };
+
 export function momentum(ctx) {
-  const v = volumenStand(ctx), p = progressionStand(ctx), g = gewichtStand(ctx), t = [[v.wert, 0.4], [p.wert, 0.4], [g.wert, 0.2]].filter(([x]) => x != null), s = t.reduce((a, [, w]) => a + w, 0);
+  const v = volumenStand(ctx), p = progressionStand(ctx), g = ctx.jung ? gewichtJung(ctx) : gewichtStand(ctx), t = [[v.wert, 0.4], [p.wert, 0.4], [g.wert, 0.2]].filter(([x]) => x != null), s = t.reduce((a, [, w]) => a + w, 0);
   return { wert: t.length ? Math.round(t.reduce((a, [x, w]) => a + x * w, 0) / s) : null, volumen: v, progression: p, gewicht: g };
 }
 export const momentumReihe = (ctx, n = 8) => Array.from({ length: n }, (_, i) => { const d = plus(ctx.datum, -7 * (n - 1 - i)); const m = momentum({ ...ctx, datum: d }); return { d, v: m.volumen.wert == null ? null : m.wert }; });
 
 /* ---------- Begründungen in ganzen Sätzen ---------- */
-export function erklaere(m, { modus = 'reko' } = {}) {
+// ruhig: leichte Woche, Schwangerschaft oder Stillzeit. Dann kein Rat zu mehr Sätzen.
+export function erklaere(m, { modus = 'reko', ruhig = false } = {}) {
   const l = [], v = m.volumen, p = m.progression, g = m.gewicht;
   for (const x of v.gruppen) if (x.wert != null) {
     const f = Math.max(0, x.soll - x.ist);
@@ -102,9 +116,9 @@ export function erklaere(m, { modus = 'reko' } = {}) {
   else {
     const auf = p.uebungen.filter(x => x.proWoche > 0.1), steht = p.uebungen.filter(x => x.steht), ab = p.uebungen.filter(x => x.proWoche < -0.3);
     l.push({ teil: 'progression', k: 'p', titel: 'Kraft', wert: p.wert, zahl: `${p.proWoche >= 0 ? '+' : ''}${fmt(p.proWoche, 1)} % pro Woche`, text: `${auf.length} von ${p.uebungen.length} Übungen steigen${p.uebungen[0]?.proWoche > 0.1 ? `, am stärksten ${p.uebungen[0].name}` : ''}.` });
-    for (const x of [...ab, ...steht].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3)) l.push({ teil: 'progression', k: x.id, titel: x.name, wert: x.wert, zahl: `${fmt(x.proWoche, 1)} %`, text: x.proWoche < -0.3 ? 'Wird gerade schwächer. Prüf Schlaf, Essen und Technik.' : 'Steht seit drei Wochen. Tausch die Übung oder gönn dir einen Satz mehr.' });
+    for (const x of [...ab, ...steht].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3)) l.push({ teil: 'progression', k: x.id, titel: x.name, wert: x.wert, zahl: `${fmt(x.proWoche, 1)} %`, text: g.baby ? 'In Schwangerschaft und Stillzeit ist das normal.' : x.proWoche < -0.3 ? 'Wird gerade schwächer. Prüf Schlaf, Essen und Technik.' : ruhig ? 'Steht seit drei Wochen. Jetzt erholst du dich erst einmal.' : g.aus ? 'Steht seit drei Wochen. Probier eine andere Übung.' : 'Steht seit drei Wochen. Tausch die Übung oder gönn dir einen Satz mehr.' });
   }
-  if (g.wert == null) l.push({ teil: 'gewicht', k: 'g0', titel: 'Körpergewicht', wert: null, text: `Noch zu wenig Daten: Wieg dich mindestens dreimal pro Woche morgens.` });
+  if (g.wert == null) l.push({ teil: 'gewicht', k: 'g0', titel: 'Körpergewicht', wert: null, text: g.baby ? 'In Schwangerschaft und Stillzeit zählt dein Gewicht hier nicht.' : 'Noch zu wenig Daten: Wieg dich mindestens dreimal pro Woche morgens.' });
   else l.push({ teil: 'gewicht', k: 'g', titel: 'Körpergewicht', wert: g.wert, zahl: `${g.proWoche >= 0 ? '+' : ''}${fmt(g.proWoche, 2)} % pro Woche`, text: g.richtung === 'ok' ? 'Passt genau zu deinem Ziel.' : modus === 'aufbau' ? (g.richtung === 'tief' ? 'Du nimmst zu langsam zu.' : 'Du nimmst zu schnell zu.') : modus === 'abnehmen' ? (g.richtung === 'hoch' ? 'Du nimmst zu langsam ab.' : 'Du nimmst zu schnell ab.') : g.richtung === 'hoch' ? 'Dein Gewicht steigt etwas zu schnell.' : 'Dein Gewicht sinkt, obwohl es gleich bleiben soll.' });
-  return l;
+  return g.aus ? l.filter(x => x.teil !== 'gewicht') : g.jung ? l.map(x => x.k === 'g0' ? { ...x, text: 'Noch zu wenig Daten. Einmal pro Woche wiegen reicht.' } : x.k === 'g' && g.richtung === 'tief' && modus !== 'aufbau' ? { ...x, text: 'Dein Gewicht sinkt. Iss etwas mehr, du wächst noch.' } : x) : l;
 }

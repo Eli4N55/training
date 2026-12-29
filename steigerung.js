@@ -1,7 +1,7 @@
 // Trainingssteuerung: Wochenphasen, verfügbare Gewichte und der Vorschlag für den nächsten Satz.
 // Grundidee: Wiederholungen + Reserve = Wiederholungen bis zum Muskelversagen. Daraus lässt sich
 // mit der Epley-Formel umrechnen, was bei anderem Gewicht und anderer Reserve möglich ist.
-import { montag, plus, abstand, fmt } from './logik.js';
+import { montag, plus, abstand, fmt, uebIn } from './logik.js';
 import { lage, stelle } from './pause.js';
 
 export const PHASEN = {
@@ -18,6 +18,11 @@ export const ZYKLUS0 = { v: 2, an: true, start: null, auf: 4, rir: { von: 3, bis
 const FEST = 2; // Reserve ohne Wochenphasen
 export const folge = z => [...Array(Math.min(12, Math.max(1, Math.round(z.auf) || 4))).fill('normal'), 'peak', 'deload'];
 export const reserve = (z, i) => { const f = folge(z), r = z.rir; return f[i] === 'normal' ? z.auf < 2 ? r.bis : Math.round(r.von + (r.bis - r.von) * i / (z.auf - 1)) : r[f[i]]; };
+// Bis gar nichts mehr geht, muss für Muskeln und Kraft niemand trainieren (ACSM 2026). Wer neu dabei oder ab 60 ist, behält in der Peak Week darum
+// eine Wiederholung in Reserve, außer die Zahl wurde von Hand gewählt (peakHand). Hier steht, was dann wirklich gilt.
+export const NEU_TAGE = 183;
+export const sacht = ({ alter, stufe, tage }) => alter >= 60 || stufe === 'neu' && tage < NEU_TAGE;
+export const mindReserve = (ph, n) => n ? { ...ph, rir: Math.max(ph.rir, n), mind: n } : ph;
 // Bis Version 2.2 waren es drei normale Wochen und eine Woche Overreaching. Das sind jetzt die vier Aufbauwochen, der Platz im Zyklus bleibt.
 export function zyklusNeu(z) {
   if (!z || z.v >= 2) return ganz({ ...ZYKLUS0, ...z, rir: { ...ZYKLUS0.rir, ...z?.rir } });
@@ -25,7 +30,7 @@ export function zyklusNeu(z) {
   return ganz({ v: 2, an: z.an !== false, start: z.start || null, auf: (z.normal ?? 3) + 1, rir: { von: eigen ? r.normal ?? 2 : 3, bis: eigen ? Math.min(r.over ?? 1, r.normal ?? 2) : 1, peak: r.peak ?? 0, deload: r.deload ?? 4 }, ...(z.start ? { frage: 1 } : {}) });
 }
 // Auch aus einer fremden Datei nur Zahlen, mit denen sich rechnen lässt. Eine riesige Wochenzahl würde die App anhalten.
-const ganz = z => { const r = (x, a, b, sonst) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : sonst; return { ...z, auf: r(z.auf, 1, 12, ZYKLUS0.auf), rir: Object.fromEntries(Object.entries(z.rir).map(([k, v]) => [k, r(v, 0, 6, ZYKLUS0.rir[k] ?? FEST)])) }; };
+const ganz = z => { const r = (x, a, b, sonst) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : sonst; return { ...z, start: /^\d{4}-\d\d-\d\d$/.test(z.start) ? z.start : null, auf: r(z.auf, 1, 12, ZYKLUS0.auf), rir: Object.fromEntries(Object.entries(z.rir).map(([k, v]) => [k, r(v, 0, 6, ZYKLUS0.rir[k] ?? FEST)])) }; };
 
 export function phase(zyklus, datum) {
   const mo = montag(datum), z = zyklus?.start ? zyklusNeu(zyklus) : zyklus; if (!z?.an || !z.start) return frei(zyklus, datum) || { art: 'normal', rir: FEST, nr: 1, von: 1, mo, fest: true };
@@ -68,13 +73,14 @@ export function aufwaermen(u, kg, g = {}) {
 }
 
 /* ---------- Leistung umrechnen ---------- */
-export const last = (u, kg, koerper) => u.art === 'zusatz' ? (koerper || 75) + (kg || 0) : u.art === 'hilfe' ? Math.max(5, (koerper || 75) - (kg || 0)) : kg || 0;
+export const last = (u, kg, koerper) => u.art === 'zusatz' ? (koerper || 75) * (u.ohne?.teil || 1) + (kg || 0) : u.art === 'hilfe' ? Math.max(5, (koerper || 75) - (kg || 0)) : kg || 0;
 export const bisEnde = s => s.w + (s.rir ?? 0);
 // Wiederholungen bis zum Ende bei anderer Last
 export const umrechnen = (t, von, nach) => nach > 0 ? 30 * (von * (1 + t / 30) / nach - 1) : 0;
 
 const mittel = l => l.reduce((a, b) => a + b, 0) / l.length, klemme = (x, a, b) => Math.min(b, Math.max(a, x));
 export const DECKEL = 20;
+const WENIG = 5; // bei noch weniger Wiederholungen ist das leichtere Gewicht besser
 
 /* ---------- Bezug: womit wird verglichen? ---------- */
 // Gleicher Trainingstag zuerst (Reihenfolge und Müdigkeit sind dann ähnlich), sonst die letzte Einheit. Deload und Wiedereinstieg zählen nicht.
@@ -84,7 +90,7 @@ export function bezug(ws, id, tag, datum, ohne) {
   let egal = null, start = null, neu = null, ein = null; const mit = r => r && ein != null ? { ...r, ein } : r; // ein: vor wie vielen Tagen der Wiedereinstieg war
   const l = [...ws].filter(w => w.ende && w.id !== ohne && w.datum <= datum).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : (b.start || 0) - (a.start || 0));
   for (const w of l) {
-    const e = w.ueb.find(x => x.id === id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
+    const e = uebIn(w, id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
     const r = { datum: w.datum, saetze: s, tag: w.tag, id: w.id, start: !!w.start0, tage: abstand(w.datum, datum) };
     if (w.start0) { start ||= r; continue; }
     neu ||= r; if (w.phase === 'einstieg') { ein ??= r.tage; continue; } if (w.phase === 'deload' || e.schon && abstand(w.datum, datum) <= SCHON) continue;
@@ -105,13 +111,14 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   const raus = (saetze, art, text) => ({ saetze, rir: T, art, text: !sanft && (anders || lang && !G.ohne) ? `${anders}${lang ? `Zuletzt vor ${Math.round(lang / 7)} Wochen, darum fängst du vorsichtig an, mit ${T} in Reserve.` : ''}`.trim() : text, basis: art === 'neu' || G.ohne ? null : basis });
   if (!ref) {
     let kg = g?.start ?? (u.art === 'zusatz' ? 0 : null); if (kg != null && !G.ohne) kg = G.gibt(kg); if (deload && kg) { const x = G.leichter(kg); if (x) kg = x; }
+    if (u.ohne && !kg && !G.ohne) return raus(alle(0, p.von), 'neu', `Erstes Mal: Mach so viele saubere Wiederholungen, bis ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}. Ab ${p.bis} kommt die schwerere Stufe.`);
     return raus(alle(kg, p.von), 'neu', G.ohne ? '' : kg == null || u.art === 'zusatz' && !kg ? `Erstes Mal: Wähl so, dass nach ${p.von} bis ${p.bis} ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}.` : `Startgewicht ${fmt(kg, 2)} kg. Pass es an, wenn es zu leicht oder zu schwer ist.`);
   }
   const s = ref.saetze, je = i => s[Math.min(i, s.length - 1)];
   if (u.art === 'cardio') return raus(Array.from({ length: p.s }, (_, i) => sanft ? { kg: 0, w: Math.max(5, Math.round(je(i).w * ph.saetze)) } : { kg: je(i).kg, w: je(i).w }), 'halten', sanft ? 'Zum Einsteigen etwas kürzer und locker.' : '');
   if (u.art === 'zeit') {
     const voll = s.every(x => x.w >= p.bis), auf = !deload && !lang && !sanft && !voll && s.length >= p.s && s.every(x => x.w >= p.von) ? 5 : 0;
-    return raus(Array.from({ length: n }, (_, i) => ({ kg: je(i).kg || 0, w: Math.max(5, Math.min(Math.max(p.bis, je(i).w), Math.round((deload ? 0.6 : sanft ? 0.8 : 1) * je(i).w) + auf)) })), auf ? 'wdh' : 'halten', auf ? 'Etwas länger als letztes Mal.' : sanft ? 'Zum Einsteigen etwas kürzer.' : voll && !deload ? `${p.bis} Sekunden geschafft. Länger bringt kaum mehr, nimm lieber etwas Gewicht dazu.` : '');
+    return raus(Array.from({ length: n }, (_, i) => ({ kg: je(i).kg || 0, w: Math.max(5, Math.min(Math.max(p.bis, je(i).w), Math.round((deload ? 0.6 : sanft ? 0.8 : 1) * je(i).w) + auf)) })), auf ? 'wdh' : 'halten', auf ? 'Etwas länger als letztes Mal.' : sanft ? 'Zum Einsteigen etwas kürzer.' : voll && !deload ? `${p.bis} Sekunden geschafft. Länger bringt kaum mehr. ${u.ohne?.mehr || 'Nimm lieber etwas Gewicht dazu.'}` : '');
   }
   // Hauptgewicht der letzten Einheit, alle Sätze darauf umgerechnet
   const zahl = new Map(); s.forEach(x => zahl.set(x.kg || 0, (zahl.get(x.kg || 0) || 0) + 1));
@@ -133,8 +140,18 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
     let kg = K; for (let i = 0; i < 20; i++) { const x = G.leichter(kg), zuViel = L(kg) > L(K) * ph.last * 1.015, schwer = mittel(bei(kg, 0)) < p.von - 1.5; if (x == null || !zuViel && !schwer || L(x) < L(K) * (ph.last - (i ? 0.12 : 0.2))) break; kg = x; }
     return raus(bei(kg, 1).map(w => ({ kg, w: klemme(w, Math.min(3, p.von), p.bis) })), 'einstieg', `${anders}Wiedereinstieg: ${[n < p.s && `${n} statt ${p.s} Sätze`, kg !== K && `${kgT(kg)} statt ${kgT(K)}`, `${T} in Reserve`].filter(Boolean).join(', ')}.`);
   }
-  const r0 = tt.map(x => x - T), g1 = Math.abs(rirAlt - T) < 0.5 && !ref.start && !lang ? 1 : 0, oben = !lang && mittel(r0) >= p.bis - 0.34 && Math.min(...r0) >= p.bis - 1.05;
+  const vorsicht = ph.min > 1 || ph.mind > 1; // unter 16, schwanger oder in der Stillzeit bleibt es immer im Bereich
+  const schon = ph.rir > ph.basis; // müde oder mit Muskelkater: Heute steigt nichts, kein Gewicht, keine Wiederholung und keine schwerere Übung
+  const r0 = tt.map(x => x - T), g1 = Math.abs(rirAlt - T) < 0.5 && !ref.start && !lang ? 1 : 0, oben = !lang && !schon && mittel(r0) >= p.bis - 0.34 && Math.min(...r0) >= p.bis - 1.05;
   const gleich = (max, plus = g1) => r0.map(x => ({ kg: K, w: Math.round(klemme(Math.floor(x + 0.05) + plus, 1, max)) }));
+  // Ohne Geräte und ohne Zusatzgewicht: erst mehr Wiederholungen, am oberen Ende die schwerere Übung. Bei vielen Wiederholungen sind zwei mehr so viel wie sonst eine.
+  if (u.ohne && !K) {
+    const o = u.ohne, x = r0.map(y => ({ kg: 0, w: Math.round(klemme(Math.floor(y + 0.05) + (g1 && !schon ? y >= 14.5 ? 2 : 1 : 0), 1, p.bis)) })), plus = x.reduce((a, y, i) => a + y.w - (je(i)?.w ?? y.w), 0);
+    if (oben) return raus(x, 'variante', `${p.bis} Wiederholungen geschafft. ${o.hoch ? 'Zeit für die schwerere Übung.' : o.mehr}`);
+    // Ab fünf Wiederholungen bringt auch die schwere Übung etwas, darunter ist die leichtere besser
+    if (!lang && mittel(x.map(y => y.w)) < Math.min(5, p.von)) return raus(x, 'leichter', `Das sind noch wenige Wiederholungen. ${o.tief ? 'Mit der leichteren Übung schaffst du mehr.' : `So wird es leichter: ${o.weniger}`}`);
+    return raus(x, plus > 0 ? 'wdh' : 'halten', plus > 0 ? rirAlt - T >= 0.5 ? `Ein paar mehr als letztes Mal, ${T ? `nur noch ${T}` : 'keine'} in Reserve.` : plus > x.length ? 'Ein bis zwei Wiederholungen mehr als letztes Mal.' : 'Eine Wiederholung mehr als letztes Mal.' : rirAlt < T ? `Wieder ${T} in Reserve, darum etwas weniger Wiederholungen.` : 'Wie letztes Mal.');
+  }
   if (oben) {
     const hoch = G.schwerer(K);
     if (hoch == null) {
@@ -142,19 +159,24 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
       const wo = u.art === 'hilfe' ? 'Weniger Hilfe geht nicht' : u.art === 'zusatz' && !K ? 'Ohne Zusatzgewicht' : 'Höchstes Gewicht erreicht'; return raus(x, 'limit', voll ? `${wo}${K || u.art === 'hilfe' ? '' : ' ist hier Schluss'}. Lass jetzt drei Sekunden lang ab oder mach einen Satz mehr.` : `${wo}, darum mehr ${wdh}.`);
     }
     const q = bei(hoch, 0);
-    if (mittel(q) + 1 >= p.von) return raus(q.map(w => ({ kg: hoch, w: klemme(w, p.von, p.bis) })), 'mehr', `Bereich geschafft: heute ${kgT(hoch)} statt ${kgT(K)}.`);
-    const braucht = Math.ceil(umrechnen(p.von - 1 + T, L(hoch), L(K)) - T);
-    const x = gleich(D, Math.max(1, g1)); return raus(x, 'stufe', `${kgT(hoch)} wäre noch zu schwer. ${x.every(y => y.w >= D) ? 'Lass jetzt drei Sekunden lang ab oder mach einen Satz mehr.' : `Geh mit ${kgT(K)} erst auf ${Math.min(D, Math.max(p.bis + 1, braucht))} ${wdh}.`}`);
+    // Unter 16 (ph.min aus jung.js) erst, wenn der Bereich auch mit dem neuen Gewicht ganz geschafft wird. Das sind höchstens gut 10 % mehr auf einmal (NSCA: 5 bis 10 %).
+    const knapp = ph.min > 1 ? 0 : 1; if (mittel(q) + knapp >= p.von) return raus(q.map(w => ({ kg: hoch, w: klemme(w, p.von, p.bis) })), 'mehr', `Ziel geschafft: heute ${kgT(hoch)} statt ${kgT(K)}.`);
+    const braucht = Math.ceil(umrechnen(p.von - knapp + T, L(hoch), L(K)) - T);
+    const x = gleich(D, Math.max(1, g1)), voll = x.every(y => y.w >= D);
+    // Kleine Gewichte, große Stufen (3 auf 4 kg, 7,5 auf 10 kg): Mit höchstens 20 Wiederholungen und „4 oder mehr“ in Reserve käme man rechnerisch nie weiter. Dann geht es hoch, auch wenn es erst einmal etwas weniger als im Bereich sind.
+    if (voll && !vorsicht && mittel(r0) >= D - 0.34 && mittel(q) >= Math.max(WENIG, Math.round(p.von * 0.6))) return raus(q.map(w => ({ kg: hoch, w: klemme(w, 1, p.bis) })), 'mehr', `${D} ${wdh} geschafft: heute ${kgT(hoch)} statt ${kgT(K)}. Am Anfang dürfen es weniger als ${p.von} sein.`);
+    if (voll && !vorsicht && s.filter(y => y.rir > 3).length * 2 >= s.length) return raus(x, 'stufe', `Du hast noch viel Luft. Probier heute ${kgT(hoch)}. Ist das zu schwer, nimm wieder ${kgT(K)} und lass drei Sekunden lang ab.`);
+    return raus(x, 'stufe', `${kgT(hoch)} wäre noch zu schwer. ${voll ? 'Lass jetzt drei Sekunden lang ab oder mach einen Satz mehr.' : `Geh mit ${kgT(K)} erst auf ${Math.min(D, Math.max(p.bis + 1, braucht))} ${wdh}.`}`);
   }
   if (mittel(r0) + g1 < p.von - 0.25) {
     let tief = G.leichter(K);
     // Reicht ein Schritt nicht, gleich weiter runter. Sonst stehen dort Wiederholungen, die nicht gehen
     for (let i = 0; i < 20 && tief != null && mittel(bei(tief, 0)) < p.von - 1.5; i++) { const x = G.leichter(tief); if (x == null || L(x) < L(K) * 0.6) break; tief = x; }
-    // Bei großen Schritten ist das kleinere Gewicht oft viel zu leicht. Dann lieber eine Wiederholung unter dem Bereich bleiben.
-    const q = tief == null ? [] : bei(tief, 1), zuLeicht = mittel(q) > p.bis + 1.5 && mittel(r0) >= p.von - 2;
-    if (tief != null && !zuLeicht) { return raus(q.map(w => ({ kg: tief, w: klemme(w, p.von, D) })), 'weniger', `Etwas leichter, damit du ${T ? `mit ${T} in` : 'ohne'} Reserve in deinem Bereich bleibst.`); }
+    // Bei großen Schritten ist das kleinere Gewicht oft viel zu leicht. Dann lieber ein paar Wiederholungen unter dem Bereich bleiben.
+    const q = tief == null ? [] : bei(tief, 1), zuLeicht = mittel(q) > Math.min(p.bis + 1.5, DECKEL - 0.34) && mittel(r0) >= (vorsicht || lang ? p.von - 2 : Math.min(WENIG, p.von - 2));
+    if (tief != null && !zuLeicht) { return raus(q.map(w => ({ kg: tief, w: klemme(w, p.von, D) })), 'weniger', q.some(w => w > p.bis) ? `Etwas leichter und dafür mehr ${wdh}, ${T ? `mit ${T} in` : 'ohne'} Reserve.` : `Etwas leichter, damit du ${T ? `mit ${T} in` : 'ohne'} Reserve in deinem Bereich bleibst.`); }
   }
-  const x = gleich(p.bis), mehrT = x.reduce((a, y, i) => a + y.w - (je(i)?.w ?? y.w), 0);
+  const x = gleich(schon ? D : p.bis, schon ? 0 : g1), mehrT = x.reduce((a, y, i) => a + y.w - (je(i)?.w ?? y.w), 0);
   return raus(x.map(y => ({ ...y, w: Math.max(y.w, 1) })), mehrT > 0 ? 'wdh' : 'halten', mehrT > 0 ? (rirAlt - T >= 0.5 ? `Gleiches Gewicht, aber ${T ? `nur noch ${T}` : 'keine Wiederholung'} in Reserve.` : `Gleiches Gewicht, eine Wiederholung mehr.`) : rirAlt < T ? `Wieder ${T} in Reserve, darum etwas weniger ${wdh}.` : 'Wie letztes Mal.');
 }
 

@@ -18,7 +18,7 @@ function oeffne() {
 // iOS trennt die Verbindung manchmal im Hintergrund, deshalb ein zweiter Versuch
 // Zweites Fenster offen (Rechner, Android): nach jedem Speichern Bescheid geben
 const funk = globalThis.BroadcastChannel ? new BroadcastChannel('training-daten') : null; export const beiAenderung = f => { if (funk) funk.onmessage = f; };
-let gesperrt = false; export const nurLesen = () => { gesperrt = true; };
+let gesperrt = false; export const nurLesen = (an = true) => { gesperrt = an; };
 async function tue(modus, f, nochmal = true) {
   if (gesperrt && modus === 'readwrite') return;
   try {

@@ -15,8 +15,8 @@ const GERAET = { 'ca-lauf': 'laufen', 'ca-stair': 'treppe', 'ca-cross': 'crosstr
 
 // Nur die zusätzlichen Kalorien: Die Ruhe steckt schon im Tagesverbrauch, darum MET minus 1
 export const verbrannt = ({ art, stufe = 1, min, kg }) => Math.round((ARTEN[art][stufe + 1] - 1) * kg * min / 60);
-// Anteil, den man zusätzlich essen darf. Vorgabe: die Hälfte ohne Überschuss, drei Viertel im Aufbau. Unter 18 kein Abzug beim Wachsen.
-export const quote = (modus, alter) => modus === 'aufbau' || modus === 'halten' || alter > 0 && alter < 18 ? 0.75 : 0.5;
+// Anteil, den man zusätzlich essen darf. Vorgabe: die Hälfte ohne Überschuss, drei Viertel im Aufbau. Unter 18 zählt alles, damit beim Wachsen nichts fehlt.
+export const quote = (modus, alter) => alter > 0 && alter < 18 ? 1 : modus === 'aufbau' || modus === 'halten' ? 0.75 : 0.5;
 
 // Alle Aktivitäten eines Tages: von Hand eingetragene und Cardio aus dem Training
 export function amTag(d, { akt, ws, kg, modus, alter }) {
@@ -24,7 +24,8 @@ export function amTag(d, { akt, ws, kg, modus, alter }) {
   for (const w of ws) if (w.datum === d && w.ende && !w.start0) for (const e of w.ueb) { const art = GERAET[e.id], min = art ? e.saetze.filter(s => s.ok).reduce((a, s) => a + (s.w || 0), 0) : 0; if (min) l.push({ id: `${w.id}-${e.id}`, d, art, stufe: 1, min, kcal: verbrannt({ art, min, kg: kg || 70 }), q, auto: true }); }
   return l.map(a => ({ ...a, q: a.q ?? q }));
 }
-export const gutschrift = l => Math.round(l.reduce((a, x) => a + x.kcal * x.q, 0) / 10) * 10;
+// frei: So viele kcal Sport dürfen höchstens ungegessen bleiben (sportFrei in kalorien.js). Bei sehr viel Sport wird der Anteil dadurch größer.
+export const gutschrift = (l, frei = Infinity) => Math.round(Math.max(l.reduce((a, x) => a + x.kcal * x.q, 0), l.reduce((a, x) => a + x.kcal, 0) - frei) / 10) * 10;
 // Mehr Kalorien an dem Tag, vor allem als Kohlenhydrate. Eiweiß bleibt gleich.
 export const zielMit = (z, g) => !z || !g ? z : { ...z, kcal: z.kcal + g, k: z.k + Math.round(g * 0.75 / 4), f: z.f + Math.round(g * 0.25 / 9) };
 // Minuten für die WHO-Empfehlung von 150 pro Woche: Harte zählen doppelt

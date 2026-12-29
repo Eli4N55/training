@@ -53,7 +53,9 @@ export function satzWert(u, s, kg) {
   switch (u.art) {
     case 'zeit': return { v: s.w, e: 's' };
     case 'cardio': return { v: s.w, e: 'min' };
-    case 'zusatz': return kg ? { v: e1rm(kg + (s.kg || 0), w), e: 'kg' } : { v: s.w, e: 'Wdh.' };
+    // Ohne Geräte zählen die Wiederholungen. Ein Satz mit Rucksack wird umgerechnet: so viele wären es ohne gewesen.
+    case 'zusatz': if (u.ohne) { const b = (kg || 75) * (u.ohne.teil || 1); return { v: s.kg > 0 ? Math.round(300 * ((b + s.kg) / b * (1 + w / 30) - 1)) / 10 : w, e: 'Wdh.' }; }
+      return kg ? { v: e1rm(kg + (s.kg || 0), w), e: 'kg' } : { v: s.w, e: 'Wdh.' };
     case 'hilfe': return kg ? { v: e1rm(Math.max(1, kg - (s.kg || 0)), w), e: 'kg' } : null;
     default: return s.kg > 0 ? { v: e1rm(s.kg, w), e: 'kg' } : null;
   }
@@ -63,10 +65,13 @@ export function satzWert(u, s, kg) {
 export const MITKOERPER = ['zusatz', 'hilfe'];
 export const sortiert = ws => [...ws].filter(w => w.ende).sort((a, b) => a.datum === b.datum ? (a.start || 0) - (b.start || 0) : a.datum < b.datum ? -1 : 1);
 
+// Eine Übung mit allen Sätzen aus einem Training. Sie kann zweimal darin stehen: gewechselt, einen Satz mit der anderen gemacht und wieder zurück.
+export const uebIn = (w, id) => { const l = w.ueb.filter(x => x.id === id); return l.length > 1 ? { ...l[0], saetze: l.flatMap(x => x.saetze) } : l[0]; };
+
 export function verlauf(ws, u, gewichte = []) {
   const p = [];
   for (const w of sortiert(ws.filter(w => w.ueb.some(x => x.id === u.id)))) {
-    const e = w.ueb.find(x => x.id === u.id);
+    const e = uebIn(w, u.id);
     const kg = MITKOERPER.includes(u.art) ? koerpergewichtAm(gewichte, w.datum) : null;
     let best = null, satz = null;
     for (const s of e.saetze) { const r = satzWert(u, s, kg); if (r && (!best || r.v > best.v)) { best = r; satz = s; } }
@@ -77,7 +82,7 @@ export function verlauf(ws, u, gewichte = []) {
 }
 
 export function aenderung(punkte) {
-  punkte = punkte.filter(x => !x.leicht);
+  punkte = punkte.filter(x => !x.leicht).map(x => x.e === 'Wdh.' ? { v: 1 + x.v / 30 } : x); // Wiederholungen in Kraft umgerechnet, damit alle Übungen vergleichbar sind
   if (punkte.length < 2) return null;
   const n = Math.min(2, Math.floor(punkte.length / 2));
   const a = mittel(punkte.slice(0, n).map(x => x.v)), b = mittel(punkte.slice(-n).map(x => x.v));
@@ -88,7 +93,7 @@ export function letztes(ws, id, ohne) {
   const l = sortiert(ws);
   for (let i = l.length - 1; i >= 0; i--) {
     if (l[i].id === ohne) continue;
-    const e = l[i].ueb.find(x => x.id === id);
+    const e = uebIn(l[i], id);
     const s = e?.saetze.filter(x => x.ok && x.w > 0);
     if (s?.length) return { datum: l[i].datum, saetze: s, start: !!l[i].start0 };
   }
@@ -164,11 +169,14 @@ export const schrittStufe = n => !(n > 0) ? null : n < 5000 ? 4000 : n < 8000 ? 
 // Verbrauch in Teilen. Ruhe: Mifflin-St Jeor für Erwachsene, Schofield für 10 bis 17 Jahre.
 // Alltag: Ruhe mal 1,3 für Sitzen, Stehen und Verdauung, bis 17 mal 1,45, weil der Körper wächst. Harte Arbeit zählt extra.
 // Gehen kostet je Kilogramm etwa 0,36 kcal auf 1.000 Schritte, ein Krafttraining etwa 3,5 kcal je Kilogramm.
-export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart } = {}) {
+// Schwangerschaft und Stillzeit: kcal am Tag dazu nach der Deutschen Gesellschaft für Ernährung, bei normalem Gewicht vorher und gleicher Bewegung
+export const BABY = { 1: ['Schwanger, Monat 1 bis 3', 0], 2: ['Monat 4 bis 6', 250], 3: ['ab Monat 7', 500], 4: ['Ich stille', 500] };
+export const istBaby = p => p?.g === 'w' && Object.hasOwn(BABY, p.baby || ''), babyPlus = p => istBaby(p) ? BABY[p.baby][1] : 0;
+export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart, baby } = {}) {
   if (!(kg > 25 && kg <= 300 && cm >= 100 && cm <= 250 && alter >= 5 && alter <= 110)) return null; // Tippfehler ergeben kein Ziel
   const jung = alter < 18, grund = jung ? (g === 'w' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2) : 10 * kg + 6.25 * cm - 5 * alter + (g === 'w' ? -161 : 5);
   const alltag = grund * ((jung ? 1.45 : 1.3) + (hart ? 0.25 : 0)), gehen = kg * 0.36 * (schritte > 0 ? schritte : 6500) / 1000, training = kg * 0.5 * (sport ?? 3);
-  return { grund, alltag, gehen, training, umsatz: alltag + gehen + training, jung };
+  const plus = babyPlus({ g, baby }); return { grund, alltag, gehen, training, umsatz: alltag + gehen + training + plus, jung, ...(plus ? { plus } : {}) };
 }
 
 /* ---------- Lebensmittel ---------- */
@@ -286,7 +294,7 @@ export function offProdukt(p, code) {
   const einheit = /\b(ml|cl|l|liter)\b/i.test(String(p.quantity || '').replace(/(\d)([a-z])/gi, '$1 $2')) || /ml/i.test(p.product_quantity_unit || '') ? 'ml' : 'g';
   const pg = Number(p.serving_quantity), ganz = Number(p.product_quantity);
   return {
-    code: String(p.code || code || ''), n: name, marke, p: werte, einheit,
+    code: String(p.code || code || '').replace(/\D/g, '').slice(0, 14), n: name, marke, p: werte, einheit,
     pg: pg > 0 && pg < 2000 ? pg : null, ganz: ganz > 0 && ganz < 5000 ? ganz : null,
     voll: !!name && ['kcal', 'e', 'k', 'f'].every(k => werte[k] != null),
   };
@@ -319,6 +327,8 @@ export function skaliere(mahl, ziel, map, stueck) {
   let a = Math.abs(det) > 1 ? eng((T * s.k[1] - s.k[0] * P) / det, 0.75, 1.6) : 1, b = eng((T - a * s.e[0]) / (s.k[0] || 1), 0.55, 1.75);
   a = eng((T - b * s.k[0]) / (s.e[0] || 1), a, 1.6) > a && T - a * s.e[0] - b * s.k[0] > 40 ? eng((T - b * s.k[0]) / s.e[0], a, 1.6) : a;
   const rest = (ziel.kcal - s[''][0] - a * s.e[0] - b * s.k[0]) / ziel.kcal, c = rest < -0.02 || rest > 0.02 ? eng(1 + rest * ziel.kcal / (s[''][0] || 1), 0.7, 1.35) : 1;
+  // Wenig Kalorien und viel Eiweiß passen mit manchen Gerichten nicht zusammen. Dann gelten die Kalorien, sonst nimmt beim Abnehmen niemand ab.
+  const viel = c * s[''][0] + a * s.e[0] + b * s.k[0] - ziel.kcal; if (viel > ziel.kcal * 0.02) a = eng(a - viel / (s.e[0] || 1), 0.75, a);
   for (const m of mahl) for (const t of m.t) {
     const g = t.g0 * (t.r === 'e' ? a : t.r === 'k' ? b : c), st = stueck[t.c];
     t.g = st ? Math.max(st, runde(g, st)) : g >= 100 ? runde(g, 10) : Math.max(5, runde(g, 5));
@@ -331,9 +341,9 @@ export function skaliere(mahl, ziel, map, stueck) {
 // mit denen eine fremde Datei Knöpfe, Links oder eine Umleitung in die Seite schreiben könnte.
 const FREI = ['n', 'name', 'marke', 'hinweis', 'pn', 'text'], NIE = ['__proto__', 'constructor', 'prototype'];
 export function sauber(v, feld = '') {
-  if (typeof v === 'string') return FREI.includes(feld) ? v : v.replace(/[<>"'&`]/g, '');
+  if (typeof v === 'string') { if (FREI.includes(feld)) return v; const s = v.replace(/[<>"'&`]/g, ''); return NIE.includes(s) ? '' : s; }
   if (Array.isArray(v)) return v.map(x => sauber(x, feld));
-  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k]) => !NIE.includes(k)).map(([k, x]) => [sauber(k), sauber(x, feld === 'unotiz' ? 'n' : k)]));
+  if (v && typeof v === 'object') return Object.fromEntries(Object.entries(v).filter(([k]) => sauber(k) || !k).map(([k, x]) => [sauber(k), sauber(x, feld === 'unotiz' ? 'n' : k)]));
   return v;
 }
 
@@ -378,8 +388,8 @@ export function uebungFinden(name, alle, hilfe, voll) {
   return best ? best[1] : null;
 }
 
-export function leseAltdaten(o, finde, heute = iso()) {
-  const r = { trainings: [], gewicht: [], neu: [], weg: 0 }, neu = new Set();
+export function leseAltdaten(o, such, heute = iso()) {
+  const r = { trainings: [], gewicht: [], neu: [], weg: 0 }, neu = new Set(), da = new Map(), finde = n => { if (!da.has(n)) da.set(n, such(n)); return da.get(n); }; // jeden Namen nur einmal suchen, sonst hängt eine große Tabelle
   for (const t of Array.isArray(o?.trainings) ? o.trainings : []) {
     const datum = datumLesen(t?.datum, heute); if (!datum) { r.weg++; continue; }
     const ueb = [];
@@ -417,31 +427,39 @@ export function csvAltdaten(t) {
   if (!tage.size) return null;
   return { typ: 'altdaten', trainings: [...tage].map(([datum, u]) => ({ datum, name: 'Training', uebungen: [...u].map(([name, saetze]) => ({ name, saetze })) })) };
 }
-export function lesePlan(o, finde) {
+// supersatz: zwei Übungen direkt untereinander mit derselben Nummer. Mehr als zwei, Cardio, zweimal dieselbe Übung und alles Unlesbare zählt nicht.
+const ssNummer = v => v === true ? 'ja' : (typeof v === 'number' && v > 0 || typeof v === 'string') && /^[a-z0-9]{1,8}$/i.test(String(v).trim()) && !/^(0+|nein|no|false|null)$/i.test(String(v).trim()) ? String(v).trim().toLowerCase() : '';
+function ssPaare(ueb, nummer, cardio) {
+  const gleich = (a, b) => a.id ? a.id === b.id : !b.id && norm(a.name) === norm(b.name); let n = 0;
+  for (let i = 0; i + 1 < ueb.length; i++) if (nummer[i] && nummer[i] === nummer[i + 1] && !gleich(ueb[i], ueb[i + 1]) && ![ueb[i], ueb[i + 1]].some(u => u.id && cardio(u.id))) ueb[i].ss = ueb[++i].ss = `c${++n}`;
+  return ueb;
+}
+export function lesePlan(o, finde, cardio = id => id.startsWith('ca-')) {
   const tage = [], neu = new Set(), frei = new Set([0, 1, 2, 3, 4, 5, 6]);
   for (const t of (Array.isArray(o?.tage) ? o.tage : []).slice(0, 7)) {
     const roh = norm(t?.wochentag); let w = TAGE.findIndex(x => norm(x) === roh); if (w < 0) w = KURZ.findIndex(x => norm(x) === roh);
     if (w < 0) w = [...frei][0] ?? 0; frei.delete(w);
-    const ueb = [];
+    const ueb = [], nummer = [];
     for (const u of (Array.isArray(t?.uebungen) ? t.uebungen : []).slice(0, 20)) {
       const id = finde(u?.id) || finde(u?.name), name = text(u?.name || u?.id); if (!id && !name) continue;
       const s = Math.round(bereich(u.saetze, 1, 10) ?? 3), von = Math.round(bereich(u.wdh_von, 1, 3600) ?? 8), bis = Math.max(von, Math.round(bereich(u.wdh_bis, 1, 3600) ?? von + 4));
       if (!id) neu.add(name);
-      ueb.push({ id: id || null, name, s, von, bis, p: Math.round(bereich(u.pause_s, 0, 600) ?? 120) });
+      ueb.push({ id: id || null, name, s, von, bis, p: Math.round(bereich(u.pause_s, 0, 600) ?? 120) }); nummer.push(ssNummer(u.supersatz));
     }
-    if (ueb.length) tage.push({ name: text(t.name || TAGE[w], 40), wtag: w, ueb });
+    if (ueb.length) tage.push({ name: text(t.name || TAGE[w], 40), wtag: w, ueb: ssPaare(ueb, nummer, cardio) });
   }
   return { tage, neu: [...neu] };
 }
 export function leseZutaten(l) {
   const r = [];
   for (const y of (Array.isArray(l) ? l : []).slice(0, 40)) {
-    const z = Object.fromEntries(Object.entries(y || {}).map(([k, v]) => [k, k !== 'name' && typeof v === 'string' ? v.replace(/^\s*(ca\.?|etwa|rund|~)\s*/i, '').replace(/\s*(gramm|kcal|ml|g)\s*$/i, '') : v])); // „ca. 150 g“ ist auch eine Zahl
+    const z = Object.fromEntries(Object.entries(y || {}).map(([k, v]) => [k, k !== 'name' && typeof v === 'string' ? v.slice(0, 60).replace(/^\s*(ca\.?|etwa|rund|~)\s*/i, '').replace(/\s*(gramm|kcal|ml|g)\s*$/i, '') : v])); // „ca. 150 g“ ist auch eine Zahl
     const n = text(z?.name), g = bereich(z?.gramm, 0.5, 5000); if (!n || g == null) continue;
     const p = { kcal: bereich(z.kcal_100, 0, 930), e: bereich(z.eiweiss_100, 0, 100), k: bereich(z.kh_100, 0, 100), f: bereich(z.fett_100, 0, 100) }, da = Object.values(p).every(v => v != null);
     // Freiwillige Werte nur übernehmen, wenn sie möglich sind
     for (const [k, v, max] of [['b', z.ballaststoffe_100, 100], ['z', z.zucker_100, p.k], ['s', z.salz_100, 100], ['gf', z.gesaettigt_100, p.f]]) { const x = bereich(v, 0, max); if (x != null) p[k] = x; }
-    r.push({ n, g: Math.round(g), p: da ? p : null, ...(z.etikett === true ? { et: true } : {}) });
+    // et: Werte vom Etikett oder von der Kette gelten vor der Tabelle, of: von der Kette, un: Claude ist sich nicht sicher
+    r.push({ n, g: Math.round(g), p: da ? p : null, ...(z.etikett === true || z.offiziell === true ? { et: true } : {}), ...(z.offiziell === true ? { of: true } : {}), ...(z.unsicher === true ? { un: true } : {}) });
   }
   return r;
 }

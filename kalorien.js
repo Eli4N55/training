@@ -1,14 +1,17 @@
 // Mitlernende Kalorien: Verbrauch aus Essen und Gewichtstrend schätzen, Ziel wöchentlich anpassen.
-import { plus, abstand, fmt, umsatzTeile } from './logik.js';
+import { plus, abstand, fmt, umsatzTeile, istBaby } from './logik.js';
+import { eiweiss } from './jung.js';
 
 export const MODI = {
   reko: { name: 'Rekomposition', kurz: 'Gewicht halten, Muskeln aufbauen, Fett langsam senken', faktor: 0, eiweiss: 2.0 },
-  aufbau: { name: 'Aufbau', kurz: 'Langsam zunehmen, etwa 1 kg im Monat', faktor: 0.08, eiweiss: 1.8 },
+  aufbau: { name: 'Aufbau', kurz: 'Langsam zunehmen, ein halbes bis ein Kilo im Monat', faktor: 0.08, eiweiss: 1.8 },
   halten: { name: 'Halten', kurz: 'Gewicht und Form bleiben, wie sie sind', faktor: 0, eiweiss: 1.8 },
   abnehmen: { name: 'Abnehmen', kurz: 'Cut: Fett verlieren und Muskeln behalten', faktor: -0.15, eiweiss: 2.2 },
 };
 const mittel = l => l.reduce((a, b) => a + b, 0) / l.length, r10 = x => Math.round(x / 10) * 10, r5 = x => Math.round(x / 5) * 5, klemme = (x, a, b) => Math.min(b, Math.max(a, x));
 const KCAL_KG = 7700;
+// Mit mehr Reserven am Körper darf das Defizit größer sein. Ab 65 bleibt es klein, damit Muskeln und Kraft bleiben.
+export const faktor = (modus, bmi, alter) => modus === 'abnehmen' && bmi >= 27 && !(alter >= 65) ? -0.2 : MODI[modus].faktor;
 
 // Startwert, solange noch Daten fehlen: Formel aus Größe, Gewicht, Alter, Schritten und Trainings
 export const formel = p => p && umsatzTeile(p)?.umsatz || null;
@@ -37,28 +40,54 @@ export function verbrauch({ tage, gewichte, start, startSd = 250, heute, fenster
 }
 
 /* ---------- Zielwerte ---------- */
-export function makros(kcal, kg, modus) {
-  const e = r5(kg * MODI[modus].eiweiss), f = r5(Math.max(kg * 0.8, kcal * 0.25 / 9));
+// Ab 65 raten Fachleute zu 1,0 bis 1,2 g Eiweiß je kg, mit Training zu 1,2 g oder mehr (PROT-AGE 2013, ESPEN 2014). Mehr als 1,5 g plant die App dort nicht.
+export const AB65_EIWEISS = 1.5;
+export function makros(kcal, kg, modus, jeKg = MODI[modus].eiweiss) {
+  const e = r5(kg * jeKg), f = r5(Math.max(kg * 0.8, kcal * 0.25 / 9));
   return { kcal: Math.round(kcal), e, f, k: Math.max(50, r5((kcal - e * 4 - f * 9) / 4)) };
 }
-// Aufteilung des bisherigen Ziels behalten: Die Änderung geht in die Kohlenhydrate, Fett bleibt bei mindestens 16 %
-export function wieBisher(alt, kcal, kg, modus) {
-  const f = Math.max(alt.f, Math.round(kcal * 0.16 / 9)), k = r5(alt.k + (kcal - alt.kcal - (f - alt.f) * 9) / 4), q = alt.e / kg;
-  return q >= 1.5 && q <= 2.7 && k >= 80 ? { kcal: Math.round(kcal), e: alt.e, f, k } : makros(kcal, kg, modus);
+// Aufteilung des bisherigen Ziels behalten: Die Änderung geht in die Kohlenhydrate. Steigen die Kalorien, fällt der Fettanteil nicht unter 20 %. Wer selbst weniger gewählt hat, behält seinen Anteil, mindestens 16 %.
+export function wieBisher(alt, kcal, kg, modus, jeKg = MODI[modus].eiweiss) {
+  const a = alt.f * 9 / alt.kcal, f = Math.max(alt.f, Math.ceil(kcal * (a > 0.19 ? 0.2 : Math.max(0.16, a)) / 9 - 0.05)), k = r5(alt.k + (kcal - alt.kcal - (f - alt.f) * 9) / 4), q = alt.e / kg;
+  return q >= Math.min(1.5, jeKg - 0.1) && q <= 2.7 && k >= 80 ? { kcal: Math.round(kcal), e: alt.e, f, k } : makros(kcal, kg, modus, jeKg);
 }
 // Weniger nimmt die App nie als Ziel: Frauen 1.200 kcal, Männer 1.500. Unter 18 kein Defizit, etwas Luft bleibt, weil die Formel schwankt.
-export const mindestens = p => { const t = p && umsatzTeile(p); return t?.jung ? r10(t.umsatz * 0.9) : p?.g === 'w' ? 1200 : 1500; };
+// Ohne größere Reserven am Körper (BMI unter 25 oder Körperfett im normalen Bereich) liegt die Grenze höher: Nach dem Training sollen für den Körper je kg fettfreie Masse 30 kcal (Frauen) oder 25 kcal (Männer) übrig bleiben.
+// Darunter leiden auf Dauer Hormone, Knochen und Abwehr. Das sind Richtwerte, eine scharfe Grenze gibt es nicht (IOC 2023, Relative Energy Deficiency in Sport).
+export const ENERGIE = { w: 30, m: 25 };
+const schlank = p => p.kg / (p.cm / 100) ** 2 < 25 || p.kfa > 3 && p.kfa < kfaNormal(p.g, p.alter)[1], bedarf = p => ENERGIE[p.g === 'w' ? 'w' : 'm'] * p.kg * (1 - (p.kfa > 3 && p.kfa < 60 ? p.kfa : kfaFormel(p) ?? 25) / 100);
+export const mindestens = p => { const t = p && umsatzTeile(p), fest = p?.g === 'w' ? 1200 : 1500; return t && (t.jung || istBaby(p)) ? r10(t.umsatz * 0.9) : t && schlank(p) ? Math.max(fest, r10(bedarf(p) + t.training)) : fest; };
+// So viele kcal vom Sport neben dem Krafttraining dürfen an einem Tag ungegessen bleiben, ohne dass es für den Körper knapp wird. Mit Reserven am Körper und unter 18 rechnet nur der übliche Anteil.
+export const sportFrei = (p, kcal) => { const t = p && umsatzTeile(p); return !t || t.jung || istBaby(p) || !(kcal > 0) || !schlank(p) ? Infinity : Math.max(0, kcal - bedarf(p) - t.training); };
 export function neuesZiel({ v, modus, kg, cm, alter, altes, person, frei = false }) {
   if (!v.kcal || !kg) return null;
   // Kein Defizit unter 18 oder wenn jemand für seine Größe schon leicht ist
-  const jung = modus === 'abnehmen' ? !(alter >= 18) : alter > 0 && alter < 18, bmi = cm > 0 ? kg / (cm / 100) ** 2 : 0, leicht = bmi > 0 && bmi < (alter >= 65 ? 23 : 20), m = (jung || leicht) && modus === 'abnehmen' ? 'halten' : modus; let soll = v.kcal * (1 + (m === 'abnehmen' && bmi >= 27 ? -0.2 : MODI[m].faktor)); // Mit mehr Reserven darf das Defizit größer sein
+  // In Schwangerschaft und Stillzeit immer der ganze Bedarf, und nie weniger, weil das Gewicht steigt
+  // Der gelernte Verbrauch fällt leicht zu klein aus, weil beim Eintragen etwas fehlt. Hier korrigiert ihn monatelang kein Check-in, darum gilt mindestens die Formel.
+  if (istBaby(person)) return { ...makros(r10(Math.max(v.kcal, formel(person) || 0)), cm > 0 ? Math.min(kg, 30 * (cm / 100) ** 2) : kg, 'halten', 1.2), modus: 'halten', jung: alter < 18, leicht: false };
+  const jung = modus === 'abnehmen' ? !(alter >= 18) : alter > 0 && alter < 18, bmi = cm > 0 ? kg / (cm / 100) ** 2 : 0, leicht = bmi > 0 && bmi < (alter >= 65 ? 23 : 20), m = (jung || leicht) && modus === 'abnehmen' ? 'halten' : modus; let soll = v.kcal * (1 + faktor(m, bmi, alter));
   const grund = person ? umsatzTeile(person)?.grund : null, unten = Math.max(grund ? grund * (m !== 'abnehmen' || bmi < 23 ? 1.2 : bmi < 27 ? 1.1 : 1.05) : 1200, m === 'abnehmen' ? Math.min(v.kcal, mindestens(person)) : 0); soll = Math.max(soll, unten); // Nie nahe an den Grundumsatz
   const grenze = v.sicher === 'niedrig' ? 100 : 150;
   if (altes?.kcal && !frei) soll = Math.max(unten, klemme(altes.kcal + (soll - altes.kcal) * 0.6, altes.kcal - grenze, altes.kcal + grenze));
-  soll = r10(soll); if (altes?.kcal && !frei && Math.abs(soll - altes.kcal) < 40) return { kcal: altes.kcal, e: altes.e, k: altes.k, f: altes.f, modus: m, jung, leicht };
-  const kgE = bmi > 30 ? 30 * (cm / 100) ** 2 : kg; // Bei viel Körperfett zählt für Eiweiß und Fett nur das Gewicht bis BMI 30, sonst reichen die Kalorien nicht
-  return { ...(altes?.kcal && !frei && m === modus ? wieBisher(altes, soll, kgE, m) : makros(soll, kgE, m)), modus: m, jung, leicht };
+  // Ab 65 ohne starkes Übergewicht rät die App vom Abnehmen ab. Wer es trotzdem will, bekommt im Check-in nie noch weniger vorgeschlagen.
+  const ab65 = alter >= 65 && m === 'abnehmen' && bmi > 0 && bmi < 27 && altes?.kcal > 0 && !frei; if (ab65) soll = Math.max(soll, altes.kcal);
+  // Wer wächst, nimmt zu und vergisst beim Eintragen viel. Beides sieht für die App wie ein kleiner Verbrauch aus. Darum senkt der Check-in unter 18 nie, und ein neu gerechnetes Ziel liegt nie unter der Formel.
+  const kind = alter > 0 && alter < 18; if (kind) soll = Math.max(soll, frei || !altes?.kcal ? person && formel(person) || 0 : Math.max(altes.kcal, person ? mindestens(person) : 0));
+  soll = r10(soll); if (altes?.kcal && !frei && Math.abs(soll - altes.kcal) < 40) return { kcal: altes.kcal, e: altes.e, k: altes.k, f: altes.f, modus: m, jung, leicht, kind, ab65 };
+  const kgE = bmi > 25 ? 25 * (cm / 100) ** 2 : kg; // Körperfett braucht kein Eiweiß: Für Eiweiß und Fett zählt nur das Gewicht bis BMI 25, sonst bleibt beim Abnehmen kaum Platz für anderes
+  // Unter 18 gilt das Eiweiß aus jung.js, und was dazukommt, sind Kohlenhydrate
+  if (kind) return { ...(altes?.kcal && !frei && m === modus ? { kcal: soll, e: altes.e, f: altes.f, k: r5(altes.k + (soll - altes.kcal) / 4) } : makros(soll, kgE, m, eiweiss(kg, cm) / kgE)), modus: m, jung, leicht, kind };
+  const jeKg = alter >= 65 ? AB65_EIWEISS : MODI[m].eiweiss;
+  return { ...(altes?.kcal && !frei && m === modus ? wieBisher(altes, soll, kgE, m, jeKg) : makros(soll, kgE, m, jeKg)), modus: m, jung, leicht };
 }
+
+// Was die App in Schwangerschaft und Stillzeit anders macht
+export const babyText = p => ({
+  ziel: 'In dieser Zeit plant die App kein Abnehmen, keinen Aufbau und kein Körperfettziel. Auch der Wochen-Check-in macht Pause, denn dein Gewicht darf sich jetzt ändern.',
+  essen: 'Ab dem 4. Monat kommen 250 kcal am Tag dazu, ab dem 7. Monat und beim vollen Stillen 500. War dein Gewicht vorher hoch, bewegst du dich weniger oder isst dein Kind schon Brei, reicht auch weniger. Eine Diät passt jetzt nicht.',
+  training: `Im Training bleiben immer mindestens 3 Wiederholungen in Reserve. ${String(p?.baby) === '4' ? 'Nach der Geburt kommt erst die Rückbildung. Frag deine Hebamme, ab wann du wieder Gewichte heben kannst.' : 'Atme beim Drücken aus und halte nicht die Luft an. Lieg später in der Schwangerschaft nicht lange flach auf dem Rücken.'}`,
+  arzt: 'Sprich Essen, Training und Supplemente mit deiner Ärztin oder Hebamme ab. Bei Blutungen, Schmerzen, Schwindel oder Wehen hör sofort auf und ruf dort an.',
+});
 
 /* ---------- Zielgewicht nach Körpergröße ---------- */
 // Richtwert für Trainierende: oberer Teil des normalen BMI-Bereichs. Unter 18 keine Angabe.
@@ -89,38 +118,46 @@ export function kfaHeute(liste, heute, kg, kgAm, g) {
   const v = m.reduce((a, x) => a + x.v * x.g, 0) / m.reduce((a, x) => a + x.g, 0); return { v, tage: abstand(neu.d, heute), grob: m.at(-1).grob || !!neu.s, mittel: Math.abs(v - neu.v) >= 0.3 };
 }
 // Welche Phase passt? Körperfett entscheidet. Fehlt es, zählt das Gewicht zur Größe.
-// kfa: Ergebnis von kfaHeute, wochen: wie lange die Phase schon läuft, vorher: die Phase davor, progression: Kraftentwicklung von 0 bis 100
-export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, wochen = 0, progression, vorher }) {
+// kfa: Ergebnis von kfaHeute, wochen: wie lange die Phase schon läuft, vorher: die Phase davor, progression: Kraftentwicklung von 0 bis 100, wunsch: Wunschgewicht aus den Etappen,
+// geschafft: -1 beim Abnehmen erreicht, 1 beim Zunehmen erreicht. Dann rät die App nicht mehr, darüber hinaus weiterzumachen.
+// Ab 65 raten Fachleute bei leichtem Übergewicht vom Abnehmen ab, weil Muskeln und Kraft verloren gehen (ESPEN 2022, Geriatrie). Darum schlägt die App es erst ab BMI 30 vor und hört bei 27 auf.
+const AB65 = 'Ab 65 kostet Abnehmen leicht Muskeln und Kraft. Ohne starkes Übergewicht ist es besser, das Gewicht zu halten und stärker zu werden.';
+export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, wochen = 0, progression, vorher, wunsch, geschafft = 0 }) {
   if (alter > 0 && alter < 18) {
-    if (modus === 'aufbau' && cm > 120 && kg / (cm / 100) ** 2 >= 24) return { modus: 'reko', text: 'Der Aufbau macht Pause: Du hältst jetzt dein Gewicht und wirst weiter stärker. Ein Kaloriendefizit plant die App unter 18 nicht, denn dein Körper wächst noch.' };
+    // Größe und Gewicht bewertet die App hier nicht, die Grenzen für Erwachsene passen nicht. Nur die Zeit zählt: Ein Aufbau läuft höchstens 16 Wochen am Stück.
+    if (modus === 'aufbau' && wochen >= 16) return { modus: 'reko', text: `Du isst seit ${wochen} Wochen extra viel. Mach eine Pause vom Aufbau, stärker wirst du trotzdem.` };
     return { modus: modus === 'aufbau' || modus === 'halten' ? modus : 'reko', text: 'Unter 18 plant die App kein Kaloriendefizit, denn dein Körper wächst noch.' };
   }
   const z = zielgewicht({ cm, alter, g }); if (!z || !kg || !(alter > 0)) return { modus, text: 'Trag Alter, Größe und Gewicht ein, dann schlägt die App dir ein Ziel vor.' };
-  const kfa = k?.v || null, G = grenzen(g, alter, kg < z.von), q = (cm / 100) ** 2, bmi = kg / q, leicht = bmi < (alter >= 65 ? 23 : 20), cutGeht = bmi >= (alter >= 65 ? 24.5 : 21), mitte = Math.round((z.von + z.bis) / 2), oben = Math.floor((alter >= 65 ? 28 : 25) * q), halb = (G.aufbauAb + G.aufbauBis) / 2;
+  const kfa = k?.v || null, G = grenzen(g, alter, kg < z.von), q = (cm / 100) ** 2, bmi = kg / q, leicht = bmi < (alter >= 65 ? 23 : 20), alt = alter >= 65, cutGeht = bmi >= (alt ? 30 : 21), statt = alt && !leicht ? AB65 : 'Zum Abnehmen bist du zu leicht, darum erst mal Rekomposition.', mitte = Math.round((z.von + z.bis) / 2), oben = Math.floor((alter >= 65 ? 28 : 25) * q), halb = (G.aufbauAb + G.aufbauBis) / 2;
   const F = kfa ? `Dein Körperfett liegt ${k.grob ? 'geschätzt ' : k.mittel ? 'im Mittel der letzten Werte ' : ''}bei ${fmt(kfa, 1)} %. ` : '', messen = !kfa ? ' Mit deinem Körperfett entscheidet die App genauer als nur mit dem Gewicht.' : k.tage > 60 ? ' Schätz dein Körperfett mal wieder neu, der letzte Wert ist über zwei Monate alt.' : '';
-  const bei = (p, w) => kfa ? `bei etwa ${p} % Körperfett` : `bei etwa ${w} kg`;
+  const bei = (p, w) => kfa ? `bei etwa ${p} % Körperfett` : `bei etwa ${w} kg`, erreicht = `Du hast dein Wunschgewicht von ${fmt(wunsch, 1)} kg erreicht`;
   if (kg < z.normVon) return { modus: 'aufbau', text: 'Für deine Größe bist du sehr leicht. Zunehmen steht jetzt vorn.' };
   if (modus === 'abnehmen') {
     if (leicht) return { modus: kfa && kfa <= G.aufbauAb ? 'aufbau' : 'reko', text: 'Du bist für deine Größe schon leicht. Ein Defizit kostet dich jetzt vor allem Muskeln.' };
+    if (alt && bmi < 27) return { modus: 'reko', text: `${F}${AB65}` };
+    if (geschafft < 0) return { modus: 'halten', text: `${F}${erreicht}, jetzt passt Halten. Willst du weiter abnehmen, trag ein neues ein.` };
     // Messwerte schwanken, darum endet eine Phase in den ersten Wochen nur bei deutlichem Abstand
     if (kfa ? kfa <= G.cutBis - (wochen < 4 ? 2 : 0) : kg <= mitte - (wochen < 4 ? 2 : 0)) return { modus: 'halten', text: `${F}Das Abnehmen ist geschafft. Jetzt zwei Wochen halten, danach kann der nächste Aufbau starten.` };
     if (wochen >= 12) return { modus: 'halten', text: 'Du bist seit zwölf Wochen im Defizit. Zwei Wochen Pause tun gut, danach geht das Abnehmen weiter.' };
-    return { modus, text: `${F}Das Abnehmen läuft, Schluss ist ${bei(G.cutBis, mitte)}.${messen}`, weiter: ['Halten', bei(G.cutBis, mitte)] };
+    // Liegt das eigene Wunschgewicht davor, endet das Abnehmen dort
+    const eigen = wunsch > 0 && wunsch < kg && (kfa && !alt || wunsch > (alt ? 27 * q : mitte)), ziel = eigen ? `bei deinem Wunschgewicht von ${fmt(wunsch, 1)} kg${kfa && !alt ? ` oder bei etwa ${G.cutBis} % Körperfett` : ''}` : alt ? `bei etwa ${Math.floor(27 * q)} kg` : bei(G.cutBis, mitte); return { modus, text: `${F}Das Abnehmen läuft, Schluss ist ${ziel}.${messen}`, weiter: [alt ? 'Rekomposition' : 'Halten', ziel] };
   }
   if (modus === 'aufbau') {
     // Schluss ist bei zu viel Körperfett oder an der Grenze zum Übergewicht. Das Gewicht zählt nicht, solange es vor allem Muskeln sind.
-    const p = wochen < 8 ? 2 : 0, fett = kfa && kfa >= G.aufbauBis + p, schwer = kg >= oben + p && (!kfa || kfa >= halb), ende = !kfa ? `bei etwa ${oben} kg` : kg >= oben ? `bei etwa ${Math.round(halb)} % Körperfett` : `bei etwa ${G.aufbauBis} % Körperfett oder ${oben} kg`;
-    if (fett || schwer) return { modus: cutGeht ? 'abnehmen' : 'reko', text: `${F}${schwer ? `Mit ${fmt(kg, 1)} kg bist du an der Grenze zum Übergewicht. ` : ''}Weiter aufbauen bringt jetzt vor allem Fett. ${cutGeht ? 'Zeit zum Abnehmen, also für einen Cut.' : 'Zum Abnehmen bist du zu leicht, darum erst mal Rekomposition.'}${messen}` };
-    return { modus, text: `${F}Der Aufbau läuft, Schluss ist ${ende}. Dann ist Abnehmen dran.${messen}`, weiter: ['Abnehmen', ende] };
+    const p = wochen < 8 ? 2 : 0, fett = kfa && kfa >= G.aufbauBis + p, schwer = kg >= oben + p && (!kfa || kfa >= halb), eigen = wunsch > kg && wunsch < oben, ende = eigen ? `bei deinem Wunschgewicht von ${fmt(wunsch, 1)} kg${kfa ? ` oder bei etwa ${G.aufbauBis} % Körperfett` : ''}` : !kfa ? `bei etwa ${oben} kg` : kg >= oben ? `bei etwa ${Math.round(halb)} % Körperfett` : `bei etwa ${G.aufbauBis} % Körperfett oder ${oben} kg`;
+    if (fett || schwer) return { modus: cutGeht ? 'abnehmen' : 'reko', text: `${F}${schwer ? `Mit ${fmt(kg, 1)} kg bist du an der Grenze zum Übergewicht. ` : ''}Weiter aufbauen bringt jetzt vor allem Fett. ${cutGeht ? 'Zeit zum Abnehmen, also für einen Cut.' : statt}${messen}` };
+    if (geschafft > 0) return { modus: 'halten', text: `${F}${erreicht}, jetzt passt Halten. Willst du weiter aufbauen, trag ein neues ein.` };
+    const dann = eigen ? 'Halten' : alt ? 'Rekomposition' : 'Abnehmen'; return { modus, text: `${F}Der Aufbau läuft, Schluss ist ${ende}. Dann ist ${dann} dran.${messen}`, weiter: [dann, ende] };
   }
   if (modus === 'halten' && vorher === 'abnehmen') {
     // Nach dem Cut kommt etwas Wasser zurück, darum mit Abstand zur Grenze
-    const fertig = kfa ? kfa <= G.cutBis + 1.5 : kg <= mitte + 2;
+    const fertig = kfa ? kfa <= G.cutBis + 1.5 : kg <= mitte + 2; if (geschafft < 0 && !fertig) return { modus, text: `${F}${erreicht} und hältst es jetzt.` };
     if (wochen < 2) return { modus, text: 'Kurze Pause nach dem Defizit. Dein Körper stellt sich auf mehr Essen ein.', weiter: [fertig ? 'Aufbau' : cutGeht ? 'Abnehmen' : 'Rekomposition', 'nach zwei Wochen'] };
-    return fertig ? { modus: 'aufbau', text: `${F}Du bist schlank genug für den nächsten Aufbau. Mit einem kleinen Überschuss wachsen Muskeln am besten. Bist du zufrieden, wie es ist, bleib einfach bei Halten.` } : cutGeht ? { modus: 'abnehmen', text: `${F}Die Pause ist vorbei, das Abnehmen kann weitergehen.` } : { modus: 'reko', text: `${F}Die Pause ist vorbei. Zum Abnehmen bist du zu leicht, darum erst mal Rekomposition.` };
+    return fertig ? { modus: 'aufbau', text: `${F}Du bist schlank genug für den nächsten Aufbau. Mit einem kleinen Überschuss wachsen Muskeln am besten. Bist du zufrieden, wie es ist, bleib einfach bei Halten.` } : cutGeht ? { modus: 'abnehmen', text: `${F}Die Pause ist vorbei, das Abnehmen kann weitergehen.` } : { modus: 'reko', text: `${F}Die Pause ist vorbei. ${statt}` };
   }
-  if (cutGeht && (kfa ? kfa >= G.cutAb : kg > z.normBis + 3)) return { modus: 'abnehmen', text: `${F}Etwas Fett abbauen bringt dir gerade am meisten.${messen}` };
-  if (modus === 'halten') return { modus, text: `${F}${kg >= z.von && kg <= z.bis ? `Dein Gewicht passt zu deiner Größe (${z.von} bis ${z.bis} kg).` : 'Du hältst dein Gewicht. Willst du mehr Muskeln, wechsel zu Aufbau.'}` };
+  if (!(geschafft < 0) && cutGeht && (kfa ? kfa >= G.cutAb : kg > z.normBis + 3)) return { modus: 'abnehmen', text: `${F}Etwas Fett abbauen bringt dir gerade am meisten.${alt ? ' Besprich das vorher mit deinem Arzt, denn ab 65 gehen dabei leichter Muskeln verloren.' : ''}${messen}` };
+  if (modus === 'halten') return { modus, text: `${F}${kg >= z.von && kg <= z.bis ? `Dein Gewicht passt zu deiner Größe (${z.von} bis ${z.bis} kg).` : 'Du hältst dein Gewicht. Willst du mehr Muskeln, wechsle zu Aufbau.'}` };
   // Rekomposition läuft, solange sie wirkt. Schlank genug, zu leicht oder Stillstand bei der Kraft beendet sie.
   const steht = wochen >= 8 && progression != null && progression < 60, platz = kfa ? kfa < (kg < z.von ? G.aufbauBis - 1 : halb) : kg < z.bis;
   if (kfa && kfa <= G.aufbauAb && (wochen >= 4 || !vorher)) return { modus: 'aufbau', text: `${F}Du bist schlank genug, um mit einem kleinen Überschuss schneller Muskeln aufzubauen.` };
@@ -128,8 +165,25 @@ export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, wochen = 
   if (steht && cutGeht) return { modus: 'abnehmen', text: `${F}Deine Kraft steigt nach ${wochen} Wochen kaum noch. Kurz abnehmen schafft Platz für den nächsten Aufbau.` };
   if (wochen >= 12 && kg < z.von && (!kfa || kfa < halb)) return { modus: 'aufbau', text: `${F}Nach ${wochen} Wochen Rekomposition bist du für deine Größe noch leicht. Mit einem kleinen Überschuss wachsen Muskeln jetzt schneller.` };
   const zeit = kg < z.von && (!kfa || kfa < halb), wann = [kfa && `bei etwa ${G.aufbauAb} % Körperfett`, zeit && 'nach zwölf Wochen', 'wenn deine Kraft stehen bleibt'].filter(Boolean);
-  return { modus: 'reko', text: `${F}Rekomposition passt, solange deine Kraft steigt.${messen}`, weiter: [platz ? 'Aufbau' : 'Abnehmen oder Aufbau', wann.length > 1 ? `${wann.slice(0, -1).join(', ')} oder ${wann.at(-1)}` : wann[0]] };
+  return { modus: 'reko', text: `${F}Rekomposition passt, solange deine Kraft steigt.${messen}`, weiter: !platz && !cutGeht ? null : [platz ? 'Aufbau' : 'Abnehmen oder Aufbau', wann.length > 1 ? `${wann.slice(0, -1).join(', ')} oder ${wann.at(-1)}` : wann[0]] };
 }
+
+// Kurze Sätze unter dem Ziel, nur was für diese Person zählt. z: das gerechnete Ziel
+export function achtung(p, z) {
+  if (!z || p.alter < 18 || istBaby(p)) return []; const l = [], cut = z.modus === 'abnehmen';
+  if (cut && p.alter >= 65) l.push(p.kg / (p.cm / 100) ** 2 < 30 ? `${AB65} Willst du trotzdem abnehmen, sprich vorher mit deinem Arzt.` : 'Ab 65 gehen beim Abnehmen leichter Muskeln verloren. Sprich vorher mit deinem Arzt und bleib beim Krafttraining.');
+  else if (cut) l.push(p.g === 'w' && p.alter < 55 ? 'Bleibt deine Periode aus oder kommt sie unregelmäßig, isst du vielleicht zu wenig. Iss dann wieder mehr und geh zu deiner Frauenärztin.' : 'Bist du dauernd müde, oft krank oder wirst schwächer, isst du vielleicht zu wenig. Iss dann wieder mehr.');
+  l.push('Hast du kranke Nieren, klär die Eiweißmenge vorher mit deinem Arzt.'); return l;
+}
+
+// Steht unter „Datenquellen“ in den Einstellungen
+export const QUELLEN = [
+  ['Eiweiß', '1,8 bis 2,2 g je Kilogramm Körpergewicht, bei höherem Gewicht nur bis BMI 25 gerechnet. Mehr als etwa 1,6 g brachten in einer Übersicht mit 49 Studien im Schnitt keine weiteren Muskeln (Morton und andere 2018, British Journal of Sports Medicine). Beim Abnehmen plant die App etwas Vorrat ein. Ab 65 sind es 1,5 g: Dort raten Fachleute zu 1,0 bis 1,2 g, mit Training zu 1,2 g oder mehr (PROT-AGE-Gruppe 2013, Journal of the American Medical Directors Association).'],
+  ['Genug Energie', 'Nach dem Sport sollen je Kilogramm fettfreie Masse mindestens 30 kcal (Frauen) oder 25 kcal (Männer) für den Körper übrig bleiben, solange du keine größeren Reserven hast. Das sind Richtwerte aus dem IOC-Konsens 2023 (British Journal of Sports Medicine), eine feste Grenze gibt es nicht. Für Männer liegt sie wohl niedriger, darum nimmt die App das obere Ende der Spanne.'],
+  ['Frauen und Männer', 'Mit demselben Training bauen Frauen im Verhältnis genauso gut Muskeln auf wie Männer (Refalo und andere 2025, PeerJ). Darum gelten für alle dieselben Sätze, Pausen und Reserven. Training nach dem Zyklus ist nicht belegt (Colenso-Semple und andere 2023, Frontiers in Sports and Active Living). Wichtiger ist, wie du dich an dem Tag fühlst, und danach fragt die App vor dem Training.'],
+  ['Ab 60 und ab 65', 'Ab 65 schlägt die App Abnehmen erst bei starkem Übergewicht vor, weil sonst Muskeln und Kraft verloren gehen (ESPEN-Leitlinie Geriatrie 2022, Clinical Nutrition). Ab 60 und im ersten halben Jahr bleibt in der Peak Week eine Wiederholung in Reserve. Das ist eine Vorsichtsregel: Bis gar nichts mehr geht, muss für Muskeln und Kraft niemand trainieren (American College of Sports Medicine 2026).'],
+  ['Schwangerschaft und Stillzeit', 'Zuschläge von 250 und 500 kcal nach der Deutschen Gesellschaft für Ernährung (2015), keine Diät beim Stillen nach dem Netzwerk Gesund ins Leben (2016), Krafttraining mit mittlerer Anstrengung nach Duchette und anderen 2024 (International Journal of Women’s Health). Die 3 Wiederholungen in Reserve sind eine Vorsichtsregel.'],
+];
 
 /* ---------- Wöchentlicher Check-in ---------- */
 export function checkinFaellig(e, heute, erster) { // e: { letzter, tag }
@@ -139,8 +193,10 @@ export function checkinText(v, modus, altes, neu) {
   const l = [];
   if (v.einnahme) l.push(`Du hast im Schnitt ${fmt(v.einnahme)} kcal gegessen, gerechnet aus ${v.tage === 1 ? 'einem Tag' : `${v.tage} Tagen`}.`);
   if (v.kgWoche != null) l.push(Math.abs(v.kgWoche) < 0.05 ? 'Dein Gewicht ist stabil.' : `Dein Gewicht ${v.kgWoche > 0 ? 'steigt' : 'sinkt'} um ${fmt(Math.abs(v.kgWoche), 1)} kg pro Woche.`);
-  else l.push(v.woche >= 3 ? 'Für den Gewichtstrend braucht die App noch ein paar Tage. Nach einem neuen Ziel oder einer Pause ändert sich zuerst das Wasser im Körper.' : 'Für den Gewichtstrend fehlen noch Einträge. Wieg dich mindestens dreimal pro Woche.');
+  else l.push(neu?.kind ? 'Für den Gewichtstrend braucht die App noch Einträge. Einmal pro Woche wiegen reicht.' : v.woche >= 3 ? 'Für den Gewichtstrend braucht die App noch ein paar Tage. Nach einem neuen Ziel oder einer Pause ändert sich zuerst das Wasser im Körper.' : 'Für den Gewichtstrend fehlen noch Einträge. Wieg dich mindestens dreimal pro Woche.');
   if (v.kcal) l.push(`Dein Verbrauch liegt bei etwa ${fmt(r10(v.kcal))} kcal${v.sicher === 'gut' ? '' : v.sicher === 'mittel' ? ', noch etwas unsicher' : ', das ist noch grob geschätzt'}.`);
   if (neu && altes) { const d = neu.kcal - altes.kcal; l.push(d ? `Darum ${d > 0 ? 'mehr' : 'weniger'}: ${fmt(Math.abs(d))} kcal ${d > 0 ? 'rauf' : 'runter'} für ${MODI[modus].name}.` : `Dein Ziel passt weiter zu ${MODI[modus].name}.`); }
+  if (neu?.kind && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App unter 18 nicht vor, denn dein Körper wächst noch.');
+  if (neu?.ab65 && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App ab 65 nicht vor, solange du kein starkes Übergewicht hast.');
   return l;
 }

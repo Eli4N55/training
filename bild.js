@@ -12,25 +12,30 @@ const P = {
   lupe: 'M10.8 4.5a6.3 6.3 0 1 0 0 12.6 6.3 6.3 0 0 0 0-12.6zM15.5 15.5 20 20',
   haken: 'M5 12.8 10 17.5 19.5 7', plus: 'M12 5v14M5 12h14', minus: 'M5 12h14',
   zurueck: 'M14.5 5l-7 7 7 7', weiter: 'M9.5 5l7 7-7 7', kreuz: 'M6 6l12 12M18 6 6 18', hoch: 'M6 14.5 12 8.5l6 6', runter: 'M6 9.5l6 6 6-6',
+  paar: 'M10.2 13.8a3.7 3.7 0 0 1 0-5.2l3-3a3.7 3.7 0 0 1 5.2 5.2l-1.6 1.6M13.8 10.2a3.7 3.7 0 0 1 0 5.2l-3 3a3.7 3.7 0 0 1-5.2-5.2l1.6-1.6', trennen: 'M11.5 7.3l1.7-1.7a3.7 3.7 0 0 1 5.2 5.2l-1.7 1.7M12.5 16.7l-1.7 1.7a3.7 3.7 0 0 1-5.2-5.2l1.7-1.7M4.5 7.5h2M7.5 4.5v2M19.5 16.5h-2M16.5 19.5v-2',
+  wisch: 'M3.5 7.5h17M6.5 4.5l-3 3 3 3M17.5 4.5l3 3-3 3M12 12v0M9.8 21l-2.6-3.6c-.9-1.3.8-2.6 1.8-1.4l1 1.1v-4.3a1.2 1.2 0 0 1 2.4 0v3l3 .7c1.2.3 1.8 1.2 1.6 2.4l-.4 2.1',
   punkte: 'M5.5 12h.01M12 12h.01M18.5 12h.01', tausch: 'M7 4.5 3.5 8 7 11.5M3.5 8H17M17 12.5l3.5 3.5-3.5 3.5M20.5 16H7',
   licht: 'M13 3 6 13.5h5L10 21l7.5-11h-5z', loeschen: 'M9.5 4.5l-6 7.5 6 7.5H19a1.5 1.5 0 0 0 1.5-1.5V6A1.5 1.5 0 0 0 19 4.5zM12 9.5l5 5M17 9.5l-5 5',
   stern: 'M12 4l2.4 5 5.5.7-4 3.8 1 5.5L12 16.3 7.1 19l1-5.5-4-3.8 5.5-.7z', uhr: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8v4.3l3 1.8',
   sonnenauf: 'M3.5 18.5h17M6.5 15a5.5 5.5 0 0 1 11 0M12 4.5V7M5 8.3l1.7 1.7M19 8.3 17.3 10', sonne: 'M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4', mond: 'M19.5 14.3A7.8 7.8 0 0 1 9.7 4.5a7.8 7.8 0 1 0 9.8 9.8z',
   pille: 'M12.3 5.8a4.2 4.2 0 0 1 5.9 5.9l-6.5 6.5a4.2 4.2 0 0 1-5.9-5.9zM9 9l6 6',
   apfel: 'M12 8.2c-2-1.7-6.2-1.3-6.2 3.6 0 4 2.6 8 4.5 8 .7 0 1.1-.4 1.7-.4s1 .4 1.7.4c1.9 0 4.5-4 4.5-8 0-4.9-4.2-5.3-6.2-3.6zM12 8.2c0-2.2 1-3.6 2.7-4.3',
-  flamme: 'M12 3.2c.6 3-3.9 5-3.9 9.6A4.6 4.6 0 0 0 12.4 20.8a5 5 0 0 0 4.7-5.2c0-3-1.9-4.3-2.4-6.6-1 .5-1.6 1.3-1.8 2.4C11.5 9.2 13.3 6 12 3.2z', berg: 'M3 19 9.5 7.5 13.5 14.5 15.8 11 21 19zM8 10.2l1.7 1.5 1.5-1.2',
+  flamme: 'M12.4 2.6c.9 3.4-1.1 5.2-2.9 7.3C7.9 11.8 6.6 13.4 6.6 15.6c0 3.2 2.4 5.8 5.6 5.8s5.6-2.5 5.6-5.7c0-2.7-1.5-4.6-2.9-6.5-.3 1-.9 1.7-1.8 2.2.6-3.2.4-6.2-.7-8.8z', berg: 'M3 19 9.5 7.5 13.5 14.5 15.8 11 21 19zM8 10.2l1.7 1.5 1.5-1.2',
   figur: 'M12 3.6a2.1 2.1 0 1 0 0 4.2 2.1 2.1 0 0 0 0-4.2zM4.8 10l7.2 1.3L19.2 10M12 11.3v4.2M12 15.5 8.6 21M12 15.5l3.4 5.5', auf: 'M12 19V6M6.5 11.5 12 6l5.5 5.5', gleich: 'M6 9.5h12M6 14.5h12', ab: 'M12 5v13M6.5 12.5 12 18l5.5-5.5',
   welle: 'M3 15.5c2.2 0 2.8-7 5.2-7s3 9 5.4 9 2.6-11.5 5-11.5c1 0 1.6.6 2.4 1.6', spielen: 'M8 5.5v13l10.5-6.5z', pause: 'M8.5 5.5v13M15.5 5.5v13', drehen: 'M4.5 12c0-2 3.4-3.7 7.5-3.7s7.5 1.7 7.5 3.7-3.4 3.7-7.5 3.7M14.5 12.8 12 15.7l3 2.4', ziel: 'M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM12 8.2a3.8 3.8 0 1 0 0 7.6 3.8 3.8 0 0 0 0-7.6z', stapel: 'M6 5.5h12M6 9.5h12M6 13.5h12M6 17.5h12M12 3v18',
+  fahne: 'M7 21V4M7 5h11.5l-3 4 3 4H7',
   fieber: 'M10 13.2V5.4a2 2 0 0 1 4 0v7.8a4.2 4.2 0 1 1-4 0zM12 9.5v7.6M17.5 6h2.5M17.5 9.5H19',
   waage: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5zM8 10.5a5.5 5.5 0 0 1 8 0l-2 2a2.8 2.8 0 0 0-4 0zM12 11l1-2',
 };
+// Die brennende Flamme, von Rot nach Gelb und innen hell. Erloschen bleibt sie ein Umriss wie jedes andere Symbol.
+let flNr = 0; export const flamme = () => { const id = `fl${++flNr}`; return `<svg class="sym brennt" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#ff5f4d"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ffb03a"/></linearGradient></defs><path d="${P.flamme}" fill="url(#${id})" stroke="none"/><path d="M12.3 13c.3 1.6-2.2 2.5-2.2 4.7 0 1.3 1 2.3 2.2 2.3s2.2-1 2.2-2.3c0-1.9-1.8-2.9-2.2-4.7z" fill="#ffe27a" stroke="none"/></svg>`; };
 export const symbol = (n, k = '') => `<svg class="sym ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
 const REGION = { o: 'var(--blau)', u: 'var(--rot)', r: 'var(--gelb)', g: 'var(--gelb)' };
 export const regionFarbe = r => REGION[r] || 'var(--stahl)';
 // Kräftige Töne für die 3D-Figur, passend zu den Scheibenfarben
 export const FIGURTON = { o: '#4f9dff', u: '#ff5f57', r: '#ffc933', g: '#ffc933' };
-export const AMPEL = { gruen: 'var(--gruen2)', gelb: 'var(--gelb2)', rot: 'var(--rot2)', grau: 'var(--stahl2)' };
+export const AMPEL = { gruen: 'var(--gruen2)', gelb: 'var(--gelb2)', rot: 'var(--rot2)', grau: 'var(--stahl)' };
 
 /* ---------- Ring, Netz, Hantelscheibe ---------- */
 export function ring(w, { g = 76, s = 8, f = 'var(--akzent)', mitte = '' } = {}) {
@@ -44,8 +49,8 @@ export function netz(l) {
   return `<svg class="netz" viewBox="0 0 360 306" role="img" aria-label="Volumen je Muskelgruppe: ${l.map(x => `${x.name} ${x.wert ?? 'keine Daten'}`).join(', ')}"><defs>${q.map((a, i) => { const b = q[(i + 1) % n]; return `<linearGradient id="nz${i}" gradientUnits="userSpaceOnUse" x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0])}" y2="${f(b[1])}"><stop offset=".15" stop-color="${a[2]}"/><stop offset=".85" stop-color="${b[2]}"/></linearGradient>`; }).join('')}</defs>
     <circle cx="${cx}" cy="${cy}" r="${R}" fill="var(--eisen)" stroke="var(--linie2)" stroke-width="1.5"/>${[0.5, 0.8].map(k => `<circle cx="${cx}" cy="${cy}" r="${R * k}" fill="none" stroke="var(--linie2)" stroke-width="1" ${k === 0.8 ? 'stroke-dasharray="3 5"' : ''}/>`).join('')}
     ${l.map((_, i) => { const [x, y] = pt(i, R); return `<line x1="${cx}" y1="${cy}" x2="${f(x)}" y2="${f(y)}" stroke="var(--linie2)" stroke-width="1"/>`; }).join('')}
-    <polygon points="${q.map(a => `${f(a[0])},${f(a[1])}`).join(' ')}" fill="var(--text)" fill-opacity=".09"/>${q.map((a, i) => { const b = q[(i + 1) % n]; return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0] + 0.01)}" y2="${f(b[1] + 0.01)}" stroke="url(#nz${i})" stroke-width="5" stroke-linecap="round"/>`; }).join('')}
-    ${q.map(a => `<circle cx="${f(a[0])}" cy="${f(a[1])}" r="6.5" fill="${a[2]}" stroke="#000" stroke-width="2.5"/>`).join('')}
+    ${l.every(x => x.wert == null) ? '' : `<polygon points="${q.map(a => `${f(a[0])},${f(a[1])}`).join(' ')}" fill="var(--text)" fill-opacity=".09"/>${q.map((a, i) => { const b = q[(i + 1) % n]; return `<line x1="${f(a[0])}" y1="${f(a[1])}" x2="${f(b[0] + 0.01)}" y2="${f(b[1] + 0.01)}" stroke="url(#nz${i})" stroke-width="5" stroke-linecap="round"/>`; }).join('')}
+    ${q.map(a => `<circle cx="${f(a[0])}" cy="${f(a[1])}" r="6.5" fill="${a[2]}" stroke="#000" stroke-width="2.5"/>`).join('')}`}
     ${l.map((x, i) => { const [a, b] = pt(i, R + 22), c = Math.cos(w(i)), an = Math.abs(c) < 0.2 ? 'middle' : c > 0 ? 'start' : 'end', y = b + (Math.abs(c) < 0.2 ? (Math.sin(w(i)) < 0 ? -12 : 8) : -2); return `<text x="${f(a)}" y="${f(y)}" text-anchor="${an}" class="netzname">${x.name}</text><text x="${f(a)}" y="${f(y + 19)}" text-anchor="${an}" class="netzwert" fill="${AMPEL[x.ampel]}">${x.wert ?? '–'}</text>`; }).join('')}</svg>`;
 }
 export const scheibeGross = () => '<svg class="scheibegross" viewBox="0 0 300 300" aria-hidden="true"><circle cx="150" cy="150" r="149" fill="#000" fill-opacity=".16"/><circle cx="150" cy="150" r="126" fill="none" stroke="#fff" stroke-opacity=".2" stroke-width="2.5"/><circle cx="150" cy="150" r="96" fill="#fff" fill-opacity=".09"/><circle cx="150" cy="150" r="42" fill="#000" fill-opacity=".28"/><circle cx="150" cy="150" r="18" fill="#000" fill-opacity=".55"/></svg>';
@@ -105,9 +110,15 @@ export function saeulen(id, t, { b = 360, h = 170, ziel }) {
     ${t.map((q, i) => i % Math.ceil(t.length / 7) === 0 ? `<text x="${(i * w + w / 2).toFixed(1)}" y="${h - 6}" class="achse" text-anchor="middle">${L.KURZ[L.wtag(q.d)]}</text>` : '').join('')}</svg><p class="ablesen" aria-live="polite"></p></div>`;
 }
 // Sieben Tage als Knöpfe mit Kürzel, Säule und Datum. w kommt aus L.essWoche, an ist der gezeigte Tag. Die feine Linie ist das Ziel.
-export function wochenleiste(w, an, heute) {
-  const text = x => x.kcal == null ? `${x.d < heute ? '' : 'noch '}nichts eingetragen` : `${L.fmt(x.kcal)}${x.ziel ? ` von ${L.fmt(x.ziel)}` : ''} kcal`;
+// ohne: unter 16 zählt nur, ob etwas eingetragen ist
+export function wochenleiste(w, an, heute, ohne) {
+  const text = x => x.kcal == null ? `${x.d < heute ? '' : 'noch '}nichts eingetragen` : ohne ? 'eingetragen' : `${L.fmt(x.kcal)}${x.ziel ? ` von ${L.fmt(x.ziel)}` : ''} kcal`;
   return `<div class="wtage" role="group" aria-label="Tag wählen">${w.tage.map((x, i) => `<button class="${x.art}${x.d === heute ? ' heute' : ''}" data-a="etag" data-w="${x.d}" aria-pressed="${x.d === an}" ${x.d === heute ? 'aria-current="date"' : ''} aria-label="${x.d === heute ? 'Heute, ' : ''}${L.langDatum(x.d)}, ${text(x)}"><span>${L.KURZ[i]}</span><i ${x.ziel ? 'class="mitziel"' : ''}>${x.kcal ? `<b style="height:${Math.max(6, x.hoch * 100).toFixed(1)}%"></b>` : ''}</i><span class="nr">${L.vonIso(x.d).getDate()}</span></button>`).join('')}</div>`;
+}
+// Weg zum Wunschgewicht: links geht es los, jede Etappe ist ein Punkt, am Ende steht die Fahne. l kommt aus punkte() in etappen.js.
+// anteil von 0 bis 1 ist das Stück zur nächsten Etappe, das schon geschafft ist. Der helle Punkt darauf ist das Gewicht von heute. ruht zeichnet den Weg ohne ihn.
+export function wegleiste(l, anteil, text, ruht) {
+  return `<span class="etweg${ruht ? ' ruht' : ''}" role="img" aria-label="${text}">${l.map(p => `<span class="${p.art}${p.luecke ? ' luecke' : ''}" style="--p:${p.art === 'da' ? 1 : p.art === 'jetzt' && !ruht ? anteil.toFixed(3) : 0}"><i>${p.ziel ? symbol('fahne', 's') : p.art === 'da' ? symbol('haken', 's') : ''}</i><b>${L.fmt(p.kg, 1)}</b></span>`).join('')}</span>`;
 }
 // Antippen und Ziehen im Diagramm
 export function ablesen(el, clientX) {

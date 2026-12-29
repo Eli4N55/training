@@ -1,15 +1,23 @@
 // Texte für die Übergabe an die Claude-App. Die Antwort kommt als JSON-Block zurück.
 import * as L from './logik.js';
+import { partner } from './supersatz.js';
 
-const block = o => '```json\n' + JSON.stringify(o, null, 1) + '\n```';
-const EIN_BLOCK = 'Schreibe am Ende genau einen JSON-Block in diesem Format, damit ich ihn in meine App einfügen kann:';
+export const block = o => '```json\n' + JSON.stringify(o, null, 1) + '\n```';
+export const EIN_BLOCK = 'Schreibe am Ende genau einen JSON-Block in diesem Format, damit ich ihn in meine App einfügen kann:';
 
-export function geraeteListe(uebungen, voll) {
-  return 'Geräte und Übungen in meinem Studio (id | Name):\n' + uebungen.map(u => `${u.id} | ${voll(u)}`).join('\n');
+export function geraeteListe(uebungen, voll, kopf = 'Geräte und Übungen in meinem Studio') {
+  return `${kopf} (id | Name):\n` + uebungen.map(u => `${u.id} | ${voll(u)}`).join('\n');
 }
+// Zwei Übungen im Supersatz stehen zusammen in einer Klammer
 export function planText(plan, map, voll) {
-  return plan.tage.map(t => `${t.name} (${L.TAGE[t.wtag]}): ` + t.ueb.map(p => `${map.get(p.id) ? voll(map.get(p.id)) : p.id} ${p.s}×${p.von}-${p.bis}`).join(', ')).join('\n');
+  const eine = p => `${map.get(p.id) ? voll(map.get(p.id)) : p.id} ${p.s}×${p.von}-${p.bis}`;
+  return plan.tage.map(t => `${t.name} (${L.TAGE[t.wtag]}): ` + t.ueb.flatMap((p, i) => { const j = partner(t.ueb, i); return j < 0 ? [eine(p)] : j < i ? [] : [`[Supersatz: ${eine(p)} + ${eine(t.ueb[j])}]`]; }).join(', ')).join('\n');
 }
+// Zeitlimit und Supersätze für einen neuen Plan. ss: 'ja', 'nein' oder 'nie' (unter 16, schwanger, Stillzeit). Steht schon einer im Plan, muss Claude ihn zurückgeben können.
+const zeitZeile = d => [d.zeit && `Ein Training soll höchstens ${d.zeit} Minuten dauern, mit Aufwärmen und allen Pausen.`, d.ss === 'ja' ? 'Supersätze sind in Ordnung, wenn es sonst nicht in die Zeit passt. Nimm dafür Gegenmuskeln wie Brust und Rücken, nie zweimal denselben Muskel.' : d.ss === 'nein' ? 'Plane keine neuen Supersätze ein, außer ich wünsche sie mir.' : d.ss && 'Plane keine Supersätze ein.'].filter(Boolean).join(' ');
+const mitSs = d => d.ss !== 'nie' || d.plan.includes('[Supersatz:');
+// Zwei Übungen als Beispiel für den Datenblock, bei Training ohne Geräte zwei ohne Geräte
+const beispiel = d => (/^ma-lat \|/m.test(d.geraete) ? [['hs-brust', 'Brustpresse', 6, 10, 150], ['ma-lat', 'Latzug breit', 8, 12, 150]] : [['kg-liege', 'Liegestütze', 10, 20, 120], ['kg-tisch', 'Rudern unter dem Tisch', 8, 15, 150]]).map(([id, name, wdh_von, wdh_bis, pause_s]) => ({ id, name, saetze: 3, wdh_von, wdh_bis, pause_s, ...(mitSs(d) ? { supersatz: 1 } : {}) }));
 export function leistungText(ws, map, gewichte, voll, ab) {
   const z = [];
   for (const u of map.values()) {
@@ -29,24 +37,25 @@ export const THEMEN = {
 };
 
 export function text(art, d) {
-  const wunsch = d.wunsch?.trim();
+  const wunsch = d.wunsch?.trim(), baby = d.baby && `Wichtig: Ich ${d.baby === 'still' ? 'stille gerade' : 'bin schwanger'}. Plane kein Kaloriendefizit und keine Sätze bis zum Limit${d.baby === 'still' ? '' : ', nimm nichts Rohes vom Tier'} und sag mir, was ich mit meiner Ärztin oder Hebamme klären soll.`;
   if (art === 'frage') return [
     'Du bist mein Kraft- und Ernährungscoach. Antworte auf Deutsch, kurz und konkret, mit klaren nächsten Schritten.',
     'Wenn ich Schmerzen oder Beschwerden beschreibe, sag mir, dass ich das ärztlich abklären lassen soll.',
-    `Meine Frage: ${wunsch || '(hier Frage ergänzen)'}`,
+    `Meine Frage: ${wunsch || '(hier Frage ergänzen)'}`, baby,
     `Mein Trainingsplan:\n${d.plan}`, `Meine Leistungen der letzten drei Monate:\n${d.leistung}`,
     d.volumen && `Sätze pro Muskel in den letzten 7 Tagen: ${d.volumen}`, d.phase, d.pause && `Auszeiten in den letzten sechs Wochen: ${d.pause}. Berücksichtige das bei deinem Rat.`, d.momentum && `Momentum in meiner App: ${d.momentum}`, d.aktiv && `Andere Aktivitäten in den letzten 7 Tagen: ${d.aktiv}`, d.essen && `Essen: ${d.essen}`, d.suppl && `Supplemente, die ich nehme: ${d.suppl}`, d.gewicht && `Körpergewicht: ${d.gewicht}${d.modus ? `, Ziel: ${d.modus}` : ''}`,
   ].filter(Boolean).join('\n\n');
   if (art === 'plan') return [
     'Du bist mein Krafttrainer. Passe meinen Trainingsplan an oder erstelle einen neuen.',
-    `Mein Wunsch: ${wunsch || 'Prüfe meinen Plan und verbessere ihn, wo es sinnvoll ist.'}`,
+    `Mein Wunsch: ${wunsch || 'Prüfe meinen Plan und verbessere ihn, wo es sinnvoll ist.'}`, ...(zeitZeile(d) ? [zeitZeile(d)] : []), ...(baby ? [baby] : []),
     [`Mein aktueller Plan:\n${d.plan}`, d.phase, d.pause && `Auszeiten in den letzten sechs Wochen: ${d.pause}.`].filter(Boolean).join('\n'), `Meine Leistungen der letzten drei Monate:\n${d.leistung}`, d.geraete,
-    'Nimm möglichst Übungen aus der Liste und übernimm ihre id. Satzpausen 120 bis 180 Sekunden. Begründe die Änderungen in höchstens fünf Sätzen.',
-    `${EIN_BLOCK}\n${block({ typ: 'trainingsplan', tage: [{ name: 'Oberkörper A', wochentag: 'Montag', uebungen: [{ id: 'hs-brust', name: 'Brustpresse', saetze: 3, wdh_von: 6, wdh_bis: 10, pause_s: 150 }] }] })}`,
+    `Nimm möglichst Übungen aus der Liste und übernimm ihre id. Satzpausen ${d.zeit ? 'möglichst 120 bis 180 Sekunden, nie unter 90' : '120 bis 180 Sekunden'}. Begründe die Änderungen in höchstens fünf Sätzen.`,
+    ...(mitSs(d) ? ['Das Feld „supersatz“ im Datenblock ist freiwillig: Zwei Übungen direkt hintereinander mit derselben Nummer mache ich im Wechsel. Bei allen anderen lass es weg.'] : []),
+    `${EIN_BLOCK}\n${block({ typ: 'trainingsplan', tage: [{ name: 'Oberkörper A', wochentag: 'Montag', uebungen: beispiel(d) }] })}`,
   ].join('\n\n');
   if (art === 'essensplan') return [
     `Erstelle mir einen Essensplan für sieben Tage. Ziel pro Tag: ${d.ziel}.`,
-    `Meine Wünsche: ${wunsch || 'einfach zu kochen, normale Zutaten aus dem Supermarkt'}`,
+    `Meine Wünsche: ${wunsch || 'einfach zu kochen, normale Zutaten aus dem Supermarkt'}`, ...(baby ? [baby] : []),
     ...(d.suppl ? [`Supplemente, die ich schon nehme: ${d.suppl}`] : []),
     'Gib alle Zutaten roh gewogen in Gramm an, dazu die Nährwerte pro 100 g. Jeder Tag soll Kalorien und Eiweiß auf etwa 5 % genau treffen. Rechne das nach, bevor du antwortest.',
     `${EIN_BLOCK}\n${block({ typ: 'essensplan', tage: [{ wochentag: 'Montag', mahlzeiten: [{ mahlzeit: 'Frühstück', name: 'Haferflocken mit Quark', zutaten: [{ name: 'Haferflocken', gramm: 70, kcal_100: 348, eiweiss_100: 13.2, kh_100: 53.3, fett_100: 6.7 }] }] }] })}`,

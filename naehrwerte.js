@@ -100,6 +100,11 @@ export function satz(a, tag) {
   if (a.hoch) return a.ueber ? `${n} über dem Richtwert.${tag ? ' Ein einzelner Tag macht nichts, auf den Schnitt kommt es an. Für deine Flammen zählt nur, dass du einträgst.' : ''}` : offen ? 'Bis jetzt unter dem Richtwert, ein Teil ist aber unbekannt.' : a.rest ? `Passt, bis zum Richtwert ist noch Platz für ${n}.` : 'Passt, genau am Richtwert.';
   return a.da ? 'Geschafft, das Ziel ist erreicht.' : `Noch ${n} bis zum Ziel.${offen ? ' Vielleicht auch weniger, denn ein Teil ist unbekannt.' : ''}`;
 }
+// Eine Zeile für alle vier: nur, was über dem Richtwert liegt
+export function kurz(s, richt) {
+  const l = FOLGE.map(k => ({ k, ...anzeige(k, s, richt[k]) })), hoch = l.filter(a => a.ueber);
+  return hoch.length ? hoch.map(a => `<span class="hoch">${RICHT[a.k].name} ${a.text}, Richtwert ${a.ziel}</span>`).join('') : l.some(a => a.art !== 'genau') ? 'Soweit bekannt, nichts zu viel' : 'Nichts zu viel';
+}
 const wert = a => `${a.art === 'mindestens' ? '<small>mind.</small> ' : ''}${a.text}`;
 export const spur = a => `<span class="spur"><i style="width:${a.breit}%;background:${a.farbe}"></i></span>`;
 // Vier Felder zum Antippen. d: der Tag oder leer für den Schnitt

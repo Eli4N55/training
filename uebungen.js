@@ -165,6 +165,24 @@ kg-hyper|Rückenstrecker am Gestell|kg|ur ge|bb|zusatz|2.5|10-15|75|Polster unte
 kg-roller|Bauchroller|kg|ba|la|zusatz|0|6-12|75|Bauch fest, nur so weit, wie der Rücken gerade bleibt.
 kg-trx|Rudern am TRX|kg|or|la bi|zusatz|0|10-15|75|Je flacher der Körper, desto schwerer.
 kg-swing|Kettlebell Swings|kg|ge bb|ur|zusatz|4|12-20|75|Kraft kommt aus der Hüfte, Arme bleiben locker.
+kg-liegeknie|Liegestütze auf den Knien|kg|br|tr sv|zusatz|2.5|8-20|90|Von den Knien bis zu den Schultern eine gerade Linie.
+kg-liegefuss|Liegestütze, Füße erhöht|kg|br sv|tr|zusatz|2.5|8-20|120|Füße auf einen Stuhl oder das Sofa, Bauch fest.
+kg-liegeeng|Enge Liegestütze|kg|tr br|sv|zusatz|2.5|8-20|90|Hände unter der Brust, Ellenbogen nah am Körper.
+kg-pike|Pike-Liegestütze|kg|sv|ss tr|zusatz|2.5|6-15|120|Po hoch wie ein Dach, dann den Kopf zwischen die Hände senken.
+kg-dipstuhl|Dips an der Stuhlkante|kg|tr|br sv|zusatz|2.5|8-20|90|Stuhl an die Wand. Nur so tief, bis die Oberarme waagerecht sind.
+kg-knie|Kniebeugen|kg|qu ge|ad|zusatz|2.5|15-30|90|Fersen bleiben unten, Knie zeigen in Richtung der Zehen.
+kg-ausfall|Ausfallschritte|kg|qu ge|bb|zusatz|2.5|10-20|90|Zähl die Wiederholungen je Bein. Oberkörper aufrecht.
+kg-bulg|Bulgarische Kniebeugen|kg|qu ge|bb|zusatz|2.5|8-20|120|Zähl je Bein. Der hintere Fuß liegt auf einem Stuhl.
+kg-bruecke|Beckenheben|kg|ge|bb|zusatz|5|15-30|90|Oben den Po fest anspannen und kurz halten.
+kg-bruecke1|Beckenheben einbeinig|kg|ge bb||zusatz|5|10-20|90|Zähl je Bein. Das Becken bleibt gerade.
+kg-beuger|Beinbeuger mit Handtuch|kg|bb|ge|zusatz|0|8-15|90|Fersen auf ein Handtuch, der Boden muss glatt sein. Der Po bleibt oben.
+kg-wade|Wadenheben auf der Stufe|kg|wa||zusatz|5|15-30|75|Fußballen auf eine Stufe, festhalten, unten voll dehnen.
+kg-superman|Rückenstrecker am Boden|kg|ur|ge or|zusatz|0|12-20|60|Arme und Beine nur wenig anheben, oben kurz halten.
+kg-tuer|Rudern im Türrahmen|kg|or la|bi sh|zusatz|0|12-25|75|Halt dich am Rahmen fest, nie an der Tür. Mehr Schräglage ist schwerer.
+kg-tisch|Rudern unter dem Tisch|kg|or la|bi sh|zusatz|0|8-15|120|Nur mit einem schweren Tisch, der nicht kippt. Kein Glas, kein Klapptisch.
+kg-curl|Bizepscurls mit Handtuch|kg|bi|ua|zusatz|0|10-20|60|Der Fuß steht in der Schlaufe und drückt gegen die Arme.
+kg-beinheblieg|Beinheben im Liegen|kg|ba||zusatz|0|10-20|60|Der untere Rücken bleibt am Boden, sonst die Knie beugen.
+kg-bergsteiger|Bergsteiger|kg|ba|sv qu|zeit|0|20-45|45|Hände unter den Schultern, die Knie abwechselnd zur Brust.
 
 ca-lauf|Laufband|ca|||cardio|0|10-30|0|Tempo so, dass du noch in ganzen Sätzen reden kannst.
 ca-stair|Stairmaster|ca|||cardio|0|10-20|0|Aufrecht stehen, nicht auf die Griffe stützen.
@@ -174,6 +192,18 @@ ca-ruder|Rudergerät Concept2|ca|||cardio|0|5-20|0|Erst Beine, dann Rücken, dan
 ca-air|Air Bike|ca|||cardio|0|5-15|0|Arme und Beine arbeiten zusammen.
 `;
 
+// Diese Übungen gehen ohne Geräte, höchstens mit Stuhl, Tisch, Türrahmen oder Handtuch. Steht als u.ohne an der Übung.
+// hoch und tief: die nächste schwerere und leichtere Übung. mehr und weniger: womit dieselbe schwerer oder leichter wird.
+// acht: worauf man jedes Mal achten muss, damit nichts kippt oder rutscht. teil: Anteil vom Körpergewicht, den man drückt (Ebben und andere 2011). Zählt nur, wenn Gewicht dazukommt.
+const OHNE = {
+  'kg-liegeknie': { hoch: 'kg-liege', weniger: 'Leg die Hände auf eine Tischkante oder an die Wand.', teil: 0.49 }, 'kg-liege': { hoch: 'kg-liegefuss', tief: 'kg-liegeknie', teil: 0.64 }, 'kg-liegefuss': { acht: 'Stell den Stuhl an die Wand, damit er nicht wegrutscht.', tief: 'kg-liege', mehr: 'Lass jetzt drei Sekunden lang ab.', teil: 0.74 },
+  'kg-dipstuhl': { acht: 'Stell den Stuhl an die Wand, damit er nicht wegrutscht.', hoch: 'kg-liegeeng', weniger: 'Stell die Füße näher an den Stuhl.' }, 'kg-liegeeng': { tief: 'kg-dipstuhl', mehr: 'Lass jetzt drei Sekunden lang ab oder stell die Füße auf einen Stuhl.', teil: 0.64 }, 'kg-pike': { mehr: 'Stell jetzt die Füße auf einen Stuhl.', weniger: 'Stell die Füße weiter weg von den Händen.' },
+  'kg-knie': { hoch: 'kg-ausfall', weniger: 'Setz dich auf einen Stuhl ab und steh wieder auf.' }, 'kg-ausfall': { hoch: 'kg-bulg', tief: 'kg-knie' }, 'kg-bulg': { acht: 'Stell den Stuhl an die Wand, damit er nicht wegrutscht.', tief: 'kg-ausfall', mehr: 'Lass jetzt drei Sekunden lang ab oder setz einen vollen Rucksack auf.' },
+  'kg-bruecke': { hoch: 'kg-bruecke1', weniger: 'Stell die Füße näher an den Po.' }, 'kg-bruecke1': { tief: 'kg-bruecke', mehr: 'Stell jetzt den Fuß auf einen Stuhl.' }, 'kg-beuger': { tief: 'kg-bruecke1', mehr: 'Mach es jetzt mit einem Bein.' }, 'kg-wade': { mehr: 'Mach es jetzt mit einem Bein.', weniger: 'Mach es auf dem Boden.' },
+  'kg-superman': { mehr: 'Halte jetzt oben drei Sekunden.', weniger: 'Heb nur die Arme und lass die Beine liegen.' }, 'kg-tuer': { acht: 'Halt dich am Rahmen fest, nie an der Tür.', hoch: 'kg-tisch', weniger: 'Stell dich aufrechter hin.' }, 'kg-tisch': { acht: 'Prüf jedes Mal, ob der Tisch fest steht und nicht kippt.', tief: 'kg-tuer', mehr: 'Stell jetzt die Füße auf einen Stuhl.' }, 'kg-curl': { mehr: 'Drück mit dem Bein stärker dagegen.', weniger: 'Drück mit dem Bein weniger dagegen.' },
+  'kg-crunch': { hoch: 'kg-beinheblieg', weniger: 'Leg die Arme auf die Brust statt an den Kopf.' }, 'kg-beinheblieg': { tief: 'kg-crunch', mehr: 'Lass jetzt drei Sekunden lang ab.' }, 'kg-plank': { mehr: 'Heb jetzt abwechselnd ein Bein an.', weniger: 'Stütz dich auf die Knie.' }, 'kg-seitplank': { mehr: 'Heb jetzt das obere Bein an.', weniger: 'Leg das untere Knie ab.' }, 'kg-bergsteiger': { mehr: 'Zieh die Knie jetzt schneller an.', weniger: 'Geh langsamer, Schritt für Schritt.' },
+};
+
 // Satzpausen: 2 Minuten bei kleinen Übungen, 2,5 bis 3 bei den schweren. In der Tabelle steht noch der frühere, kürzere Wert.
 export const satzpause = p => !p ? 0 : p < 120 ? 120 : p < 150 ? 150 : 180;
 export const UEBUNGEN = T.trim().split('\n').filter(Boolean).map(z => {
@@ -182,7 +212,7 @@ export const UEBUNGEN = T.trim().split('\n').filter(Boolean).map(z => {
   return {
     id, name, gruppe, art, hinweis,
     prim: prim ? prim.split(' ') : [], sek: sek ? sek.split(' ') : [],
-    schritt: Number(schritt), von, bis, pause: satzpause(Number(pause)), pauseAlt: Number(pause),
+    schritt: Number(schritt), von, bis, pause: satzpause(Number(pause)), pauseAlt: Number(pause), ...(OHNE[id] ? { ohne: OHNE[id] } : {}),
   };
 });
 
@@ -205,9 +235,12 @@ export const NAMENSHILFE = {
   'deadlift': 'lh-kreuz', 'romanian deadlift': 'lh-rdl', 'rdl': 'lh-rdl', 'hip thrusts': 'lh-hip', 'hip thrust': 'lh-hip',
   'bulgarian split squat': 'kh-bulg', 'lunges': 'kh-ausfall', 'calf raise': 'ma-wadesteh', 'wadenheben': 'ma-wadesteh',
   'seated calf raise': 'hs-wade', 'biceps curl': 'kh-curl', 'bizepscurls kurzhantel': 'kh-curl', 'kurzhantelcurls': 'kh-curl',
+  'preacher curls': 'ma-scott', 'preacher curl': 'ma-scott', 'preacher curls maschine': 'ma-scott', 'preacher curls sz stange': 'lh-scott',
   'hammer curls': 'kh-hammer', 'hammer curl': 'kh-hammer', 'triceps pushdown': 'ka-trizeps', 'trizepsdrucken': 'ka-trizeps',
   'trizepsdrucken kabel': 'ka-trizeps', 'overhead triceps extension': 'ka-ueberkopf', 'face pull': 'ka-face',
   'abduktoren': 'ma-abd', 'adduktoren': 'ma-add', 'abductor': 'ma-abd', 'adductor': 'ma-add',
   'leg raises': 'kg-beinheben', 'hanging leg raise': 'kg-beinheben', 'cable crunch': 'ka-crunch', 'crunch maschine': 'ma-bauch',
+  'knee push ups': 'kg-liegeknie', 'decline push ups': 'kg-liegefuss', 'diamond push ups': 'kg-liegeeng', 'close grip push ups': 'kg-liegeeng', 'pike push ups': 'kg-pike', 'bench dips': 'kg-dipstuhl', 'bodyweight squat': 'kg-knie', 'air squat': 'kg-knie', 'kniebeugen ohne gewicht': 'kg-knie',
+  'glute bridge': 'kg-bruecke', 'single leg glute bridge': 'kg-bruecke1', 'inverted row': 'kg-tisch', 'superman': 'kg-superman', 'lying leg raise': 'kg-beinheblieg', 'mountain climbers': 'kg-bergsteiger',
   'push ups': 'kg-liege', 'liegestutz': 'kg-liege', 'dip': 'kg-dips', 'dips': 'kg-dips', 'hyperextensions': 'kg-hyper',
 };
