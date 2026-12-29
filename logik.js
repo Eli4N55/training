@@ -172,9 +172,15 @@ export const schrittStufe = n => !(n > 0) ? null : n < 5000 ? 4000 : n < 8000 ? 
 // Schwangerschaft und Stillzeit: kcal am Tag dazu nach der Deutschen Gesellschaft für Ernährung, bei normalem Gewicht vorher und gleicher Bewegung
 export const BABY = { 1: ['Schwanger, Monat 1 bis 3', 0], 2: ['Monat 4 bis 6', 250], 3: ['ab Monat 7', 500], 4: ['Ich stille', 500] };
 export const istBaby = p => p?.g === 'w' && Object.hasOwn(BABY, p.baby || ''), babyPlus = p => istBaby(p) ? BABY[p.baby][1] : 0;
-export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart, baby } = {}) {
+// Wer regelmäßig trainiert, verbraucht in Ruhe mehr, als Mifflin-St Jeor schätzt (O'Neill und andere 2023). Die Formel von ten Haaf und Weijs 2014 passt dort besser, stammt aber von 18- bis 35-Jährigen
+// mit rund neun Stunden Sport pro Woche. Für Geübte ab drei Trainings nimmt die App darum die Mitte aus beiden. Zurück kommt nur, was dazukommt.
+function sportlich({ g, kg, cm, alter, sport, baby, geuebt }) {
+  if (!geuebt || !(sport >= 3) || alter < 18 || alter > 40 || kg / (cm / 100) ** 2 >= 27 || istBaby({ g, baby })) return 0; const w = g === 'w' ? 0 : 1;
+  return Math.max(0, ((49.94 * kg + 24.59053 * cm - 34.014 * alter + 799.257 * w + 122.502) / 4.184 - (10 * kg + 6.25 * cm - 5 * alter + (w ? 5 : -161))) / 2);
+}
+export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart, baby, geuebt } = {}) {
   if (!(kg > 25 && kg <= 300 && cm >= 100 && cm <= 250 && alter >= 5 && alter <= 110)) return null; // Tippfehler ergeben kein Ziel
-  const jung = alter < 18, grund = jung ? (g === 'w' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2) : 10 * kg + 6.25 * cm - 5 * alter + (g === 'w' ? -161 : 5);
+  const jung = alter < 18, grund = jung ? (g === 'w' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2) : 10 * kg + 6.25 * cm - 5 * alter + (g === 'w' ? -161 : 5) + sportlich({ g, kg, cm, alter, sport, baby, geuebt });
   const alltag = grund * ((jung ? 1.45 : 1.3) + (hart ? 0.25 : 0)), gehen = kg * 0.36 * (schritte > 0 ? schritte : 6500) / 1000, training = kg * 0.5 * (sport ?? 3);
   const plus = babyPlus({ g, baby }); return { grund, alltag, gehen, training, umsatz: alltag + gehen + training + plus, jung, ...(plus ? { plus } : {}) };
 }

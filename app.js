@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.8.1';
+const VERSION = '2.8.2';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -909,7 +909,8 @@ function etListe({ s, art, ruht }) {
     ${s.hinten > 2 || s.fertig && Math.abs(s.weg) > 2 ? '<button class="knopf zwei" style="margin-top:12px" data-a="etappe-neu">Ab heute neu einteilen</button>' : ''}</section>`;
 }
 // Ohne eigene Angabe zählen die Trainingstage aus dem Plan
-const persVoll = p => p && { ...p, sport: p.sport ?? S.plan.tage.length };
+const geuebt = () => S.plan.wunsch ? S.plan.wunsch.stufe === 'geuebt' : alleW().filter(w => w.ende && !w.start0).length >= 50;
+const persVoll = p => p && { ...p, sport: p.sport ?? S.plan.tage.length, geuebt: geuebt() };
 // Der gelernte Verbrauch ist der Start. Ändern sich Schritte oder Trainings, wandert er um den Unterschied mit.
 function startKcal(p) {
   const f = K.formel(persVoll(p)), a = S.einst.person; if (!S.verb?.kcal) return f;
@@ -1028,7 +1029,7 @@ const BL = {
     if (s === 2) { const w = (k, v, t, u) => `<button class="wahl" data-a="pl-wert" data-k="${k}" data-w="${v}" aria-pressed="${p[k] === v}"><span><b>${t}</b><small>${u}</small></span></button>`; return { t: 'Noch zwei Fragen', r: `${kopf}<h2>Wie viel Erfahrung hast du?</h2>${w('stufe', 'neu', 'Neu dabei', 'Weniger als ein halbes Jahr oder nach langer Pause')}${w('stufe', 'geuebt', 'Geübt', 'Ich trainiere seit mindestens einem halben Jahr')}<section class="block"><h2>Wo trainierst du?</h2>${w('ort', 'studio', 'Im Fitnessstudio', 'Mit Geräten und Kabelzügen')}${w('ort', 'zuhause', 'Zu Hause', 'Mit Kurzhanteln und einer Bank')}${w('ort', 'ohne', 'Ohne Geräte', 'Nur dein Körper, dazu Stuhl, Tisch und Türrahmen')}</section><p class="leise klein" style="margin-top:16px">Hast du Schmerzen, eine Krankheit oder bist schwanger, sprich vorher mit deiner Ärztin oder deinem Arzt.</p>`, f: fuss(weiter(plWeiter(2, 1) === 3 ? 'Plan ansehen' : 'Weiter')) }; }
     if (s === 'menge') return { t: 'Wiederholungen und Sätze', r: `${kopf}${mengeFrage('bereich', p.ber ||= { von: 8, bis: 12, s: 0 }, !!JU.stufe(p.ich.alter))}`, f: fuss(weiter('Plan ansehen')) };
     const wunsch = p.ber || S.einst.bereich, T = p.plan ||= (l => wunsch ? l.map(t => ({ ...t, ueb: bereichAuf(t.ueb, wunsch) })) : l)(PL.erstelle(planWunsch(p), UM)), v = PL.saetzeJeTeil(T, UM), fok = new Set(p.ziele.flatMap(z => PL.ZIELE[z][1])), max = Math.max(...Object.values(v));
-    return { t: 'Dein Plan', r: `${kopf}<p>${p.ziele.length ? `<b>${esc(p.ziele.map(z => PL.ZIELE[z][0]).join(', '))}</b> ${p.ziele.length > 1 ? 'kommen' : 'kommt'} zuerst und ${p.ziele.length > 1 ? 'bekommen' : 'bekommt'} die meisten Sätze.` : 'Der ganze Körper wird gleichmäßig trainiert.'}</p>${zeitErgebnis(p, T)}
+    return { t: 'Dein Plan', r: `${kopf}<p>${p.ziele.length ? `<b>${esc(p.ziele.map(z => PL.ZIELE[z][0]).join(', '))}</b> ${p.ziele.length > 1 ? 'kommen' : 'kommt'} zuerst und ${p.ziele.length > 1 ? 'bekommen' : 'bekommt'} die meisten Sätze.` : 'Der ganze Körper wird gleichmäßig trainiert.'}</p>${zeitErgebnis(p, T)}${plStart(p)}
       ${T.map(t => `<section class="tafel" style="margin-top:12px"><div class="zeile"><h2>${L.TAGE[t.wtag]}</h2><span class="marke">${dauerText(t.ueb)}</span></div><p class="leise" style="margin:-8px 0 8px">${t.name}</p><ul class="uebersicht">${t.ueb.map((x, i) => `<li class="${ssKlasse(t.ueb, i)}"><span>${ssMarke(t.ueb, i)}${esc(U(x.id).name)}${x.f ? ' <i class="marke fok">Schwerpunkt</i>' : ''}</span><span class="z">${mehrzahl(x.s, 'Satz', 'Sätze')}</span></li>`).join('')}</ul></section>`).join('')}
       <section class="block"><h2>Sätze pro Woche</h2><p class="leise klein" style="margin-bottom:10px">Muskeln, die nur mithelfen, zählen halb.${fok.has('quads') && !fok.has('po') ? ' Der Po arbeitet bei fast allen Beinübungen voll mit, darum hat er hier so viele Sätze.' : ''}</p>${Object.entries(v).map(([k, x]) => `<div class="cwoche"><span>${PL.TEILE[k][0]}</span><div class="spur"><i style="width:${x / max * 100}%;background:${fok.has(k) ? 'var(--akzent)' : 'var(--linie2)'}"></i></div><span class="z">${fmt(x, 1)}</span></div>`).join('')}</section>
       ${JU.leicht(planAlter(), p.stufe) ? jungWarum() : ''}${p.ort === 'ohne' ? ohneGeraete(v, p.ziele, n, p.stufe) : ''}<section class="block"${JU.leicht(planAlter(), p.stufe) ? ' hidden' : ''}><h2>Warum so?</h2><div class="stapel"><p>Ab etwa zehn Sätzen pro Muskel und Woche wachsen Muskeln besonders gut, unter vier tut sich wenig. Darum bekommt dein Schwerpunkt am meisten, und der Rest fällt nicht zurück.</p><p>Was du zuerst trainierst, wird schneller stärker. Für das Wachstum allein ist die Reihenfolge egal.</p><p class="leise klein">Quellen: American College of Sports Medicine 2026, Pelland und andere 2026, Remmert und andere 2025.</p></div></section>`,
@@ -1431,7 +1432,7 @@ const ICH = { alter: [10, 100, 'dein Alter in Jahren'], cm: [120, 230, 'deine Gr
 const ichOk = r => { const f = ichFalsch(), g = V.frisch && !V.pl.schritt && r > 0 && !V.pl.ich.g; if (f) toast(`Prüf ${f[1][2]}.`); else if (g) toast('Tippe oben noch an, ob Mann oder Frau.'); return !f && !g; };
 function ichMerken() {
   const { g, alter, cm, kg } = V.pl?.ich || {}; if (ichFalsch() || ![g, alter, cm, kg].some(x => x != null)) return;
-  S.einst.person = { ...S.einst.person, ...Object.fromEntries(Object.entries({ g, alter, cm, ...(V.pl.ich.bauch > 40 ? { bauch: V.pl.ich.bauch, bauchD: iso() } : {}) }).filter(([, x]) => x != null)) }; if (alter) delete S.einst.person.alterD; sichere('einst'); if (kg) { gewichtSetzen(iso(), kg); sichere('kg'); } alterAnwenden();
+  S.einst.person = { ...S.einst.person, ...Object.fromEntries(Object.entries({ g, alter, cm, ...(V.pl.schritte ? { schritte: Number(V.pl.schritte) } : {}), ...(V.pl.ich.bauch > 40 ? { bauch: V.pl.ich.bauch, bauchD: iso() } : {}) }).filter(([, x]) => x != null)) }; if (alter) delete S.einst.person.alterD; sichere('einst'); if (kg) { gewichtSetzen(iso(), kg); sichere('kg'); } alterAnwenden();
 }
 const gewichtSetzen = (d, kg) => { S.kg = [...S.kg.filter(x => x.d !== d), { d, kg }].sort((a, b) => a.d < b.d ? -1 : 1); };
 
@@ -2074,11 +2075,17 @@ const ssSchalter = (i, an) => `<label class="schalter zss"><span>Supersätze nut
 // Das Ziel fragt die App nur beim allerersten Einrichten, danach steht es unter „Ziel und Kalorien“. Wer noch ohne Kalorien rechnet, wird nicht gefragt.
 const plSchritte = () => [0, ...(V.frisch && !ohneKcal({ alter: V.pl?.ich?.alter }) ? ['ziel'] : []), 'zeit', 1, 2, ...(V.frisch && JU.stufe(V.pl?.ich?.alter) !== 2 ? ['menge'] : []), 3], plWeiter = (s, r) => { const l = plSchritte(); return l[Math.max(0, Math.min(l.length - 1, l.indexOf(s) + r))]; };
 const plEmpf = () => { const i = V.pl.ich; return i.cm && i.kg && i.alter ? K.startModus({ ...i, g: i.g || 'm' }) : null; };
+// Womit die App anfängt zu rechnen, steht vor dem Bestätigen beim Plan
+function plStart(p) {
+  const i = p.ich; if (!plSchritte().includes('ziel') || !(i.alter && i.cm && i.kg)) return ''; const modus = p.modus || (JU.stufe(i.alter) ? 'reko' : plEmpf()?.modus) || 'reko', person = { ...i, g: i.g || 'm', schritte: Number(p.schritte) || undefined, sport: p.tage.length, geuebt: p.stufe === 'geuebt' }, kcal = K.formel(person), z = kcal && K.neuesZiel({ v: { kcal }, modus, kg: i.kg, cm: i.cm, alter: i.alter, person, frei: true });
+  return z ? `<section class="tafel" style="margin-top:12px"><h2>Zum Start ${fmt(z.kcal)} kcal am Tag</h2><p class="leise" style="margin-top:6px">${fmt(z.e)} g Eiweiß. Dein Verbrauch liegt geschätzt bei ${fmt(Math.round(kcal / 10) * 10)} kcal. Das kann einige hundert daneben liegen. Trag Essen und Gewicht ein, dann wird es jede Woche genauer.</p></section>` : '';
+}
 function plZiel(p) {
   const j = JU.stufe(p.ich.alter), e = j ? null : plEmpf(), w = p.modus || e?.modus || 'reko', T3 = { abnehmen: ['Abnehmen', 'Fett verlieren und die Kraft behalten'], aufbau: ['Zunehmen und stärker werden', 'Aufbau: etwas mehr essen, damit Muskeln wachsen'], reko: ['Rekomposition', 'Gewicht halten, Muskeln aufbauen und Fett abbauen'], halten: ['Halten', 'So bleiben, wie du bist'] };
   const knopf = (k, v, an, t, u, gut) => `<button class="wahl" data-a="pl-wert" data-k="${k}" data-w="${v}" aria-pressed="${an}"><span><b>${t}</b><small>${u}</small></span>${gut ? '<i class="empf">Empfohlen</i>' : ''}</button>`;
   return `<h2>Was ist dein Ziel?</h2>${e ? `<p class="leise" style="margin:6px 0 14px">${esc(e.text)}</p>` : `<p class="leise" style="margin:6px 0 14px">${j ? 'Unter 18 plant die App kein Kaloriendefizit, dein Körper wächst noch.' : 'Mit Alter, Größe und Gewicht aus dem ersten Schritt empfiehlt dir die App, was passt.'}</p>`}
     ${e && p.ich.kg / (p.ich.cm / 100) ** 2 >= 25 && p.ich.kg / (p.ich.cm / 100) ** 2 < 30 ? `<div style="margin-bottom:14px">${zahlfeld('Bauchumfang in cm, zwischen Rippen und Hüfte', 'plich', p.ich.bauch, 'data-k="bauch" placeholder="wenn du es weißt"')}</div>` : ''}${Object.entries(T3).filter(([k]) => !j || k !== 'abnehmen').map(([k, [t, u]]) => knopf('modus', k, w === k, t, u, e?.modus === k)).join('')}
+    <section class="block"><h2>Wie viele Schritte gehst du am Tag?</h2><p class="leise" style="margin:6px 0 12px">Danach richten sich deine Kalorien zum Start. Dein iPhone zeigt es in der App Health.</p><div class="chips um">${L.SCHRITTE.map(([n, t]) => chip('pl-wert', n, t, Number(p.schritte) === n, 'data-k="schritte"')).join('')}</div></section>
     ${j ? '' : `<section class="block"><h2>In welcher Woche startest du?</h2><p class="leise" style="margin:6px 0 14px">Das Training läuft in Runden. Bist du schon mitten in einer, zum Beispiel aus einer anderen App, wähl deine Woche.</p>${[['normal', 'Normal', 'Von vorn anfangen, 2 in Reserve'], ['over', 'Overreaching', 'Schwerer, nur 1 in Reserve'], ['peak', 'Peak Week', 'Die schwerste Woche, alles geben'], ['deload', 'Deload', 'Leichte Woche zum Erholen']].map(([k, t, u]) => knopf('woche', k, (p.woche || 'normal') === k, t, u, k === 'normal')).join('')}</section>`}`;
 }
 const plPunkte = s => { const l = plSchritte(), n = l.indexOf(s); return `<div class="plschritte" role="img" aria-label="Schritt ${n + 1} von ${l.length}">${l.map((_, i) => `<i class="${i <= n ? 'an' : ''}"></i>`).join('')}</div>`; };
