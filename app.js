@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.8.0';
+const VERSION = '2.8.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -366,7 +366,7 @@ const kfaJetzt = () => K.kfaHeute(S.kfa, iso(), kgJetzt(), kgAm, S.einst.person?
 const phasenWochen = () => phaseSeit() ? Math.floor(L.abstand(phaseSeit(), iso()) / 7) : 0;
 // Einen abgelehnten Wechsel schlägt die App erst nach vier Wochen wieder vor. Wer beim Halten bleiben will, wird nicht mehr gefragt.
 const abgelehnt = m => S.einst.nein?.m === m && (S.einst.nein.immer || L.abstand(S.einst.nein.d, iso()) < 28);
-const empfehlung = () => { const p = S.einst.person || {}, m = momentumJetzt(); if (baby()) return { modus: S.einst.modus, text: BABYPAUSE }; return K.empfehleModus({ modus: S.einst.modus, vorher: S.einst.vorher, kg: kgJetzt(), cm: p.cm, alter: p.alter, g: p.g, kfa: kfaJetzt(), wochen: phasenWochen(), progression: m.progression.wert, ...etWunsch() }); };
+const empfehlung = () => { const p = S.einst.person || {}, m = momentumJetzt(); if (baby()) return { modus: S.einst.modus, text: BABYPAUSE }; return K.empfehleModus({ modus: S.einst.modus, vorher: S.einst.vorher, kg: kgJetzt(), cm: p.cm, alter: p.alter, g: p.g, bauch: p.bauch && L.abstand(p.bauchD || '2000-01-01', iso()) < 120 ? p.bauch : null, kfa: kfaJetzt(), wochen: phasenWochen(), progression: m.progression.wert, ...etWunsch() }); };
 
 const satzZahl = w => w.ueb.reduce((a, e) => a + e.saetze.filter(s => s.ok).length, 0);
 function aktivStand() { const a = S.aktiv, g = a.ueb.reduce((x, e) => x + e.saetze.length, 0); return `<b class="zahl">${satzZahl(a)} von ${g}</b> Sätzen erledigt`; }
@@ -985,7 +985,7 @@ const BL = {
   ziel() {
     const p = V.pers ||= persNeu(), j = JU.stufe(p.alter); if (ohneKcal(p)) return jungZiel(p);
     return { t: 'Ziel und Kalorien', r: `<div class="stapel"><div class="segment">${[['m', 'Mann'], ['w', 'Frau']].map(([k, t]) => `<button data-a="pers" data-k="g" data-w="${k}" aria-pressed="${p.g === k}">${t}</button>`).join('')}</div>
-      <div class="paar">${zahlfeld('Alter', 'pers', p.alter, 'data-k="alter"')}${zahlfeld('Größe in cm', 'pers', p.cm, 'data-k="cm"')}</div><div class="paar">${zahlfeld('Körpergewicht in kg', 'pers', p.kg, 'data-k="kg"')}${j || L.istBaby(p) ? '' : zahlfeld('Körperfett in %', 'pers', p.kfa, 'data-k="kfa" placeholder="wenn bekannt"')}</div>${p.alter < 18 || L.istBaby(p) ? '' : '<button class="knopf zwei kl auto" data-a="kfas-auf" data-w="ziel">Körperfett schätzen</button>'}
+      <div class="paar">${zahlfeld('Alter', 'pers', p.alter, 'data-k="alter"')}${zahlfeld('Größe in cm', 'pers', p.cm, 'data-k="cm"')}</div><div class="paar">${zahlfeld('Körpergewicht in kg', 'pers', p.kg, 'data-k="kg"')}${j || L.istBaby(p) ? '' : zahlfeld('Körperfett in %', 'pers', p.kfa, 'data-k="kfa" placeholder="wenn bekannt"')}</div>${j || L.istBaby(p) ? '' : zahlfeld('Bauchumfang in cm, zwischen Rippen und Hüfte', 'pers', p.bauch, 'data-k="bauch" placeholder="wenn bekannt"')}${p.alter < 18 || L.istBaby(p) ? '' : '<button class="knopf zwei kl auto" data-a="kfas-auf" data-w="ziel">Körperfett schätzen</button>'}
       ${L.istBaby(p) || p.g === 'w' && !(p.alter < 14 || p.alter > 55) ? `<div class="feld"><span>Schwanger oder stillend?</span><div class="chips um">${[['', ['Nein']], ...Object.entries(L.BABY)].map(([k, [t]]) => chip('pers', k, t, (L.istBaby(p) ? String(p.baby) : '') === k, 'data-k="baby"')).join('')}</div></div>` : ''}${L.istBaby(p) ? `<div class="hinweis"><p>${['essen', 'training', 'arzt'].map(k => K.babyText(p)[k]).join('</p><p style="margin-top:8px">')}</p></div>` : ''}
       <div class="feld"><span>Schritte am Tag, im Schnitt</span><div class="chips um">${L.SCHRITTE.map(([n, t]) => chip('pers', n, t, L.schrittStufe(p.schritte) === n, 'data-k="schritte"')).join('')}</div></div>
       <div class="feld"><span>Trainings pro Woche</span><div class="chips um">${[0, 1, 2, 3, 4, 5, 6].map(n => chip('pers', n, n === 6 ? '6 oder mehr' : n, Math.min(6, p.sport ?? S.plan.tage.length) === n, 'data-k="sport"')).join('')}</div></div>
@@ -1431,7 +1431,7 @@ const ICH = { alter: [10, 100, 'dein Alter in Jahren'], cm: [120, 230, 'deine Gr
 const ichOk = r => { const f = ichFalsch(), g = V.frisch && !V.pl.schritt && r > 0 && !V.pl.ich.g; if (f) toast(`Prüf ${f[1][2]}.`); else if (g) toast('Tippe oben noch an, ob Mann oder Frau.'); return !f && !g; };
 function ichMerken() {
   const { g, alter, cm, kg } = V.pl?.ich || {}; if (ichFalsch() || ![g, alter, cm, kg].some(x => x != null)) return;
-  S.einst.person = { ...S.einst.person, ...Object.fromEntries(Object.entries({ g, alter, cm }).filter(([, x]) => x != null)) }; if (alter) delete S.einst.person.alterD; sichere('einst'); if (kg) { gewichtSetzen(iso(), kg); sichere('kg'); } alterAnwenden();
+  S.einst.person = { ...S.einst.person, ...Object.fromEntries(Object.entries({ g, alter, cm, ...(V.pl.ich.bauch > 40 ? { bauch: V.pl.ich.bauch, bauchD: iso() } : {}) }).filter(([, x]) => x != null)) }; if (alter) delete S.einst.person.alterD; sichere('einst'); if (kg) { gewichtSetzen(iso(), kg); sichere('kg'); } alterAnwenden();
 }
 const gewichtSetzen = (d, kg) => { S.kg = [...S.kg.filter(x => x.d !== d), { d, kg }].sort((a, b) => a.d < b.d ? -1 : 1); };
 
@@ -1541,6 +1541,7 @@ const A = {
     // Auch von Hand nie unter das Minimum und unter 18 kein Defizit
     const unten = Math.min(K.mindestens(persVoll(p)), frisch?.kcal ?? Infinity); if (z.kcal < unten) return toast(`${p.alter < 18 ? 'Unter 18 plant die App kein Defizit. ' : 'Das ist zu wenig für dich und dein Training. '}Nimm mindestens ${fmt(unten)} kcal.`);
     const { modus: m0, kfa, kfas, ...person } = p, modus = frisch?.modus || (m0 === 'abnehmen' && !(p.alter >= 18) ? 'halten' : m0), neu = Object.fromEntries(MAKRO.map(k => [k, Math.round(z[k])]));
+    if (person.bauch !== S.einst.person?.bauch) person.bauchD = iso();
     if (L.istBaby(person)) delete person.babyBis; else if (baby()) person.babyBis = iso();
     // Schritte oder Trainings geändert: Der gelernte Verbrauch wandert mit
     const mit = S.verb?.kcal ? startKcal(p) - S.verb.kcal : 0; if (Math.abs(mit) > 1) { S.verb = { ...S.verb, kcal: S.verb.kcal + mit }; sichere('verb'); }
@@ -1785,6 +1786,7 @@ const I = {
   antwort: v => { V.blatt.at(-1).text = v; },
 };
 const W = {
+  plich: el => { if (el.dataset.k === 'bauch') { delete V.pl.modus; blatt(); } },
   'zyk-an': el => { S.zyk.an = el.checked; zykSpeichern(); }, auto: el => { S.einst.auto = el.checked; sichere('einst'); },
   abfrage: el => { S.einst.abfrage = el.checked; sichere('einst'); }, flammen: el => { S.einst.flammen = el.checked; sichere('einst'); zeichne(); }, tipps: el => { S.einst.tipps = el.checked; sichere('einst'); zeichne(); }, ton: el => { S.einst.ton = el.checked; sichere('einst'); }, wach: el => { S.einst.wach = el.checked; sichere('einst'); wachbleiben(); }, einspielen: el => { const f = el.files[0]; el.value = ''; if (f) einspielen(f); }, zuordnen: el => { V.imp.karte[V.imp.d.neu[el.dataset.n]] = el.value; },
   etappen: el => { S.einst.etappen = el.checked; sichere('einst'); zeichne(); },
@@ -2076,7 +2078,7 @@ function plZiel(p) {
   const j = JU.stufe(p.ich.alter), e = j ? null : plEmpf(), w = p.modus || e?.modus || 'reko', T3 = { abnehmen: ['Abnehmen', 'Fett verlieren und die Kraft behalten'], aufbau: ['Zunehmen und stärker werden', 'Aufbau: etwas mehr essen, damit Muskeln wachsen'], reko: ['Rekomposition', 'Gewicht halten, Muskeln aufbauen und Fett abbauen'], halten: ['Halten', 'So bleiben, wie du bist'] };
   const knopf = (k, v, an, t, u, gut) => `<button class="wahl" data-a="pl-wert" data-k="${k}" data-w="${v}" aria-pressed="${an}"><span><b>${t}</b><small>${u}</small></span>${gut ? '<i class="empf">Empfohlen</i>' : ''}</button>`;
   return `<h2>Was ist dein Ziel?</h2>${e ? `<p class="leise" style="margin:6px 0 14px">${esc(e.text)}</p>` : `<p class="leise" style="margin:6px 0 14px">${j ? 'Unter 18 plant die App kein Kaloriendefizit, dein Körper wächst noch.' : 'Mit Alter, Größe und Gewicht aus dem ersten Schritt empfiehlt dir die App, was passt.'}</p>`}
-    ${Object.entries(T3).filter(([k]) => !j || k !== 'abnehmen').map(([k, [t, u]]) => knopf('modus', k, w === k, t, u, e?.modus === k)).join('')}
+    ${e && p.ich.kg / (p.ich.cm / 100) ** 2 >= 25 && p.ich.kg / (p.ich.cm / 100) ** 2 < 30 ? `<div style="margin-bottom:14px">${zahlfeld('Bauchumfang in cm, zwischen Rippen und Hüfte', 'plich', p.ich.bauch, 'data-k="bauch" placeholder="wenn du es weißt"')}</div>` : ''}${Object.entries(T3).filter(([k]) => !j || k !== 'abnehmen').map(([k, [t, u]]) => knopf('modus', k, w === k, t, u, e?.modus === k)).join('')}
     ${j ? '' : `<section class="block"><h2>In welcher Woche startest du?</h2><p class="leise" style="margin:6px 0 14px">Das Training läuft in Runden. Bist du schon mitten in einer, zum Beispiel aus einer anderen App, wähl deine Woche.</p>${[['normal', 'Normal', 'Von vorn anfangen, 2 in Reserve'], ['over', 'Overreaching', 'Schwerer, nur 1 in Reserve'], ['peak', 'Peak Week', 'Die schwerste Woche, alles geben'], ['deload', 'Deload', 'Leichte Woche zum Erholen']].map(([k, t, u]) => knopf('woche', k, (p.woche || 'normal') === k, t, u, k === 'normal')).join('')}</section>`}`;
 }
 const plPunkte = s => { const l = plSchritte(), n = l.indexOf(s); return `<div class="plschritte" role="img" aria-label="Schritt ${n + 1} von ${l.length}">${l.map((_, i) => `<i class="${i <= n ? 'an' : ''}"></i>`).join('')}</div>`; };

@@ -73,6 +73,7 @@ export function neuesZiel({ v, modus, kg, cm, alter, altes, person, frei = false
   const ab65 = alter >= 65 && m === 'abnehmen' && bmi > 0 && bmi < 27 && altes?.kcal > 0 && !frei; if (ab65) soll = Math.max(soll, altes.kcal);
   // Wer wächst, nimmt zu und vergisst beim Eintragen viel. Beides sieht für die App wie ein kleiner Verbrauch aus. Darum senkt der Check-in unter 18 nie, und ein neu gerechnetes Ziel liegt nie unter der Formel.
   const kind = alter > 0 && alter < 18; if (kind) soll = Math.max(soll, frei || !altes?.kcal ? person && formel(person) || 0 : Math.max(altes.kcal, person ? mindestens(person) : 0));
+  if (m === 'abnehmen') soll = Math.max(soll, v.kcal - 500); // Mehr Defizit kostet im Schnitt Muskeln (Murphy und Koehler 2022)
   soll = r10(soll); if (altes?.kcal && !frei && Math.abs(soll - altes.kcal) < 40) return { kcal: altes.kcal, e: altes.e, k: altes.k, f: altes.f, modus: m, jung, leicht, kind, ab65 };
   const kgE = bmi > 25 ? 25 * (cm / 100) ** 2 : kg; // Körperfett braucht kein Eiweiß: Für Eiweiß und Fett zählt nur das Gewicht bis BMI 25, sonst bleibt beim Abnehmen kaum Platz für anderes
   // Unter 18 gilt das Eiweiß aus jung.js, und was dazukommt, sind Kohlenhydrate
@@ -122,7 +123,14 @@ export function kfaHeute(liste, heute, kg, kgAm, g) {
 // geschafft: -1 beim Abnehmen erreicht, 1 beim Zunehmen erreicht. Dann rät die App nicht mehr, darüber hinaus weiterzumachen.
 // Ab 65 raten Fachleute bei leichtem Übergewicht vom Abnehmen ab, weil Muskeln und Kraft verloren gehen (ESPEN 2022, Geriatrie). Darum schlägt die App es erst ab BMI 30 vor und hört bei 27 auf.
 const AB65 = 'Ab 65 kostet Abnehmen leicht Muskeln und Kraft. Ohne starkes Übergewicht ist es besser, das Gewicht zu halten und stärker zu werden.';
-export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, wochen = 0, progression, vorher, wunsch, geschafft = 0 }) {
+// Ohne Körperfett sagt der BMI bei Trainierten wenig. Darum zählt der Bauchumfang: ab der halben Körpergröße ist es zu viel Bauchfett (NICE NG246, gilt für Frauen, Männer und bei viel Muskeln).
+// Fehlt auch der, gilt eine Grenze nach Alter, ab der im Schnitt zu viel Körperfett da ist (Tabelle aus PMC4672357, 2993 Erwachsene). Ab BMI 30 ist es fast immer Fett.
+export const bauchZuViel = (bauch, cm) => bauch > 40 && cm > 120 ? bauch / cm >= 0.5 : null;
+const bmiGrenze = (g, alter) => alter < 30 ? g === 'w' ? 27 : 28 : alter < 40 ? 27 : 25.8;
+function zuViel({ bmi, g, alter, bauch, cm }) { if (bmi >= 30) return true; if (bmi < 25) return false; return bauchZuViel(bauch, cm) ?? bmi >= bmiGrenze(g, alter); }
+// Unterer Teil des normalen Bereichs. Eine feste Grenze aus Studien gibt es dafür nicht, das ist ein Richtwert der App.
+const eherLeicht = (kg, cm, g) => kg / (cm / 100) ** 2 < (g === 'w' ? 20 : 21);
+export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, bauch, wochen = 0, progression, vorher, wunsch, geschafft = 0 }) {
   if (alter > 0 && alter < 18) {
     // Größe und Gewicht bewertet die App hier nicht, die Grenzen für Erwachsene passen nicht. Nur die Zeit zählt: Ein Aufbau läuft höchstens 16 Wochen am Stück.
     if (modus === 'aufbau' && wochen >= 16) return { modus: 'reko', text: `Du isst seit ${wochen} Wochen extra viel. Mach eine Pause vom Aufbau, stärker wirst du trotzdem.` };
@@ -156,15 +164,15 @@ export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, wochen = 
     if (wochen < 2) return { modus, text: 'Kurze Pause nach dem Defizit. Dein Körper stellt sich auf mehr Essen ein.', weiter: [fertig ? 'Aufbau' : cutGeht ? 'Abnehmen' : 'Rekomposition', 'nach zwei Wochen'] };
     return fertig ? { modus: 'aufbau', text: `${F}Du bist schlank genug für den nächsten Aufbau. Mit einem kleinen Überschuss wachsen Muskeln am besten. Bist du zufrieden, wie es ist, bleib einfach bei Halten.` } : cutGeht ? { modus: 'abnehmen', text: `${F}Die Pause ist vorbei, das Abnehmen kann weitergehen.` } : { modus: 'reko', text: `${F}Die Pause ist vorbei. ${statt}` };
   }
-  if (!(geschafft < 0) && cutGeht && (kfa ? kfa >= G.cutAb : kg > z.normBis + 3)) return { modus: 'abnehmen', text: `${F}Etwas Fett abbauen bringt dir gerade am meisten.${alt ? ' Besprich das vorher mit deinem Arzt, denn ab 65 gehen dabei leichter Muskeln verloren.' : ''}${messen}` };
+  if (!(geschafft < 0) && cutGeht && (kfa ? kfa >= G.cutAb : alt ? kg > z.normBis + 3 : zuViel({ bmi, g, alter, bauch, cm }))) return { modus: 'abnehmen', text: `${F}${!kfa && !alt && bauchZuViel(bauch, cm) ? 'Dein Bauchumfang liegt über der Hälfte deiner Größe. ' : ''}Etwas Fett abbauen bringt dir gerade am meisten.${alt ? ' Besprich das vorher mit deinem Arzt, denn ab 65 gehen dabei leichter Muskeln verloren.' : ''}${messen}` };
   if (modus === 'halten') return { modus, text: `${F}${kg >= z.von && kg <= z.bis ? `Dein Gewicht passt zu deiner Größe (${z.von} bis ${z.bis} kg).` : 'Du hältst dein Gewicht. Willst du mehr Muskeln, wechsle zu Aufbau.'}` };
   // Rekomposition läuft, solange sie wirkt. Schlank genug, zu leicht oder Stillstand bei der Kraft beendet sie.
   const steht = wochen >= 8 && progression != null && progression < 60, platz = kfa ? kfa < (kg < z.von ? G.aufbauBis - 1 : halb) : kg < z.bis;
-  if (kfa && kfa <= G.aufbauAb && (wochen >= 4 || !vorher)) return { modus: 'aufbau', text: `${F}Du bist schlank genug, um mit einem kleinen Überschuss schneller Muskeln aufzubauen.` };
+  if (kfa && kfa <= G.aufbauAb && (wochen >= 4 || !vorher)) return { modus: 'aufbau', text: `${F}Du bist schlank genug für einen Aufbau mit einem kleinen Überschuss.` };
   if (steht && platz) return { modus: 'aufbau', text: `${F}Deine Kraft steigt nach ${wochen} Wochen kaum noch. Mit etwas mehr Kalorien geht es weiter.` };
   if (steht && cutGeht) return { modus: 'abnehmen', text: `${F}Deine Kraft steigt nach ${wochen} Wochen kaum noch. Kurz abnehmen schafft Platz für den nächsten Aufbau.` };
-  if (wochen >= 4 && kg < z.von && (!kfa || kfa < halb)) return { modus: 'aufbau', text: `${F}Nach ${wochen} Wochen Rekomposition bist du für deine Größe noch leicht. Mit einem kleinen Überschuss wachsen Muskeln jetzt schneller.` };
-  const zeit = kg < z.von && (!kfa || kfa < halb), wann = [kfa && `bei etwa ${G.aufbauAb} % Körperfett`, zeit && 'nach vier Wochen', 'wenn deine Kraft stehen bleibt'].filter(Boolean);
+  if (wochen >= (eherLeicht(kg, cm, g) ? 4 : 12) && kg < z.von && (!kfa || kfa < halb)) return { modus: 'aufbau', text: `${F}Nach ${wochen} Wochen Rekomposition bist du für deine Größe noch leicht. Zum Zunehmen brauchst du einen kleinen Überschuss.` };
+  const zeit = kg < z.von && (!kfa || kfa < halb), wann = [kfa && `bei etwa ${G.aufbauAb} % Körperfett`, zeit && `nach ${eherLeicht(kg, cm, g) ? 'vier' : 'zwölf'} Wochen`, 'wenn deine Kraft stehen bleibt'].filter(Boolean);
   return { modus: 'reko', text: `${F}Rekomposition passt, solange deine Kraft steigt.${messen}`, weiter: !platz && !cutGeht ? null : [platz ? 'Aufbau' : 'Abnehmen oder Aufbau', wann.length > 1 ? `${wann.slice(0, -1).join(', ')} oder ${wann.at(-1)}` : wann[0]] };
 }
 
@@ -178,6 +186,9 @@ export function achtung(p, z) {
 
 // Steht unter „Datenquellen“ in den Einstellungen
 export const QUELLEN = [
+  ['Welches Ziel passt', 'Ist dein Körperfett bekannt, entscheidet es. Sonst zählt der Bauchumfang: Er soll unter der Hälfte der Körpergröße bleiben, bei Frauen, Männern und auch mit viel Muskeln (NICE-Leitlinie NG246). Der BMI allein ist gerade bei Männern und im mittleren Bereich ungenau (Romero-Corral und andere 2008, International Journal of Obesity). Fehlt der Bauchumfang, nimmt die App unter 40 höhere BMI-Grenzen von 27 oder 28 (Auswertung mit 2993 Erwachsenen, PMC4672357). Ab wann jemand leicht genug für einen Aufbau ist und nach wie vielen Wochen gewechselt wird, legt keine Studie fest. Das sind Richtwerte der App.'],
+  ['Überschuss und Defizit', 'Ein kleiner Überschuss reicht: Wer schneller zunahm, setzte vor allem mehr Fett an, nicht mehr Muskeln (Helms und andere 2023, Sports Medicine Open, nur 17 Personen). Das Defizit bleibt bei höchstens 500 kcal am Tag, darüber gehen im Schnitt Muskeln verloren (Murphy und Koehler 2022). Rekomposition klappt auch bei Trainierten (Barakat und andere 2020, Strength and Conditioning Journal).'],
+  ['Unter 18', 'Kein Defizit und keine Bewertung von Größe und Gewicht. Fachleute raten Jugendlichen von Diäten ab, weil sie das Risiko für Essstörungen erhöhen (American Academy of Pediatrics 2016). Wer Sorgen wegen des Gewichts hat, geht am besten in die Arztpraxis.'],
   ['Eiweiß', '1,8 bis 2,2 g je Kilogramm Körpergewicht, bei höherem Gewicht nur bis BMI 25 gerechnet. Mehr als etwa 1,6 g brachten in einer Übersicht mit 49 Studien im Schnitt keine weiteren Muskeln (Morton und andere 2018, British Journal of Sports Medicine). Beim Abnehmen plant die App etwas Vorrat ein. Ab 65 sind es 1,5 g: Dort raten Fachleute zu 1,0 bis 1,2 g, mit Training zu 1,2 g oder mehr (PROT-AGE-Gruppe 2013, Journal of the American Medical Directors Association).'],
   ['Genug Energie', 'Nach dem Sport sollen je Kilogramm fettfreie Masse mindestens 30 kcal (Frauen) oder 25 kcal (Männer) für den Körper übrig bleiben, solange du keine größeren Reserven hast. Das sind Richtwerte aus dem IOC-Konsens 2023 (British Journal of Sports Medicine), eine feste Grenze gibt es nicht. Für Männer liegt sie wohl niedriger, darum nimmt die App das obere Ende der Spanne.'],
   ['Frauen und Männer', 'Mit demselben Training bauen Frauen im Verhältnis genauso gut Muskeln auf wie Männer (Refalo und andere 2025, PeerJ). Darum gelten für alle dieselben Sätze, Pausen und Reserven. Training nach dem Zyklus ist nicht belegt (Colenso-Semple und andere 2023, Frontiers in Sports and Active Living). Wichtiger ist, wie du dich an dem Tag fühlst, und danach fragt die App vor dem Training.'],
@@ -203,6 +214,8 @@ export function checkinText(v, modus, altes, neu) {
 // Ganz am Anfang gibt es noch keine laufende Phase. Wer für seine Größe eher leicht ist, baut dann besser gleich auf, statt mit Rekomposition zu warten.
 export function startModus(d) {
   const e = empfehleModus({ ...d, modus: 'reko', vorher: null, wochen: 0 }), z = zielgewicht(d); if (e.modus !== 'reko' || !z || !(d.alter >= 18 && d.alter < 65)) return e;
-  if (d.kg < z.von && !(d.kfa?.v >= grenzen(d.g || 'm', d.alter, true).aufbauBis)) return { modus: 'aufbau', text: `Für deine Größe bist du eher leicht. Mit etwas mehr Essen nimmst du zu und wirst schneller stärker.` };
+  const bmi = d.kg / (d.cm / 100) ** 2, g = d.g || 'm';
+  if (eherLeicht(d.kg, d.cm, g) && !(d.kfa?.v >= grenzen(g, d.alter, true).aufbauBis)) return { modus: 'aufbau', text: 'Du bist für deine Größe eher leicht. Zunehmen geht nur, wenn du etwas mehr isst, darum passt ein Aufbau. Bist du mit deinem Gewicht zufrieden, geht auch Rekomposition.' };
+  if (!d.kfa?.v && bmi >= 25) return { ...e, frageBauch: !(d.bauch > 40), text: d.bauch > 40 ? 'Du wiegst mehr als üblich, aber dein Bauch liegt unter der Hälfte deiner Größe. Das spricht eher für Muskeln als für zu viel Fett, darum passt Rekomposition.' : `Du liegst im Grenzbereich. Ob Abnehmen besser passt, zeigt dein Bauchumfang: Ab ${fmt(d.cm / 2, 0)} cm empfiehlt die App Abnehmen.` };
   return { ...e, text: `${d.kfa?.v ? '' : 'Dein Gewicht passt zu deiner Größe. '}Mit Rekomposition baust du Muskeln auf und Fett ab, ohne viel zu- oder abzunehmen.` };
 }
