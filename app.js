@@ -26,7 +26,7 @@ import * as JU from './jung.js';
 import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 
-const VERSION = '2.5.1';
+const VERSION = '2.5.2';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -168,12 +168,14 @@ function vorschlagFuer(p, tag, datum = iso(), ohne, form) {
   if (v.art === 'variante' && nochZuSchwer(u, datum)) { v.art = 'limit'; v.text = `${p.bis} Wiederholungen geschafft. Lass jetzt drei Sekunden lang ab, dann klappt bald auch die schwerere Übung.`; }
   // Bei Muskelkater oder müde: erst der Grund, dann was sich ändert
   if (warum) { if (f.rir > ph.rir) v.schon = true; v.text = `${warum}${!ref ? '' : v.art === 'weniger' ? ` Nimm ${fmt(v.saetze[0].kg, 2)} kg.` : v.schon && ['wdh', 'halten'].includes(v.art) ? u.ohne && !v.saetze[0].kg ? ' Mach weniger Wiederholungen.' : ' Gleiches Gewicht, weniger Wiederholungen.' : ` ${v.text}`}`; if (v.schon && v.art === 'wdh') v.art = 'halten'; }
+  if (v.art === 'neu' && !ohneRir(u) && p.bis > p.von) for (const x of v.saetze) x.wb = p.bis; // Ohne Verlauf kennt die App die Wiederholungen nicht, dann steht überall der Bereich statt einer Zahl
   if (p.hand) { v.saetze = p.hand.map(x => ({ ...x })); v.art = 'halten'; v.text = 'So hast du es vor dem Start eingestellt.'; delete v.weg; delete v.schon; }
   return v;
 }
+const wbVon = x => x.wb && !x.ok && !x.hand && x.w === (x.plan ?? x.w) ? x.wb : x.w;
 function vorgabe(u, l) {
   const a = l[0]; if (!a) return ''; if (!(a.w > 0)) return '–'; if (ohneRir(u)) return satzText(u, a); if (a.kg == null) return mehrzahl(l.length, 'Satz', 'Sätze');
-  const w = l.filter(x => x.kg === a.kg && x.w > 0).map(x => x.w), von = Math.min(...w), bis = Math.max(...w), t = von === bis ? `${von}` : `${von}–${bis}`; return u.art === 'zusatz' && !a.kg ? `${t} Wdh.` : `${fmt(a.kg, 2)} × ${t}`;
+  const g = l.filter(x => x.kg === a.kg && x.w > 0), von = Math.min(...g.map(x => x.w)), bis = Math.max(...g.map(wbVon)), t = von === bis ? `${von}` : `${von}–${bis}`; return u.art === 'zusatz' && !a.kg ? `${t} Wdh.` : `${fmt(a.kg, 2)} × ${t}`;
 }
 const RICHTUNG = { mehr: 'auf', variante: 'auf', leichter: 'ab', stufe: 'auf', limit: 'auf', wdh: 'auf', weniger: 'ab', deload: 'ab' };
 // 3D-Vorschaubild, wird erst gezeichnet, wenn es zu sehen ist
@@ -254,9 +256,9 @@ function uebVor(x, h) {
   const mo = x.mo || L.montag(x.datum || h), k = `v|${mo}|${x.id}`, d = x.lage === 'offen' ? h : x.d || x.datum, l = x.t.ueb, rir = phaseAm(d).rir, neu = vorabVon(mo, S.plan.tage.find(t => t.id === x.id)), frei = V.vfrei === k; // frei: Erst „Ändern“ schaltet Wechseln, Wischen und Zahlen frei, damit auf der Startseite nichts aus Versehen passiert
   return `<section class="vor${frei ? '' : ' vfest'}"><div class="zeile"><h2>Übungen${neu && !frei ? '<small>für dieses Mal geändert</small>' : ''}</h2><button class="knopf ${frei ? '' : 'zwei'} kl" data-a="vfrei" data-id="${esc(k)}" aria-pressed="${frei}">${frei ? 'Fertig' : 'Ändern'}</button></div><div class="uebungen">${l.map((p, n) => {
     const u = U(p.id), v = vorschlagFuer(p, x.id, d), auf = V.voff === `${k}|${n}`, D = `data-id="${esc(k)}" data-n="${n}"`, A2 = ARTEN[u.art];
-    return `<div class="uebung${auf ? ' offen' : ''}" ${frei ? `data-v="${esc(k)}"` : ''} data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${mehrzahl(v.saetze.length, 'Satz', 'Sätze')}, <span class="vsum">${vorgabe(u, v.saetze)}</span></small></span>${sym('runter', 's')}</button>${frei ? `<button class="rund voll" data-a="plantausch" ${D} aria-label="${esc(u.name)} wechseln">${sym('tausch')}</button>` : ''}</div>${auf && !frei ? `<div class="tinhalt">${v.saetze.map((s, j) => `<p><span>Satz ${j + 1}</span><b>${s.kg == null && !ohneRir(u) ? `${s.w} Wdh.` : satzMit(u, s)}</b></p>`).join('')}${ohneRir(u) ? '' : `<p class="leise klein">${reserveText(v.rir ?? rir)}</p>`}<div class="chips um"><button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button></div></div>` : auf ? `<div class="vinhalt">
+    return `<div class="uebung${auf ? ' offen' : ''}" ${frei ? `data-v="${esc(k)}"` : ''} data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${mehrzahl(v.saetze.length, 'Satz', 'Sätze')}, <span class="vsum">${vorgabe(u, v.saetze)}</span></small></span>${sym('runter', 's')}</button>${frei ? `<button class="rund voll" data-a="plantausch" ${D} aria-label="${esc(u.name)} wechseln">${sym('tausch')}</button>` : ''}</div>${auf && !frei ? `<div class="tinhalt">${v.saetze.map((s, j) => `<p><span>Satz ${j + 1}</span><b>${(y => s.kg == null && !ohneRir(u) ? `${y.w} Wdh.` : satzMit(u, y))(wbVon(s) > s.w ? { ...s, w: `${s.w}–${s.wb}` } : s)}</b></p>`).join('')}${ohneRir(u) ? '' : `<p class="leise klein">${v.art === 'neu' && v.text ? esc(v.text) : reserveText(v.rir ?? rir)}</p>`}<div class="chips um"><button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button></div></div>` : auf ? `<div class="vinhalt">
       <div class="vsatz vkopf"><span></span><span>${A2.kg}</span><span>${A2.wdh || 'Wdh.'}</span></div>${v.saetze.map((s, j) => `<div class="vsatz"><span>Satz ${j + 1}</span>${['kg', 'w'].map(f => `<input data-i="vsatz" ${D} data-j="${j}" data-k="${f}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" placeholder="–" value="${s[f] == null ? '' : fmt(s[f], 2).replace(/\./g, '')}" aria-label="${f === 'kg' ? A2.kg : A2.wdh || 'Wiederholungen'}, Satz ${j + 1}">`).join('')}</div>`).join('')}
-      ${ohneRir(u) ? '' : `<p class="leise klein">${reserveText(v.rir ?? rir)}</p>`}<div class="chips um"><button class="chip" data-a="vsatzzahl" ${D} data-r="1">Satz dazu</button>${v.saetze.length > 1 ? `<button class="chip" data-a="vsatzzahl" ${D} data-r="-1">Satz weg</button>` : ''}<button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button>${ssPlanChip({ id: esc(k), ueb: l }, n)}${l.length > 1 ? `<button class="chip" data-a="vweg" ${D}>Entfernen</button>` : ''}</div></div>` : ''}</div>`; }).join('')}</div>
+      ${ohneRir(u) ? '' : `<p class="leise klein">${v.art === 'neu' && v.text ? esc(v.text) : reserveText(v.rir ?? rir)}</p>`}<div class="chips um"><button class="chip" data-a="vsatzzahl" ${D} data-r="1">Satz dazu</button>${v.saetze.length > 1 ? `<button class="chip" data-a="vsatzzahl" ${D} data-r="-1">Satz weg</button>` : ''}<button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button>${ssPlanChip({ id: esc(k), ueb: l }, n)}${l.length > 1 ? `<button class="chip" data-a="vweg" ${D}>Entfernen</button>` : ''}</div></div>` : ''}</div>`; }).join('')}</div>
     ${frei ? `<div class="paar"><button class="knopf zwei kl" data-a="plandazu" data-id="${esc(k)}">Übung dazu</button>${neu ? `<button class="knopf leer kl" data-a="vorab-weg" data-id="${esc(k)}">Wie im Plan</button>` : ''}</div><p class="leise klein">Nach links wischen wechselt, nach rechts macht einen Supersatz. Es gilt nur für dieses Training.</p>` : ''}</section>`;
 }
 // Zum ersten Ändern werden die vorgeschlagenen Sätze übernommen, danach zählen die eigenen Zahlen
@@ -501,7 +503,7 @@ function geraeteListe() {
 function neueUebung(id, p) {
   const u = U(id), a = S.aktiv; p = jungUeb(p || { id, s: u.art === 'cardio' ? 1 : 3, von: u.von, bis: u.bis, p: u.pause });
   const v = vorschlagFuer(p, a?.tag, a?.datum, a?.id, a?.form), null0 = ['zusatz', 'zeit', 'cardio'].includes(u.art);
-  return { id, s: p.s, von: p.von, bis: p.bis, p: p.p, ...SS.mit(p), rir: v.rir, ...(v.schon ? { schon: true } : {}), ...(v.weg ? { weg: 1 } : {}), art: v.art, text: v.text, basis: v.basis, saetze: v.saetze.map(x => ({ kg: x.kg ?? (null0 ? 0 : null), w: x.w, plan: x.w, ok: false })) };
+  return { id, s: p.s, von: p.von, bis: p.bis, p: p.p, ...SS.mit(p), rir: v.rir, ...(v.schon ? { schon: true } : {}), ...(v.weg ? { weg: 1 } : {}), art: v.art, text: v.text, basis: v.basis, saetze: v.saetze.map(x => ({ kg: x.kg ?? (null0 ? 0 : null), w: x.w, plan: x.w, ...(x.wb ? { wb: x.wb } : {}), ok: false })) };
 }
 async function starte(tagId, datum = iso(), form, kurz) {
   if (S.aktiv && !await frage('Es läuft schon ein Training', `${S.aktiv.name} wird verworfen, wenn du ein neues startest.`, 'Neu starten')) return;

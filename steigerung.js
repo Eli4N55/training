@@ -115,7 +115,7 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   if (!ref) {
     let kg = g?.start ?? (u.art === 'zusatz' ? 0 : null); if (kg != null && !G.ohne) kg = G.gibt(kg); if (deload && kg) { const x = G.leichter(kg); if (x) kg = x; }
     if (u.ohne && !kg && !G.ohne) return raus(alle(0, p.von), 'neu', `Erstes Mal: Mach so viele saubere Wiederholungen, bis ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}. Ab ${p.bis} kommt die schwerere Stufe.`);
-    return raus(alle(kg, p.von), 'neu', G.ohne ? '' : kg == null || u.art === 'zusatz' && !kg ? `Erstes Mal: Wähl so, dass nach ${p.von} bis ${p.bis} ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}.` : `Startgewicht ${fmt(kg, 2)} kg. Pass es an, wenn es zu leicht oder zu schwer ist.`);
+    return raus(alle(kg, p.von), 'neu', G.ohne ? '' : kg == null || u.art === 'zusatz' && !kg ? `Erstes Mal: Wähl so, dass nach ${p.von} bis ${p.bis} ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}.` : `Startgewicht ${fmt(kg, 2)} kg. Mach ${p.von} bis ${p.bis} Wiederholungen, so dass ${T ? `noch ${T} ${T === 1 ? 'geht' : 'gehen'}` : 'keine mehr geht'}, und trag ein, was du geschafft hast.`);
   }
   const s = ref.saetze, je = i => s[Math.min(i, s.length - 1)];
   if (u.art === 'cardio') return raus(Array.from({ length: p.s }, (_, i) => sanft ? { kg: 0, w: Math.max(5, Math.round(je(i).w * ph.saetze)) } : { kg: je(i).kg, w: je(i).w }), 'halten', sanft ? 'Zum Einsteigen etwas kürzer und locker.' : '');
