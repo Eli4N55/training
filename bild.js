@@ -111,9 +111,9 @@ export function saeulen(id, t, { b = 360, h = 170, ziel }) {
 }
 // Sieben Tage als Knöpfe mit Kürzel, Säule und Datum. w kommt aus L.essWoche, an ist der gezeigte Tag. Die feine Linie ist das Ziel.
 // ohne: unter 16 zählt nur, ob etwas eingetragen ist
-export function wochenleiste(w, an, heute, ohne) {
+export function wochenleiste(w, an, heute, ohne, monat) {
   const text = x => x.kcal == null ? `${x.d < heute ? '' : 'noch '}nichts eingetragen` : ohne ? 'eingetragen' : `${L.fmt(x.kcal)}${x.ziel ? ` von ${L.fmt(x.ziel)}` : ''} kcal`;
-  return `<div class="wtage" role="group" aria-label="Tag wählen">${w.tage.map((x, i) => `<button class="${x.art}${x.d === heute ? ' heute' : ''}" data-a="etag" data-w="${x.d}" aria-pressed="${x.d === an}" ${x.d === heute ? 'aria-current="date"' : ''} aria-label="${x.d === heute ? 'Heute, ' : ''}${L.langDatum(x.d)}, ${text(x)}"><span>${L.KURZ[i]}</span><i ${x.ziel ? 'class="mitziel"' : ''}>${x.kcal ? `<b style="height:${Math.max(6, x.hoch * 100).toFixed(1)}%"></b>` : ''}</i><span class="nr">${L.vonIso(x.d).getDate()}</span></button>`).join('')}</div>`;
+  return `<div class="wtage" role="group" aria-label="Tag wählen">${w.tage.map((x, i) => `<button class="${x.art}${x.d === heute ? ' heute' : ''}${monat && x.d.slice(0, 7) !== monat ? ' fern' : ''}" ${monat && x.d > L.plus(L.montag(heute), 13) ? 'disabled' : ''} data-a="etag" data-w="${x.d}" aria-pressed="${x.d === an}" ${x.d === heute ? 'aria-current="date"' : ''} aria-label="${x.d === heute ? 'Heute, ' : ''}${L.langDatum(x.d)}, ${text(x)}"><span>${L.KURZ[i]}</span><i ${x.ziel ? 'class="mitziel"' : ''}>${x.kcal ? `<b style="height:${Math.max(6, x.hoch * 100).toFixed(1)}%"></b>` : ''}</i><span class="nr">${L.vonIso(x.d).getDate()}</span></button>`).join('')}</div>`;
 }
 // Weg zum Wunschgewicht: links geht es los, jede Etappe ist ein Punkt, am Ende steht die Fahne. l kommt aus punkte() in etappen.js.
 // anteil von 0 bis 1 ist das Stück zur nächsten Etappe, das schon geschafft ist. Der helle Punkt darauf ist das Gewicht von heute. ruht zeichnet den Weg ohne ihn.

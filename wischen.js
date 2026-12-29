@@ -11,7 +11,7 @@ export function wischen(flaeche, { zeile, nicht, gilt, knopf, los }) {
   const zu = (el = auf?.el) => { if (!el) return; if (auf?.el === el) auf = null; el.classList.add('gleitet'); schieb(el, 0); setTimeout(() => { if (f?.el !== el && auf?.el !== el) weg(el); }, 260); };
   function bau(el, seite) {
     weg(el); const k = knopf(el, seite); if (!k) return null; const b = document.createElement('button');
-    b.className = `wknopf ${seite > 0 ? 'vorn' : 'hinten'} ${k.farbe || ''}`; b.dataset.a = k.a; b.dataset.n = k.n; b.tabIndex = -1; b.innerHTML = `<span>${k.html}</span>`; el.append(b); return { ...k, b };
+    b.className = `wknopf ${seite > 0 ? 'vorn' : 'hinten'} ${k.farbe || ''}`; b.dataset.a = k.a; b.dataset.n = k.n; if (k.id) b.dataset.id = k.id; b.tabIndex = -1; b.innerHTML = `<span>${k.html}</span>`; el.append(b); return { ...k, b };
   }
   const runter = e => {
     schluck = 0; f = null; const t = e.target, el = t.closest?.(zeile), fest = t.closest?.(nicht); if (auf && !auf.el.isConnected) auf = null;
@@ -66,4 +66,20 @@ export function wegwischen(el, weg) {
   };
   el.addEventListener('pointerup', hoch); el.addEventListener('pointercancel', hoch);
   el.addEventListener('click', e => { const n = schluck; schluck = 0; if (n && e.timeStamp - n < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+}
+
+// Eine Leiste ziehen: runter, hoch, links oder rechts. wohin(richtung) gibt das Ziel oder null, dann scrollt die Seite wie immer.
+// Runter und hoch gelten nur ganz oben auf der Seite, damit normales Scrollen nie hängen bleibt.
+export function ziehen(el, wohin, tu) {
+  let f = null; const los = () => { el.classList.add('gleitet'); el.style.transform = ''; };
+  el.addEventListener('touchstart', e => { const t = e.touches[0]; f = e.touches.length > 1 || t.clientX < RAND ? null : { x: t.clientX, y: t.clientY, breit: !!e.target.closest('.viele') }; el.classList.remove('gleitet'); }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!f) return; const t = e.touches[0], dx = t.clientX - f.x, dy = t.clientY - f.y, ax = Math.abs(dx), ay = Math.abs(dy);
+    if (!f.r) {
+      if (Math.max(ax, ay) < 6) return; const r = ax > ay * 1.3 ? f.breit ? '' : dx < 0 ? 'links' : 'rechts' : ay > ax && scrollY < 3 ? dy > 0 ? 'runter' : 'hoch' : '', z = r && wohin(r); if (!z) { f = null; return; }
+      f.r = r; f.z = z;
+    }
+    if (e.cancelable) e.preventDefault(); const w = { links: -dx, rechts: dx, runter: dy, hoch: -dy }[f.r]; f.w = w; const g = Math.min(28, Math.max(0, w) * 0.35); el.style.transform = `translate(${{ links: -g, rechts: g }[f.r] || 0}px, ${{ runter: g, hoch: -g }[f.r] || 0}px)`;
+  }, { passive: false });
+  el.addEventListener('touchend', () => { const g = f; f = null; los(); if (g?.w > 40) tu(g.z); }); el.addEventListener('touchcancel', () => { f = null; los(); });
 }
