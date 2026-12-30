@@ -29,7 +29,7 @@ import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.10.9';
+const VERSION = '2.11.0';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -357,6 +357,13 @@ function wocheOben(h) {
     <div class="wzeile"><p id="wstand" class="${v ? 'gewaehlt' : ''}" tabindex="-1">${wochenText(l, mo, h, !!v)}</p>${v ? '<button class="knopf zwei kl" data-a="hheute">Heute</button>' : ''}${pfeil(-1, 'Woche zurück', mo > L.montag(ersterTag(h)))}${pfeil(1, 'Woche vor', mo <= diese)}</div>${stufen('hstufe', 'w', [['w', 'Woche'], ['m', 'Monat']])}</div>${mo !== diese && !gewaehlt(h) && !S.aktiv ? '<h2 class="wheute tag">Heute</h2>' : ''}`;
 }
 // Minuten, Sätze und Tonnen als Zahl und Wort. Unter 50 kg fehlt das Gewicht, nachgetragene Trainings haben keine Dauer.
+// Es zeigt nur das Training, kein Körpergewicht und kein Essen. Die Figur ist für alle gleich.
+async function teilVorschau(p) {
+  const w = S.w.get(p.id), nr = V.teilNr = (V.teilNr || 0) + 1; if (!w) return; if (V.teil) URL.revokeObjectURL(V.teil.url); V.teil = null; $('[data-a=teil-los]').disabled = true;
+  await document.fonts?.ready; const l = TB.zeichne({ art: p.art, titel: w.name, tag: `${L.langDatum(w.datum)} ${w.datum.slice(0, 4)}`, koerper: KB.wege(), ...KB.fuerFreunde(KB.trainiert(w, UM)), werte: werteVomTraining(w), best: rekorde(w), ueb: w.ueb.filter(e => e.saetze.some(s => s.ok)).map(e => [U(e.id).name, `${mehrzahl(e.saetze.filter(s => s.ok).length, 'Satz', 'Sätze')}, ${besterSatz(w, e)}`]) });
+  const b = l && await new Promise(ok => l.toBlob(ok, 'image/png')), z = $('.teilbild'); if (nr !== V.teilNr || !z) return; if (!b) return toast('Das Bild ließ sich nicht zeichnen.');
+  V.teil = { url: URL.createObjectURL(b), datei: new File([b], `training-${w.datum}.png`, { type: 'image/png' }) }; z.src = V.teil.url; z.hidden = false; $('[data-a=teil-los]').disabled = false;
+}
 const werteVomTraining = w => { const min = Math.max(1, Math.round((w.ende - w.start) / 6e4)), n = satzZahl(w), kg = L.tonnage(w, UM), t = fmt(kg / 1000, 1); return [!w.nach && !w.alt && [fmt(min), min === 1 ? 'Minute' : 'Minuten'], [fmt(n), n === 1 ? 'Satz' : 'Sätze'], kg >= 50 && [t, t === '1' ? 'Tonne' : 'Tonnen']].filter(Boolean); };
 const besterSatz = (w, e) => { const u = U(e.id), s = L.verlauf([w], u, S.kg)[0]?.satz || e.saetze.find(x => x.ok); return s ? satzText(u, s) : ''; };
 // Die große Karte zur gewählten Scheibe. Für das laufende Training und das, was heute dran ist, gibt es sie schon.
@@ -1204,12 +1211,13 @@ const BL = {
       <div class="mliste">${KB.muskelSaetze(t)}${t.ohne.length ? `<p class="leise klein">Ohne Muskelangabe: ${esc(t.ohne.join(', '))}.</p>` : ''}</div>
       <button class="knopf zwei kl" data-a="alle-saetze">Alle Sätze ansehen</button></div><div class="absaetze">${rest}</div>`, f: `<div class="paar"><button class="knopf zwei" data-a="bild-teilen" data-id="${id}">Als Bild teilen</button><button class="knopf" data-a="zu">Fertig</button></div>` };
   },
+  teilen: p => ({ t: 'Mit Freunden teilen', r: `${segment('teil-art', p.art, [['muskeln', 'Nur Muskeln'], ['zahlen', 'Mit Übungen']])}<div class="teilrahmen"><img class="teilbild" alt="Vorschau vom Bild zum Teilen" hidden></div>`, f: '<button class="knopf" data-a="teil-los" disabled>Teilen</button>', immer: teilVorschau }),
   training({ id }) {
     const w = S.w.get(id); if (!w) return { t: 'Training', r: '' };
     const to = L.tonnage(w, UM), rk = rekorde(w);
     return { t: w.name, r: `${flammeNeu()}<p class="tag">${L.langDatum(w.datum)}</p><p class="leise">${w.nach || w.alt ? '' : `${dauer(w)}, `}${mehrzahl(satzZahl(w), 'Satz', 'Sätze')}${tonnen(to)}.</p>${w.phase && w.phase !== 'pause' ? `<p style="margin-top:12px">${phasenMarke(w.phase)}</p>` : ''}${w.form ? `<p class="leise" style="margin-top:10px">Vorher: ${esc(BF.kurz(w.form))}</p>` : ''}
       ${rk.length ? `<div class="hinweis" style="margin-top:14px"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<ul class="liste block">${w.ueb.filter(e => e.saetze.some(s => s.ok)).map((e, i, l) => { const u = U(e.id), n = naechsteVorgabe(w, e.id); return `<li class="${ssKlasse(l, i)}"><button class="r" data-a="tauf" aria-expanded="false">${fbild(e.id)}<span class="t">${ssMarke(l, i)}${esc(u.name)}<span>${e.saetze.filter(s => s.ok).map(s => satzText(u, s)).join(', ')}${ohneRir(u) ? '' : (z => z.length ? ` <span class="ganz">${akku(z.reduce((x, y) => x + y, 0) / z.length)}${AB.reserveWort(Math.round(z.reduce((x, y) => x + y, 0) / z.length))}</span>` : '')(e.saetze.filter(s => s.ok).map(s => satzRir(e, s)).filter(x => x != null))}</span>${n ? `<span>Nächstes Mal: <b style="color:var(--text)">${n}</b></span>` : ''}</span>${sym('runter', 's')}</button><div class="tinhalt" hidden>${e.saetze.filter(s => s.ok).map((s, j) => `<p><span>Satz ${j + 1}</span><b>${satzMit(u, s)}</b><span class="ganz">${ohneRir(u) ? '' : `${akku(satzRir(e, s))}${AB.reserveWort(satzRir(e, s))} in Reserve`}</span></p>`).join('')}<div class="chips um"><button class="chip" data-a="bearbeiten" data-id="${id}" data-n="${w.ueb.indexOf(e)}">Ändern oder wechseln</button><button class="chip" data-a="geraet" data-id="${e.id}">Ausführung</button></div></div></li>`; }).join('')}</ul>${w.ohne?.length ? `<p class="leise klein" style="margin-top:12px">Ohne Werte aus der alten App: ${w.ohne.map(x => esc(U(x.id).name)).join(', ')}.</p>` : ''}
-      <div class="stapel block">${kannWeiter(w) && !S.aktiv ? `<button class="knopf" data-a="training-weiter" data-id="${id}">Weiter trainieren</button>` : ''}<button class="knopf zwei" data-a="bearbeiten" data-id="${id}">Bearbeiten</button><button class="knopf weg" data-a="training-weg" data-id="${id}">Training löschen</button></div>` };
+      <div class="stapel block">${V.blatt.at(-1)?.typ === 'training' ? `<button class="knopf zwei" data-a="bild-teilen" data-id="${id}">Als Bild teilen</button>` : ''}${kannWeiter(w) && !S.aktiv ? `<button class="knopf" data-a="training-weiter" data-id="${id}">Weiter trainieren</button>` : ''}<button class="knopf zwei" data-a="bearbeiten" data-id="${id}">Bearbeiten</button><button class="knopf weg" data-a="training-weg" data-id="${id}">Training löschen</button></div>` };
   },
   wahltraining({ datum }) {
     return { t: datum === iso() ? 'Training wählen' : `Nachtragen für ${L.tagMonat(datum)}`, r: liste([...ohneZuerst(datum, S.plan.tage.map(t => zeileKnopf('starten', esc(t.name), `${mehrzahl(t.ueb.length, 'Übung', 'Übungen')}${dauerText(t.ueb, ', ')}`, `data-id="${t.id}" data-d="${datum}"`))), zeileKnopf('starten', 'Freies Training', 'Übungen nach und nach hinzufügen', `data-id="" data-d="${datum}"`)]) };
@@ -1853,11 +1861,11 @@ const A = {
     if (!b) toast('Training gelöscht', () => { if (S.aktiv) return; S.aktiv = alt; V.training = true; sichere('aktiv'); zeichne(true); weiterMachen(); wachbleiben(); });
   },
   training: ({ id }) => oeffne('training', { id }), 'alle-saetze': () => $('.absaetze').scrollIntoView({ block: 'start' }),
-  // Das Bild entsteht auf dem Gerät. Es zeigt nur das Training, kein Körpergewicht und kein Essen.
-  'bild-teilen': async ({ id }) => {
-    const w = S.w.get(id); if (!w) return; await document.fonts?.ready;
-    const l = TB.zeichne({ titel: w.name, tag: `${L.langDatum(w.datum)} ${w.datum.slice(0, 4)}`, farbe: B.FIGURTON[w.region] || B.FIGURTON.g, werte: werteVomTraining(w), best: rekorde(w), ueb: w.ueb.filter(e => e.saetze.some(s => s.ok)).map(e => [U(e.id).name, `${mehrzahl(e.saetze.filter(s => s.ok).length, 'Satz', 'Sätze')}, ${besterSatz(w, e)}`]) });
-    const b = l && await new Promise(ok => l.toBlob(ok, 'image/png')); if (!b) return toast('Das Bild ließ sich nicht zeichnen.'); const datei = new File([b], `training-${w.datum}.png`, { type: 'image/png' });
+  // Das Bild entsteht schon in der Vorschau. Das iPhone teilt nur, wenn zwischen Tipp und Teilen nichts mehr gerechnet wird.
+  'bild-teilen': ({ id }) => oeffne('teilen', { id, art: 'muskeln' }),
+  'teil-art': ({ w }) => { const p = V.blatt.at(-1); if (p?.typ !== 'teilen' || p.art === w) return; p.art = w; $$('[data-a=teil-art]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w)); teilVorschau(p); },
+  'teil-los': async () => {
+    const datei = V.teil?.datei; if (!datei) return;
     try { if (navigator.canShare?.({ files: [datei] })) return await navigator.share({ files: [datei] }); } catch (e) { if (e.name === 'AbortError') return; }
     const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = datei.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Das Bild liegt in deinen Downloads');
   },

@@ -132,6 +132,12 @@ const gebaut = {}, teilVon = (v, w) => gebaut[v + (w ? 'w' : 'm')] ||= { ...baue
 // Beim Tipp auf „Beenden“ schon rechnen, dann steht die Figur nach dem Speichern sofort da
 export const vorab = ({ w }) => { teilVon('v', w); teilVon('h', w); };
 
+// Fürs Teilen-Bild: die Wege beider Ansichten zum Zeichnen auf canvas. Immer dieselbe Figur, sie verrät nichts über die eigene Person.
+export const wege = () => ({ v: teilVon('v'), h: teilVon('h') });
+const GEMEINT = { sv: 'Schultern', ss: 'Schultern', sh: 'Schultern', la: 'Rücken', or: 'Rücken', ur: 'Rücken' };
+// Nur welche Muskeln dran waren, ohne Sätze und ohne Abstufung, immer in derselben Reihenfolge. Muskeln, die bloß mitgeholfen haben, zählen nur, wenn es sonst keine gibt.
+export function fuerFreunde(t) { const da = t.haupt.length ? t.haupt : t.hilft, l = Object.keys(MUSKELN).flatMap(k => da.filter(x => x.k === k)); return { rot: l.map(x => x.k), namen: l.length ? [...new Set(l.map(x => GEMEINT[x.k] || x.name))] : t.cardio }; }
+
 /* ---------- Farben ---------- */
 export const TON = { o: ['#26467a', '#2d68cc', '#4a90ff', '#83c8ff'], r: ['#57450f', '#94711a', '#dba31e', '#ffde66'], u: ['#47307a', '#6d45c2', '#9f68ff', '#d3adff'] };
 // Für die Erklärung unter der Figur: je Körperteil ein Streifen von dunkel (wenig) bis hell (Plan geschafft)

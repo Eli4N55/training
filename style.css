@@ -342,6 +342,7 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 .serien > :only-child { grid-column: 1 / -1; }
 
 /* Muskelfigur und Abschluss nach dem Training */
+.teilrahmen { display: flex; justify-content: center; align-items: center; min-height: 52dvh; margin-top: 16px; } .teilbild { display: block; width: auto; max-width: 100%; max-height: 62dvh; border-radius: 18px; border: 1px solid var(--linie, #2a3035); } .teilbild[hidden] { display: none; }
 .koerper svg { overflow: visible; } .koerper [data-a=mu] { cursor: pointer; } .koerper [data-a=mu].an { stroke: #fff; stroke-width: 9; }
 .abschluss { display: flex; flex-direction: column; min-height: 100%; } .abschluss .serie.neu { justify-content: center; margin: 0 0 12px; padding: 0; background: none; } .abschluss .serie.neu .sym { width: 104px; height: 104px; margin: -8px -14px -4px -20px; border-radius: 50%; background: radial-gradient(closest-side, rgb(255 138 61 / .3), transparent); } .abschluss .serie.neu b { font-size: 32px; } .abschluss .serie.neu b i { margin-right: 3px; font-size: 58px; line-height: .95; letter-spacing: -1px; } .abschluss .serie.neu small { font-size: 17px; }
 #blatt:has(.abschluss) { --akzent: var(--gruen2); --akzenttext: var(--auf); } /* Grün heißt geschafft */
