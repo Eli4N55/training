@@ -6,10 +6,11 @@ import { fmt } from './logik.js';
 export const offen = e => e.saetze.some(x => !x.ok);
 export const satzDran = e => e.saetze.findIndex(x => !x.ok); // -1: alle geschafft
 
-// Die nächste offene Übung nach i, Ausgelassene kommen am Ende dran. i selbst (und ein Supersatz, zu dem i gehört) nur, wenn sonst nichts mehr offen ist.
+// Die nächste offene Übung in der Reihenfolge vom Plan. War ein Gerät besetzt, kommt die ausgelassene Übung also gleich nach der Ersatzübung wieder dran.
+// i selbst (und ein Supersatz, zu dem i gehört) nur, wenn sonst nichts mehr offen ist.
 export function naechste(l, i) {
-  const p = partner(l, i), hinter = Math.max(i, p), such = f => l.findIndex((e, m) => f(m) && offen(e));
-  let k = such(m => m > hinter); if (k < 0) k = such(m => m !== i && m !== p); if (k < 0) k = such(() => true);
+  const p = partner(l, i), such = f => l.findIndex((e, m) => f(m) && offen(e));
+  let k = such(m => m !== i && m !== p); if (k < 0) k = such(() => true);
   return k < 0 ? -1 : paarDran(l, k);
 }
 // Übung i ist geschafft: Im Supersatz kommt zuerst die andere, wenn sie noch Sätze hat

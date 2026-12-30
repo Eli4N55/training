@@ -32,10 +32,11 @@ const P = {
 let flNr = 0; export const flamme = () => { const id = `fl${++flNr}`; return `<svg class="sym brennt" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#ff5f4d"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ffb03a"/></linearGradient></defs><path d="${P.flamme}" fill="url(#${id})" stroke="none"/><path d="M12.3 13c.3 1.6-2.2 2.5-2.2 4.7 0 1.3 1 2.3 2.2 2.3s2.2-1 2.2-2.3c0-1.9-1.8-2.9-2.2-4.7z" fill="#ffe27a" stroke="none"/></svg>`; };
 export const symbol = (n, k = '') => `<svg class="sym ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
-const REGION = { o: 'var(--blau)', u: 'var(--rot)', r: 'var(--gelb)', g: 'var(--gelb)' };
+// Oberkörper blau, Beine violett, Rumpf und ganzer Körper gelb. Rot ist frei für ein Minus. Dieselben Töne stehen in FIGURTON, in TON (koerper.js) und bei .held und data-bereich (style.css).
+const REGION = { o: 'var(--blau)', u: 'var(--violett)', r: 'var(--gelb)', g: 'var(--gelb)' };
 export const regionFarbe = r => REGION[r] || 'var(--stahl)';
 // Kräftige Töne für die 3D-Figur, passend zu den Scheibenfarben
-export const FIGURTON = { o: '#4f9dff', u: '#ff5f57', r: '#ffc933', g: '#ffc933' };
+export const FIGURTON = { o: '#4f9dff', u: '#b07cff', r: '#ffc933', g: '#ffc933' };
 export const AMPEL = { gruen: 'var(--gruen2)', gelb: 'var(--gelb2)', rot: 'var(--rot2)', grau: 'var(--stahl)' };
 
 /* ---------- Ring, Netz, Hantelscheibe ---------- */

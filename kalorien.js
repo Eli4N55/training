@@ -1,5 +1,5 @@
 // Mitlernende Kalorien: Verbrauch aus Essen und Gewichtstrend schätzen, Ziel wöchentlich anpassen.
-import { plus, abstand, fmt, umsatzTeile, istBaby } from './logik.js';
+import { plus, abstand, fmt, wtag, TAGE, umsatzTeile, istBaby } from './logik.js';
 import { eiweiss } from './jung.js';
 
 export const MODI = {
@@ -37,6 +37,46 @@ export function verbrauch({ tage, gewichte, start, startSd = 250, heute, fenster
   }
   aus.sicher = aus.sd < 130 ? 'gut' : aus.sd < 190 ? 'mittel' : 'niedrig';
   return aus;
+}
+
+// Tage, ab denen sich erst das Wasser im Körper ändert: neue Phase, erstes Abnehmen oder Aufbauen, Start mit Kreatin. Beim Halten und bei Rekomposition ändert der Start nichts.
+const mitWasser = m => m === 'abnehmen' || m === 'aufbau', TAG = /^\d{4}-\d\d-\d\d$/, phasenVon = e => Array.isArray(e.phasen) ? e.phasen : [];
+export function wechselTage(e, suppl = []) {
+  const p = phasenVon(e), start = !p.length && mitWasser(e.modus) ? [e.modusSeit] : [];
+  return [...p.map(x => x?.d), ...start, ...suppl.filter(x => x.art === 'kreatin' || x.art === 'eigen' && /[kc]reatin/i.test(x.n)).map(x => (x.seit || '').slice(0, 10))].filter(d => TAG.test(d));
+}
+// Neue Phase in die Liste. Fehlt dort der Start der ersten Phase, kommt er mit hinein, sonst ginge er beim Wechsel verloren.
+export function phasenDazu(e, m, heute) {
+  const l = phasenVon(e), erst = !e.modus || !e.ziel && !e.modusSeit; if (erst) return mitWasser(m) ? [...l, { d: heute, m }] : l;
+  return [...!l.length && mitWasser(e.modus) && e.modusSeit ? [{ d: e.modusSeit, m: e.modus }] : l, { d: heute, m }].slice(-60);
+}
+
+/* ---------- Halbe Tage und fehlende Wochentage ---------- */
+// ok: Antworten auf „Hast du alles eingetragen?“ je Tag. 0 heißt ja. Sonst steht dort die Grenze in kcal: Solange der Tag darunter liegt, zählt er nicht beim Verbrauch.
+export const HALB = 0.65;
+export const zaehltNicht = (ok, d, kcal) => ok?.[d] > 0 && kcal < ok[d];
+// Der jüngste der letzten drei Tage, der deutlich unter dem Üblichen liegt. Wer sein Ziel fast erreicht hat oder zuletzt zweimal „Ja“ gesagt hat, isst mit Absicht weniger und wird nicht gefragt.
+export function halberTag({ tage, heute, ok = {}, frei = () => false, ziel = () => 0 }) {
+  if (Object.entries(ok).filter(([d, x]) => !x && abstand(d, heute) <= 14).length > 1) return null;
+  const l = tage.filter(x => x.kcal > 0 && x.d < heute && abstand(x.d, heute) <= 28 && !frei(x.d));
+  for (let i = 1; i <= 3; i++) {
+    const t = l.find(x => x.d === plus(heute, -i)), a = t && l.filter(x => x !== t && !zaehltNicht(ok, x.d, x.kcal)).map(x => x.kcal).sort((x, y) => x - y); if (!t || a.length < 7) continue;
+    const grenze = Math.round((a[a.length - 1 >> 1] + a[a.length >> 1]) / 2 * HALB); if (t.kcal >= grenze || t.kcal >= ziel(t.d) * 0.85 && ziel(t.d) > 0) continue;
+    return t.d in ok ? null : { d: t.d, kcal: t.kcal, grenze };
+  }
+  return null;
+}
+// Auch für Sicherungen: nur echte Tage der letzten 60 Tage
+export const halbPruefe = (v, heute) => v && typeof v === 'object' && !Array.isArray(v) ? Object.fromEntries(Object.entries(v).filter(([d, x]) => TAG.test(d) && d <= heute && abstand(d, heute) <= 60 && x >= 0 && x <= 9999 && Number.isInteger(x))) : {};
+// Wochentage, die in mindestens drei der letzten vier Wochen fehlen, während die anderen meistens da sind
+export function fehltage({ hat, heute, erster, frei = () => false }) {
+  const w = Array.from({ length: 7 }, () => [0, 0]); for (let i = 1; i <= 28; i++) { const d = plus(heute, -i); if (d >= erster && !frei(d)) { w[wtag(d)][1]++; if (!hat(d)) w[wtag(d)][0]++; } }
+  const l = w.flatMap(([n], i) => n >= 3 ? [i] : []), rest = w.filter((_, i) => !l.includes(i)), summe = k => rest.reduce((a, x) => a + x[k], 0);
+  return l.length && l.length < 4 && summe(1) >= 12 && summe(0) <= summe(1) / 4 ? l : [];
+}
+export function fehltageText(l) {
+  if (!l.length) return ''; const n = l.map(i => `${TAGE[i].toLowerCase()}s`), t = l.join() === '5,6' ? 'am Wochenende' : n.length > 1 ? `${n.slice(0, -1).join(', ')} und ${n.at(-1)}` : n[0];
+  return `${t[0].toUpperCase()}${t.slice(1)} ist beim Essen meist nichts oder nicht alles eingetragen. Isst du dann anders als sonst, schätzt die App deinen Verbrauch falsch. Eine grobe Schätzung hilft schon.`;
 }
 
 /* ---------- Zielwerte ---------- */
@@ -206,7 +246,7 @@ export function checkinText(v, modus, altes, neu) {
   const l = [];
   if (v.einnahme) l.push(`Du hast im Schnitt ${fmt(v.einnahme)} kcal gegessen, gerechnet aus ${v.tage === 1 ? 'einem Tag' : `${v.tage} Tagen`}.`);
   if (v.kgWoche != null) l.push(Math.abs(v.kgWoche) < 0.05 ? 'Dein Gewicht ist stabil.' : `Dein Gewicht ${v.kgWoche > 0 ? 'steigt' : 'sinkt'} um ${fmt(Math.abs(v.kgWoche), 1)} kg pro Woche.`);
-  else l.push(neu?.kind ? 'Für den Gewichtstrend braucht die App noch Einträge. Einmal pro Woche wiegen reicht.' : v.woche >= 3 ? 'Für den Gewichtstrend braucht die App noch ein paar Tage. Nach einem neuen Ziel oder einer Pause ändert sich zuerst das Wasser im Körper.' : 'Für den Gewichtstrend fehlen noch Einträge. Wieg dich mindestens dreimal pro Woche.');
+  else l.push(neu?.kind ? 'Für den Gewichtstrend braucht die App noch Einträge. Einmal pro Woche wiegen reicht.' : v.woche >= 3 ? 'Für den Gewichtstrend braucht die App noch ein paar Tage. Nach einem neuen Ziel, einer Pause oder dem Start mit Kreatin ändert sich zuerst das Wasser im Körper.' : 'Für den Gewichtstrend fehlen noch Einträge. Wieg dich mindestens dreimal pro Woche.');
   if (v.kcal) l.push(`Dein Verbrauch liegt bei etwa ${fmt(r10(v.kcal))} kcal${v.sicher === 'gut' ? '' : v.sicher === 'mittel' ? ', noch etwas unsicher' : ', das ist noch grob geschätzt'}.`);
   if (neu && altes) { const d = neu.kcal - altes.kcal; l.push(d ? `Darum ${d > 0 ? 'mehr' : 'weniger'}: ${fmt(Math.abs(d))} kcal ${d > 0 ? 'rauf' : 'runter'} für ${MODI[modus].name}.` : `Dein Ziel passt weiter zu ${MODI[modus].name}.`); }
   if (neu?.kind && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App unter 18 nicht vor, denn dein Körper wächst noch.');

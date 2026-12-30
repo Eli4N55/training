@@ -34,9 +34,11 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `ersatz.js` | Welche Übung eine andere ersetzen kann |
 | `stoppuhr.js` | Uhr für Übungen auf Zeit, zum Beispiel Plank |
 | `koerper.js` | Muskelfigur nach dem Training und im Verlauf |
+| `teilbild.js` | Training als Bild zum Teilen, gezeichnet auf dem Gerät |
 | `befinden.js` | Befinden und Muskelkater vor dem Training |
 | `pause.js` | Urlaub, Pause, Krankheit und der Wiedereinstieg danach |
 | `naehrwerte.js` | Richtwerte für Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren |
+| `mahlzeit.js` | Zeiten für Mahlzeiten, Rezepte mit Portionen, Vorschläge für den Rest des Tages |
 | `suppl.js` | Supplemente zum Abhaken, mit Mengen, Hinweisen und Quellen |
 | `vorlagen.js` | Startplan, häufige Lebensmittel, Mahlzeiten für den Essensplan |
 | `coach.js` | Texte für Claude |
@@ -51,9 +53,10 @@ Nach jeder Änderung die `VERSION` an zwei Stellen hochzählen: in `app.js` und 
 - **Zeit:** Die Dauer kommt aus Sätzen, Pausen, Aufwärmen und Wegen und passt sich nach drei Trainings dem eigenen Tempo an. Mit einem Zeitlimit nimmt der Planer erst Supersätze (nur wenn gewünscht), dann weniger Sätze bei Muskeln ohne Schwerpunkt und zuletzt etwas kürzere Pausen. Reicht es trotzdem nicht, sagt er, was zu kurz kommt.
 - **Aufwärmen:** vor der ersten Übung für einen Muskel zwei leichte Sätze mit etwa 40 und 80 % vom Trainingsgewicht. Das ist nur ein Hinweis und wird nicht gespeichert.
 - **Wochenphasen:** sechs Wochen im Kreis. Drei normale Wochen mit zwei Wiederholungen in Reserve, eine Woche Overreaching mit einer, eine Peak Week mit keiner, ein Deload. Alle Zahlen lassen sich ändern.
-- **Momentum:** Sätze der letzten sieben Tage gegen den Plan, Kraftentwicklung über sechs Wochen, Gewichtstrend gegen das Ziel.
-- **Kalorien:** Der Startwert kommt aus Größe, Gewicht, Alter, Schritten und Trainings oder aus einem Ziel, das man von Hand einträgt. Danach zählt der Verbrauch aus gegessenen Kalorien und Gewichtstrend, höchstens 150 kcal Änderung pro Woche. Wer keine großen Reserven am Körper hat, bekommt eine höhere Untergrenze. Ab 65 schlägt die App Abnehmen erst bei starkem Übergewicht vor, in Schwangerschaft und Stillzeit gar nicht.
+- **Momentum:** Sätze der letzten sieben Tage gegen den Plan, Kraftentwicklung über sechs Wochen, Gewichtstrend gegen das Ziel. Beim Abnehmen gibt gehaltene Kraft schon die volle Wertung.
+- **Kalorien:** Der Startwert kommt aus Größe, Gewicht, Alter, Schritten und Trainings oder aus einem Ziel, das man von Hand einträgt. Danach zählt der Verbrauch aus gegessenen Kalorien und Gewichtstrend, höchstens 150 kcal Änderung pro Woche. Die erste Woche nach einem neuen Ziel oder dem Start mit Kreatin zählt beim Gewicht nicht, weil sich da vor allem Wasser ändert. Liegt ein Tag unter 65 % vom Üblichen, fragt die App nach. Fehlt etwas, zählt der Tag nicht. Wer keine großen Reserven am Körper hat, bekommt eine höhere Untergrenze. Ab 65 schlägt die App Abnehmen erst bei starkem Übergewicht vor, in Schwangerschaft und Stillzeit gar nicht.
 - **Unter 18:** kein Defizit, keine Körperfettbereiche, keine Mengen bei Supplementen, immer mindestens eine Wiederholung in Reserve. Unter 16 gibt es einen leichteren Plan und statt Kalorien Eiweiß, Gemüse und Obst.
+- **Laufendes Training:** Es steht immer nur eine Übung da, alles an einem festen Platz. Nach unten wischen zeigt die Liste. Eine ausgelassene Übung kommt gleich nach der Ersatzübung wieder dran.
 - **Flammen:** Beim Essen zählt jeder Tag mit einem Eintrag, auch wenn es über dem Ziel liegt. Beim Training zählt jedes fertige Training. Die Flamme geht erst aus, wenn eine Woche mit weniger Trainings als geplant zu Ende ist. Urlaub, Pause und Krankheit lassen beide Flammen stehen.
 - **Nach einer Pause:** bis sechs Tage normal weiter, bis zwei Wochen mindestens zwei Wiederholungen in Reserve, danach erst leicht und dann neu ab Woche 1. Nach einer Krankheit wartet die App auf beschwerdefreie Tage. Das Warten ist belegt, die genauen Anteile für Sätze und Gewicht sind abgeleitet.
 - **Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren:** Die Zucker-Grenze (50 g) meint freien Zucker. Pures Obst, Gemüse und Milchprodukte ohne Zusatz zählen nicht mit, bei Marken ist das geschätzt. Fehlt eine Angabe auf dem Produkt, zählt sie nicht als null. Die App zeigt dann, dass etwas fehlt.

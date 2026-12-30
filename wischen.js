@@ -108,3 +108,21 @@ export function uebergang(el, seite) {
     a.onfinish = a.oncancel = () => alt.remove(); if (Math.abs(d) > 1) for (const n of rest) if (n.getBoundingClientRect().top < innerHeight * 2) n.animate([{ transform: `translate3d(0, ${d}px, 0)` }, { transform: 'none' }], o);
   };
 }
+
+// Die offene Übung im Training nach unten wegschieben. an(): Geht es gerade? nicht: Stellen, an denen es nicht anfängt. rolle: Ein Feld darin, das man erst zu Ende schiebt. weg(): losgelassen, weit oder schnell genug.
+export function runterwischen(el, { an, nicht, rolle, weg }) {
+  let f = null, schluck = 0; const stell = y => { el.style.transform = y ? `translateY(${y}px)` : ''; el.style.opacity = y > 0 ? Math.max(0.45, 1 - y / 420) : ''; };
+  el.addEventListener('pointerdown', e => { schluck = 0; f = null; if (e.isPrimary && !e.button && an() && !e.target.closest(nicht)) f = { id: e.pointerId, x: e.clientX, y0: e.clientY, y: 0, v: 0, zeit: e.timeStamp, r: e.target.closest(rolle), s: e.target.closest(rolle)?.scrollTop }; });
+  document.addEventListener('pointermove', e => {
+    if (e.pointerId !== f?.id) return; if (f.roll) { f.r.scrollTop = f.s - (e.clientY - f.y0); return; } const x = e.clientX - f.x, y = e.clientY - f.y0;
+    if (!f.an) { if (Math.hypot(x, y) < AB) return; if (f.r && Math.abs(y) > Math.abs(x) && (y < 0 || f.s > 0)) { f.roll = true; return; } if (y < Math.abs(x) * 1.2) { f = null; return; } f.an = true; f.y0 += AB; el.classList.remove('gleitet'); return; }
+    const t = e.timeStamp - f.zeit, v = t > 0 ? (y - f.y) / t : f.v; Object.assign(f, { y, v: f.v ? 0.6 * v + 0.4 * f.v : v, zeit: e.timeStamp }); stell(Math.max(0, y));
+  });
+  const hoch = e => {
+    if (e.pointerId !== f?.id) return; const { an: zog, roll, y, v, zeit } = f; f = null; if (roll) schluck = e.timeStamp; if (!zog) return; schluck = e.timeStamp;
+    if (e.type === 'pointerup' && (y > 110 || y > 30 && v > SCHWUNG && e.timeStamp - zeit < 90)) { stell(0); return weg(); }
+    el.classList.add('gleitet'); stell(0); setTimeout(() => el.classList.remove('gleitet'), 300);
+  };
+  document.addEventListener('pointerup', hoch); document.addEventListener('pointercancel', hoch);
+  document.addEventListener('click', e => { const n = schluck; schluck = 0; if (n && e.timeStamp - n < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
+}

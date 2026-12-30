@@ -52,7 +52,7 @@ export const RICHT = {
   },
 };
 export const FOLGE = Object.keys(RICHT);
-const KURZ = { b: 'Ballastst.', z: 'Zucker', gf: 'ges. Fett', s: 'Salz' }, OHNE_ZIEL = 2000, glatt = w => w >= 50 ? Math.round(w / 5) * 5 : w < 10 ? Math.round(w * 10) / 10 : Math.round(w);
+const KURZ = { b: 'Ballaststoffe', z: 'Zucker', gf: 'gesättigtes Fett', s: 'Salz' }, OHNE_ZIEL = 2000, glatt = w => w >= 50 ? Math.round(w / 5) * 5 : w < 10 ? Math.round(w * 10) / 10 : Math.round(w);
 // Ohne Kalorienziel gilt der übliche Bezug von 2.000 kcal
 export function richtwerte({ kcal, alter, g } = {}) { // g (m oder w) macht bisher keinen Unterschied
   const E = kcal > 0 ? kcal : OHNE_ZIEL;

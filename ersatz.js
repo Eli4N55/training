@@ -19,7 +19,7 @@ ueber vorn .45|ueber seit .4|vorn seit .3|seit hinten .3|hinten rudern .35|zug g
 beuge schritt .75|beuge knie .5|schritt knie .4|beuge stoss .35|schritt stoss .45|schritt kick .45|stoss kick .65|stoss huefte .6|kick huefte .45|huefte ruecken .6|huefte beuger .5|stoss ruecken .4|stoss beuger .3|kick auf .35
 rollen beine .65|rollen halten .35|beine halten .35|drehen halten .5|rollen drehen .3|beine drehen .25`.split(/[|\n]/).flatMap(z => { const [a, b, x] = z.split(' '); return [[`${a} ${b}`, +x], [`${b} ${a}`, +x]]; }));
 export function bewegung(u) {
-  const b = u.art === 'cardio' ? 'ausdauer' : BEWEGUNG[muster(u.id)] || null; if (b !== 'druck') return b;
+  const b = u.art === 'cardio' ? 'ausdauer' : BEWEGUNG[muster(u.wie || u.id)] || null; if (b !== 'druck') return b;
   return u.prim[0] === 'tr' ? 'eng' : [...u.prim, ...u.sek][1] === 'sv' ? 'schraeg' : b; // enge Liegestütze sind für den Trizeps, schräges Drücken trifft die vordere Schulter stärker
 }
 const naehe = (a, b) => !a || !b ? 0.5 : a === b ? 1 : NAH.get(`${a} ${b}`) ?? 0.1;
@@ -84,6 +84,7 @@ const WO = { ka: 'am Kabel', mp: 'an der Multipresse', lh: 'mit der Langhantel',
 const wo = (alt, u) => platz(u) === platz(alt) ? 'am selben Gerät' : MASCHINE.includes(u.gruppe) ? MASCHINE.includes(alt.gruppe) ? 'an einer anderen Maschine' : 'an der Maschine' : u.art === 'sz' ? 'mit der SZ-Stange' : ohneGeraet(u) ? ohneGeraet(alt) ? '' : 'ohne Gerät' : WO[u.gruppe] || '';
 export function grund(alt, x, nebenbei) {
   if (x.u.art === 'cardio') return 'Auch gut für die Ausdauer';
+  if ((x.u.wie || x.u.id) === (alt.wie || alt.id)) return 'Dieselbe Maschine in einem anderen Studio';
   const w = wo(alt, x.u); return [nebenbei ? 'Der Muskel arbeitet hier mit' : x.k === 1 ? 'Gleiche Bewegung' : x.k < 0.6 ? 'Gleicher Muskel, andere Bewegung' : 'Gleicher Muskel', w].filter(Boolean).join(', ');
 }
 // Ein Startgewicht nur, wenn die Zahlen vergleichbar sind: gleiche Hantel, gleicher Hauptmuskel, gleiche Bewegung. Maschinen und Kabel übersetzen jede anders.

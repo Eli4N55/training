@@ -69,12 +69,14 @@ export function steigung(p) { // Prozent pro Woche
   const mx = mittel(p.map(a => a.x)), my = mittel(p.map(a => a.v)), sxx = p.reduce((a, b) => a + (b.x - mx) ** 2, 0);
   return p.reduce((a, b) => a + (b.x - mx) * (b.v - my), 0) / sxx / my * 700;
 }
-export function progressionStand({ ws, plan, map, gewichte = [], datum, zyklus }) {
+// Beim Abnehmen ist gehaltene Kraft schon das Ziel: Bis 0,2 % Verlust pro Woche gibt es die volle Wertung, darunter sinkt sie.
+export function progressionStand({ ws, plan, map, gewichte = [], datum, zyklus, modus }) {
+  const cut = modus === 'abnehmen';
   // Freie Tage verlängern den Zeitraum. Nach mehr als vier Wochen Pause ist etwas Kraft weg, dann zählt erst wieder, was danach kommt.
   const P = zyklus?.pausen, lang = (P || []).findLast(x => x.tage > 27 && x.bis < datum), fenster = plus(datum, -41 - freiVor(P, plus(datum, -41), datum)), von = lang && lang.ab > fenster ? lang.ab : fenster, ids = [...new Set(plan.tage.flatMap(t => t.ueb.map(p => p.id)))], l = [];
   for (const id of ids) {
     const u = map.get(id); if (!u) continue; const p = reihe(ws, u, von, datum, gewichte, P), s = steigung(p); if (s == null) continue;
-    l.push({ id, name: u.name, proWoche: s, wert: Math.round(klemme(50 + s * 50, 0, 100)), n: p.length, steht: p.length >= 4 && p[p.length - 1].x - p[0].x >= 20 && s < 0.1 });
+    l.push({ id, name: u.name, proWoche: s, wert: Math.round(klemme(cut ? 120 + s * 100 : 50 + s * 50, 0, 100)), n: p.length, steht: !cut && p.length >= 4 && p[p.length - 1].x - p[0].x >= 20 && s < 0.1 });
   }
   l.sort((a, b) => b.proWoche - a.proWoche);
   return { wert: l.length >= 2 ? Math.round(mittel(l.map(x => x.wert))) : null, uebungen: l, proWoche: l.length ? mittel(l.map(x => x.proWoche)) : null };
@@ -115,7 +117,7 @@ export function erklaere(m, { modus = 'reko', ruhig = false } = {}) {
   if (p.wert == null) l.push({ teil: 'progression', k: 'p0', titel: 'Progression', wert: null, text: 'Dafür brauchst du mindestens zwei Übungen mit Einträgen aus zwei Wochen.' });
   else {
     const auf = p.uebungen.filter(x => x.proWoche > 0.1), steht = p.uebungen.filter(x => x.steht), ab = p.uebungen.filter(x => x.proWoche < -0.3);
-    l.push({ teil: 'progression', k: 'p', titel: 'Kraft', wert: p.wert, zahl: `${p.proWoche >= 0 ? '+' : ''}${fmt(p.proWoche, 1)} % pro Woche`, text: `${auf.length} von ${p.uebungen.length} Übungen steigen${p.uebungen[0]?.proWoche > 0.1 ? `, am stärksten ${p.uebungen[0].name}` : ''}.` });
+    l.push({ teil: 'progression', k: 'p', titel: 'Kraft', wert: p.wert, zahl: `${p.proWoche >= 0 ? '+' : ''}${fmt(p.proWoche, 1)} % pro Woche`, text: modus === 'abnehmen' ? p.proWoche < -0.3 ? 'Deine Kraft geht zurück. Iss genug Eiweiß und nimm nicht zu schnell ab.' : `${p.proWoche > 0.1 ? 'Du wirst sogar stärker' : 'Kraft gehalten'}. Beim Abnehmen ist das ein Erfolg.` : `${auf.length} von ${p.uebungen.length} Übungen steigen${p.uebungen[0]?.proWoche > 0.1 ? `, am stärksten ${p.uebungen[0].name}` : ''}.` });
     for (const x of [...ab, ...steht].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3)) l.push({ teil: 'progression', k: x.id, titel: x.name, wert: x.wert, zahl: `${fmt(x.proWoche, 1)} %`, text: g.baby ? 'In Schwangerschaft und Stillzeit ist das normal.' : x.proWoche < -0.3 ? 'Wird gerade schwächer. Prüf Schlaf, Essen und Technik.' : ruhig ? 'Steht seit drei Wochen still. Jetzt erholst du dich erst einmal.' : g.aus ? 'Steht seit drei Wochen still. Probier eine andere Übung.' : 'Steht seit drei Wochen still. Tausch die Übung oder gönn dir einen Satz mehr.' });
   }
   if (g.wert == null) l.push({ teil: 'gewicht', k: 'g0', titel: 'Körpergewicht', wert: null, text: g.baby ? 'In Schwangerschaft und Stillzeit zählt dein Gewicht hier nicht.' : 'Noch zu wenig Daten: Wieg dich mindestens dreimal pro Woche morgens.' });

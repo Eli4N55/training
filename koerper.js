@@ -133,7 +133,7 @@ const gebaut = {}, teilVon = (v, w) => gebaut[v + (w ? 'w' : 'm')] ||= { ...baue
 export const vorab = ({ w }) => { teilVon('v', w); teilVon('h', w); };
 
 /* ---------- Farben ---------- */
-export const TON = { o: ['#26467a', '#2d68cc', '#4a90ff', '#83c8ff'], r: ['#57450f', '#94711a', '#dba31e', '#ffde66'], u: ['#7a3a33', '#b84038', '#f2503f', '#ff9238'] };
+export const TON = { o: ['#26467a', '#2d68cc', '#4a90ff', '#83c8ff'], r: ['#57450f', '#94711a', '#dba31e', '#ffde66'], u: ['#47307a', '#6d45c2', '#9f68ff', '#d3adff'] };
 // Für die Erklärung unter der Figur: je Körperteil ein Streifen von dunkel (wenig) bis hell (Plan geschafft)
 export const FARBSTUFEN = Object.fromEntries(Object.entries(TON).map(([r, t]) => [r, `linear-gradient(90deg, ${t.map((f, i) => `${f} ${i * 25}% ${i * 25 + 25}%`).join(', ')})`]));
 const GRUND = 'var(--kgrund, #171b1e)', RAND = 'var(--krand, #3a4146)', RUHE = 'var(--kruhe, #2a3035)', NEBEN = 'var(--kneben, #20252a)';
