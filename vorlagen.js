@@ -1,6 +1,7 @@
 // Startplan, häufige Lebensmittel mit Portionen und Vorlagen für den Essensplan.
 // Alle Codes gehören zum Bundeslebensmittelschlüssel (BLS 4.0).
 
+// Den Startplan sehen alle, die noch keinen eigenen haben, auch Neulinge. Darum keine freie Langhantel.
 // wtag: 0 = Montag ... 6 = Sonntag, alt = zweiter möglicher Tag
 export const START_PLAN = {
   tage: [
@@ -9,9 +10,9 @@ export const START_PLAN = {
     { id: 'ob', name: 'Oberkörper B', region: 'o', wtag: 2, ueb: [
       ['kh-schraeg', 3], ['ma-rudern', 3], ['ma-butterfly', 3], ['ma-lateng', 3], ['ma-reverse', 3], ['kh-hammer', 3], ['ka-ueberkopf', 3]] },
     { id: 'ua', name: 'Unterkörper A', region: 'u', wtag: 3, ueb: [
-      ['lh-knie', 3], ['lh-rdl', 3], ['ma-beinstrecker', 3], ['ma-beugersitz', 3], ['ma-wadesteh', 4], ['ma-bauch', 3]] },
+      ['ma-presse', 3], ['kh-rdl', 3], ['ma-beinstrecker', 3], ['ma-beugersitz', 3], ['ma-wadesteh', 4], ['ma-bauch', 3]] },
     { id: 'ub', name: 'Unterkörper B', region: 'u', wtag: 5, alt: 6, ueb: [
-      ['ma-presse', 3], ['ma-glute', 3], ['kh-bulg', 3], ['ma-beugerliegend', 3], ['ma-add', 2], ['ma-wadesitz', 4], ['kg-beinheben', 3]] },
+      ['kh-goblet', 3], ['ma-glute', 3], ['kh-bulg', 3], ['ma-beugerliegend', 3], ['ma-add', 2], ['ma-wadesitz', 4], ['kg-beinheben', 3]] },
   ],
 };
 

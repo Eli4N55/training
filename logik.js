@@ -125,7 +125,7 @@ export function volumenPlan(plan, map) {
 }
 export const tonnage = (w, map) => summe(w.ueb.map(e => {
   const u = map.get(e.id); if (!u || ['zeit', 'cardio', 'hilfe', 'zusatz'].includes(u.art)) return 0;
-  const f = u.art === 'seite' || u.art === 'hantel' ? 2 : 1;
+  const f = u.id !== 'kh-goblet' && (u.art === 'seite' || u.art === 'hantel') ? 2 : 1; // beim Goblet Squat ist es nur eine Hantel
   return summe(e.saetze.filter(s => s.ok).map(s => (s.kg || 0) * f * (s.w || 0)));
 }));
 
@@ -171,14 +171,16 @@ export const schrittStufe = n => !(n > 0) ? null : n < 5000 ? 4000 : n < 8000 ? 
 // Gehen kostet je Kilogramm etwa 0,36 kcal auf 1.000 Schritte, ein Krafttraining etwa 3,5 kcal je Kilogramm.
 // Schwangerschaft und Stillzeit: kcal am Tag dazu nach der Deutschen Gesellschaft für Ernährung, bei normalem Gewicht vorher und gleicher Bewegung
 export const BABY = { 1: ['Schwanger, Monat 1 bis 3', 0], 2: ['Monat 4 bis 6', 250], 3: ['ab Monat 7', 500], 4: ['Ich stille', 500] };
-export const istBaby = p => p?.g === 'w' && Object.hasOwn(BABY, p.baby || ''), babyPlus = p => istBaby(p) ? BABY[p.baby][1] : 0;
+export const istBaby = p => p?.g === 'w' && Object.hasOwn(BABY, p.baby || ''), vorBaby = p => istBaby(p) && ['1', '2', '3'].includes(String(p.baby)), babyPlus = p => istBaby(p) ? BABY[p.baby][1] : 0;
 // Wer regelmäßig trainiert, verbraucht in Ruhe mehr, als Mifflin-St Jeor schätzt (O'Neill und andere 2023). Die Formel von ten Haaf und Weijs 2014 passt dort besser, stammt aber von 18- bis 35-Jährigen
 // mit rund neun Stunden Sport pro Woche. Für Geübte ab drei Trainings nimmt die App darum die Mitte aus beiden. Zurück kommt nur, was dazukommt.
 function sportlich({ g, kg, cm, alter, sport, baby, geuebt }) {
   if (!geuebt || !(sport >= 3) || alter < 18 || alter > 40 || kg / (cm / 100) ** 2 >= 27 || istBaby({ g, baby })) return 0; const w = g === 'w' ? 0 : 1;
   return Math.max(0, ((49.94 * kg + 24.59053 * cm - 34.014 * alter + 799.257 * w + 122.502) / 4.184 - (10 * kg + 6.25 * cm - 5 * alter + (w ? 5 : -161))) / 2);
 }
-export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart, baby, geuebt } = {}) {
+export function umsatzTeile({ g = 'm', kg, cm, alter, schritte, sport, hart, baby, geuebt, kgVor } = {}) {
+  // Der Zuschlag in der Schwangerschaft gilt zum Gewicht davor (DGE). Mit dem Gewicht von heute würde die Zunahme doppelt zählen. Beim Stillen zählt das Gewicht von heute.
+  if (vorBaby({ g, baby }) && kgVor > 25 && kgVor <= 300) kg = kgVor;
   if (!(kg > 25 && kg <= 300 && cm >= 100 && cm <= 250 && alter >= 5 && alter <= 110)) return null; // Tippfehler ergeben kein Ziel
   const jung = alter < 18, grund = jung ? (g === 'w' ? 13.384 * kg + 692.6 : 17.686 * kg + 658.2) : 10 * kg + 6.25 * cm - 5 * alter + (g === 'w' ? -161 : 5) + sportlich({ g, kg, cm, alter, sport, baby, geuebt });
   const alltag = grund * ((jung ? 1.45 : 1.3) + (hart ? 0.25 : 0)), gehen = kg * 0.36 * (schritte > 0 ? schritte : 6500) / 1000, training = kg * 0.5 * (sport ?? 3);
@@ -417,6 +419,10 @@ export function leseAltdaten(o, such, heute = iso()) {
     const d = datumLesen(g?.datum, heute), kg = bereich(g?.kg, 25, 300);
     if (d && kg) r.gewicht.push({ d, kg }); else r.weg++;
   }
+  // Ein Gewicht, das weit weg von den Einträgen kurz davor und danach liegt, ist ein Tippfehler (27 statt 72 kg)
+  const g = [...r.gewicht].sort((a, b) => a.d < b.d ? -1 : 1), falsch = new Set(g.filter((x, i) => {
+    const nah = g.slice(Math.max(0, i - 3), i + 4).filter(y => y !== x && Math.abs(abstand(x.d, y.d)) <= 60).map(y => y.kg).sort((a, b) => a - b); return nah.length > 2 && Math.abs(x.kg / nah[Math.floor(nah.length / 2)] - 1) > 0.15;
+  })); if (falsch.size) { r.gewicht = r.gewicht.filter(x => !falsch.has(x)); r.weg += falsch.size; }
   r.neu = [...neu];
   return r;
 }

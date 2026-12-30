@@ -97,6 +97,9 @@ const ZU = Object.fromEntries(Z.split(/[|\n]/).flatMap(z => { const [k, l] = z.s
 const EIGEN = {
   'ma-klimm': { a: ['Knie oder Füße auf die Plattform, etwas breiter als die Schultern greifen.', 'Mehr Gewicht am Block bedeutet hier mehr Hilfe.'] }, 'ma-dips': { a: ['Knie auf die Plattform, Arme strecken, Schultern weg von den Ohren.', 'Mehr Gewicht am Block bedeutet hier mehr Hilfe.'] },
   'hs-belt': { a: ['Den Gurt tief um die Hüfte legen und das Gewicht einhängen.', 'Füße etwa schulterbreit, am Griff nur leicht festhalten.'], f: ['Sich am Griff hochziehen.', 'Die Knie fallen nach innen.'] }, 'mp-knie': { a: ['Stange auf dem oberen Rücken ablegen, Füße einen kleinen Schritt vor die Stange.', 'Tief in den Bauch einatmen und den Rumpf fest machen.'] },
+  'lh-schraeg': { a: ['Bank auf etwa 30 Grad. Augen unter der Stange, Füße fest am Boden, Po auf der Bank.', 'Schulterblätter zusammen und nach unten ziehen, dabei bleiben sie den ganzen Satz.'], l: ['Kontrolliert ablassen, bis die Stange die obere Brust leicht berührt, unterhalb vom Schlüsselbein.', 'Kräftig hochdrücken, bis die Arme fast gestreckt sind. Unterarme bleiben senkrecht.'] },
+  'mp-schraeg': { a: ['Bank auf etwa 30 Grad so stellen, dass die Stange über der oberen Brust läuft.', 'Schulterblätter zusammen und nach unten ziehen, Füße fest am Boden.'], l: ['Kontrolliert ablassen, bis die Stange die obere Brust leicht berührt.', 'Kräftig hochdrücken, bis die Arme fast gestreckt sind.'] },
+  'ka-ruderbreit': { l: ['Den Griff zur unteren Brust ziehen, die Ellenbogen zeigen nach außen. Schulterblätter zusammendrücken.', 'Langsam nach vorn, bis der Rücken dehnt. Der Oberkörper bewegt sich nur wenig.'] },
   'kh-bulg': { a: ['Den hinteren Fuß mit dem Spann auf die Bank legen.', 'Der vordere Fuß steht so weit vorn, dass die Ferse unten bleibt.'] }, 'kg-seitplank': { a: ['Den Ellenbogen unter die Schulter, Füße aufeinander oder versetzt.', 'Bauch und Po anspannen.'], l: ['Die Hüfte oben halten, der Körper bildet von der Seite eine gerade Linie. Danach die Seite wechseln.'], f: ['Die Hüfte sinkt ab.', 'Die obere Schulter kippt nach vorn.'] },
   'hs-highrow': { a: ['Brust ans Polster, Arme schräg nach oben ganz lang.', 'Schultern tief, Rücken gerade.'], l: ['Die Ellenbogen nach unten hinten ziehen und die Schulterblätter zusammendrücken.', 'Langsam nach oben, bis der Rücken dehnt.'] }, 'kg-chin': { a: ['Schulterbreit im Untergriff fassen, Arme ganz lang.', 'Bauch anspannen, Beine ruhig.'] },
   'ka-lat1': { a: ['Beinpolster fest einstellen, einen Griff mit einer Hand fassen.', 'Der andere Arm liegt ruhig auf.'], l: ['Den Ellenbogen seitlich zur Hüfte ziehen.', 'Langsam ganz strecken. Danach die Seite wechseln.'] }, 'ka-pull': { a: ['Mit dem Rücken zum Turm stehen, das Seil zwischen den Beinen greifen.', 'Knie leicht gebeugt, Rücken gerade.'], f: ['Mit den Armen ziehen.', 'Der Rücken wird rund.'] },
@@ -113,9 +116,10 @@ const EIGEN = {
   'kg-wade': { a: ['Mit den Fußballen auf eine Treppenstufe stellen, die Fersen sind frei.', 'An der Wand oder am Geländer festhalten.'] },
   'ca-air': { l: ['Gleichmäßig treten und mit den Armen schieben und ziehen. Je schneller, desto schwerer.'] },
 };
-export function erklaerung(id) {
+// ruhig: ab 60, in Schwangerschaft und Stillzeit. Dann nie die Luft anhalten.
+export function erklaerung(id, ruhig = false) {
   const t = T[ZU[id]]; if (!t) return null; const e = EIGEN[id] || {};
-  return { hin: t[0], zurueck: t[1], aufbau: e.a || t[2], ablauf: e.l || t[3], fehler: e.f || t[4], atmung: t[5] };
+  return { hin: t[0], zurueck: t[1], aufbau: e.a || t[2], ablauf: e.l || t[3], fehler: e.f || t[4], atmung: ruhig && t[5] === DRUCK ? `${AUS} Nicht die Luft anhalten.` : t[5] };
 }
 // Bewegungsmuster einer Übung, für den Vergleich in ersatz.js
 export const muster = id => ZU[id];

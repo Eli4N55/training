@@ -25,6 +25,8 @@ export const reserve = (z, i) => z.rir[{ normal: 'von', over: 'bis' }[folge(z)[i
 export const NEU_TAGE = 183;
 export const sacht = ({ alter, stufe, tage }) => alter >= 60 || stufe === 'neu' && tage < NEU_TAGE;
 export const mindReserve = (ph, n) => n ? { ...ph, rir: Math.max(ph.rir, n), mind: n } : ph;
+// Schwere Übungen mit freier Langhantel: Wer allein trainiert, kommt beim Muskelversagen nicht mehr unter der Stange heraus. Darum bleibt auch in der Peak Week eine übrig.
+export const freieStange = u => u.art === 'stange' && u.pauseAlt >= 150;
 // Bis Version 2.2 hießen die Werte anders, der Platz im Zyklus bleibt.
 // Von 2.3 bis 2.4.1 sank die Reserve im Aufbau von drei auf eins. Wer daran nichts verstellt hat, bekommt die neue Aufteilung.
 export function zyklusNeu(z) {

@@ -19,7 +19,9 @@ export const mitte = p => p.w ?? ((p.von + p.bis) / 2 || 10);
 
 // Aufgewärmt wird mit Gewicht, und nur, wenn der Muskel vorher noch nicht dran war. So steht es auch im Training.
 export const mitLast = u => ['ges', 'seite', 'hantel', 'stange', 'sz'].includes(u.art) && u.prim[0] !== 'ba';
-const kalt = (l, i, U) => { const u = U(l[i].id); return mitLast(u) && !l.slice(0, i).some(x => { const v = U(x.id); return [...v.prim, ...v.sek].some(m => u.prim.includes(m)); }); };
+// Warm ist eine Übung erst, wenn jeder ihrer Hauptmuskeln schon dran war. Nach der Beinpresse ist der Beinbeuger noch kalt.
+export const warm = (u, vorher) => { const da = new Set(vorher.flatMap(v => [...v.prim, ...v.sek])); return u.prim.length > 0 && u.prim.every(m => da.has(m)); };
+const kalt = (l, i, U) => { const u = U(l[i].id); return mitLast(u) && !warm(u, l.slice(0, i).map(x => U(x.id))); };
 // Nach dem allerletzten Satz braucht es keine Pause mehr
 const letztePause = l => { const i = l.length - 1, a = l[i], b = l[SS.partner(l, i)]; return !b || a.s > b.s ? a.p || 0 : b.s > a.s ? b.p || 0 : Math.max(a.p || 0, b.p || 0); };
 

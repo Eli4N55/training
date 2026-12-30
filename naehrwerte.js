@@ -17,12 +17,11 @@ export const RICHT = {
     ],
   },
   z: {
-    name: 'Zucker', art: 'hoechstens', regel: { fest: 50 }, jung: [{ bis: 17, jeKcal: 25, max: 50 }],
+    name: 'Zucker', art: 'hoechstens', regel: { jeKcal: 25, max: 50 }, jung: null,
     was: 'Zucker gehört zu den Kohlenhydraten und ist dort schon mitgezählt.',
     kurz: 'Zucker aus purem Obst, Gemüse und Milchprodukten ohne Zusatz zählt hier nicht mit.',
     tipp: 'Am meisten sparst du bei Süßigkeiten, Saft und Limo, ganzes Obst darf gern bleiben.',
-    woher: 'Die Weltgesundheitsorganisation empfiehlt weniger als 10 % der Kalorien aus zugesetztem Zucker, Honig und Saft, bei 2.000 kcal sind das 50 g. Noch besser wären unter 25 g. Bei Fertigprodukten steht nur der gesamte Zucker auf der Packung, darum kann die App dort nur schätzen. Die Angabe an einem einzelnen Lebensmittel zeigt immer den gesamten Zucker.',
-    unter18: 'Unter 18 rechnet die App 10 % deiner Kalorien, höchstens 50 g.',
+    woher: 'Die Weltgesundheitsorganisation empfiehlt weniger als 10 % der Kalorien aus zugesetztem Zucker, Honig und Saft, bei 2.000 kcal sind das 50 g. Mehr als 50 g setzt die App nie an. Noch besser wären unter 25 g. Bei Fertigprodukten steht nur der gesamte Zucker auf der Packung, darum kann die App dort nur schätzen. Die Angabe an einem einzelnen Lebensmittel zeigt immer den gesamten Zucker.',
     quellen: [
       { titel: 'WHO: Leitlinie zur Zuckerzufuhr für Erwachsene und Kinder (2015)', url: 'https://www.who.int/publications/i/item/9789241549028' },
       { titel: 'DAG, DDG und DGE: Konsensuspapier zur Zuckerzufuhr in Deutschland (2018)', url: 'https://www.dge.de/fileadmin/dok/wissenschaft/stellungnahmen/Konsensuspapier_Zucker_DAG_DDG_DGE_2018.pdf' },

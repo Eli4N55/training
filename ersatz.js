@@ -43,7 +43,7 @@ export const ortVon = (plan, U) => plan?.wunsch?.ort || (l => l.length && l.ever
 const PLATZ = { 'ma-lat': 'latzug', 'ma-lateng': 'latzug', 'ka-lat1': 'latzug', 'ka-rudern': 'ruderzug', 'ka-ruderbreit': 'ruderzug', 'ka-ruder1': 'ruderzug' };
 const platz = u => PLATZ[u.id] || (['ka', 'mp'].includes(u.gruppe) ? u.gruppe : u.id);
 // Klimmzüge und Dips: Am Anfang gehen davon oft keine fünf. Kettlebell Swings brauchen erst Technik. 1 ist schwer, 0 geht auch am Anfang.
-const schwer = u => u.art !== 'zusatz' || u.gruppe === 'ei' ? 0 : u.von < 8 || u.id === 'kg-swing' ? 1 : u.von < 10 && u.bis < 16 ? 0.4 : 0, stange = u => u.gruppe === 'lh' && u.pauseAlt >= 150;
+const schwer = u => u.id === 'kg-swing' ? 1 : u.art !== 'zusatz' || u.gruppe === 'ei' ? 0 : u.von < 8 ? 1 : u.von < 10 && u.bis < 16 ? 0.4 : 0, stange = u => u.gruppe === 'lh' && u.pauseAlt >= 150;
 // Was man noch nie gemacht hat: Kabel und Kurzhanteln sind schnell bereit, die Langhantel braucht Scheiben und Übung, TRX oder Kettlebell hat nicht jedes Studio.
 // Eine Kurzhantel vor der Brust ist für die Beine schnell zu leicht.
 const NEU = { ka: 0.03, kh: 0.03, lh: -0.06, kg: -0.05 }, neuWert = u => (NEU[u.gruppe] ?? 0) - (stange(u) ? 0.06 : u.gruppe === 'kh' && bewegung(u) === 'beuge' ? 0.1 : 0.2 * schwer(u));

@@ -33,11 +33,11 @@ export const ARTEN = [
   { id: 'calcium', name: 'Calcium', menge: 500, einheit: 'mg', von: 250, bis: 500, hoechst: 500, zeit: '12:30', beleg: 'nur bei Mangel', ab18: false, jung: 'Nur sinnvoll, wenn du kaum Milchprodukte, grünes Gemüse und calciumreiches Mineralwasser zu dir nimmst.', quellen: [6, 0, 7].map(i => QUELLEN[i]),
     wofuer: 'Nur sinnvoll, wenn du die 1.000 mg am Tag nicht mit Milchprodukten, grünem Gemüse und Mineralwasser schaffst.',
     einnahme: 'Zu einer Mahlzeit. Halte mindestens eine Stunde Abstand zu Eisen, denn Calcium bremst die Aufnahme von Eisen.',
-    vorsicht: 'Nur mit Arzt bei Nierensteinen, kranken Nieren und unter 15. Abstand zu Schilddrüsentabletten und manchen Antibiotika.' },
+    vorsicht: 'Nur mit Arzt bei Nierensteinen, kranken Nieren und unter 15. Zu Schilddrüsentabletten mindestens 2, besser 4 Stunden Abstand, auch zu manchen Antibiotika.' },
   { id: 'eisen', name: 'Eisen', menge: 6, einheit: 'mg', von: 3, bis: 6, hoechst: 6, zeit: '06:30', beleg: 'nur bei Mangel', ab18: true, offen: true, mehr: 'So viel nur, wenn dein Arzt es verordnet hat.', quellen: [6, 7, 0].map(i => QUELLEN[i]),
     wofuer: 'Nur bei nachgewiesenem Mangel, das zeigt der Blutwert Ferritin. Ohne Mangel bringt es dir nichts und kann sogar schaden.',
     einnahme: 'Morgens mit Vitamin C, zum Beispiel Orangensaft. Eine Stunde davor und danach kein Kaffee, kein Tee, keine Milch, kein Calcium.',
-    vorsicht: 'Nur mit Blutwert und Arzt, besonders Männer, Schwangere, Frauen nach den Wechseljahren und unter 18. Der Arzt legt die Dosis fest.' },
+    vorsicht: 'Nur mit Blutwert und Arzt, besonders Männer, Schwangere, Frauen nach den Wechseljahren und unter 18. Der Arzt legt die Dosis fest. Zu Schilddrüsentabletten mindestens 2, besser 4 Stunden Abstand.' },
   { id: 'vitamind', name: 'Vitamin D3', menge: 20, einheit: 'µg', von: 10, bis: 20, hoechst: 20, zeit: '07:30', beleg: 'nur bei Mangel', ab18: false, quellen: [6, 0].map(i => QUELLEN[i]),
     wofuer: 'Sinnvoll, wenn du wenig in die Sonne kommst, vor allem im Winter. Sonst bildet deine Haut das meiste selbst.',
     einnahme: 'Zu einer Mahlzeit mit etwas Fett. 20 µg sind 800 I.E., so steht es oft auf der Packung.',
@@ -60,7 +60,7 @@ export const ARTEN = [
     vorsicht: 'Mit der Frauenärztin absprechen. Viel Folsäure kann einen B12-Mangel verdecken. Bei Epilepsie- oder Rheumamitteln Arzt fragen.' },
   { id: 'jod', name: 'Jod', menge: 100, einheit: 'µg', von: 50, bis: 100, hoechst: 100, zeit: '07:30', beleg: 'nur bei Mangel', ab18: false, quellen: [6, 3].map(i => QUELLEN[i]),
     wofuer: 'Sinnvoll, wenn du kein Jodsalz nutzt und kaum Fisch und Milch isst. Sonst reicht meist Jodsalz in der Küche.',
-    einnahme: 'Die Uhrzeit ist egal, am einfachsten zum Frühstück. Steckt Jod schon in deinem Multivitamin, rechne es mit.',
+    einnahme: 'Die Uhrzeit ist egal, am einfachsten zum Frühstück. Steckt Jod schon in deinem Multivitamin, rechne es mit. In Schwangerschaft und Stillzeit nennt das BfR 150 µg am Tag.',
     vorsicht: 'Nur mit Arzt bei Schilddrüsenkrankheit, in der Schwangerschaft und unter 15. Keine Algen ohne Jodangabe, ihr Gehalt schwankt stark.' },
   { id: 'koffein', name: 'Koffein', menge: 100, einheit: 'mg', von: 100, bis: 200, hoechst: 200, zeit: '09:00', beleg: 'gut', ab18: true, je: 'auf einmal', bedarf: true, quellen: [0].map(i => QUELLEN[i]),
     wofuer: 'Macht wach und kann dir vor allem bei Ausdauer etwas mehr Leistung geben. Nur bei Bedarf, nicht jeden Tag nötig.',
@@ -124,8 +124,10 @@ export function verlauf(s, e, heute) {
 const MIKRO = { g: 1e6, mg: 1e3, 'µg': 1 };
 const mikro = (m, e, id) => MIKRO[e] ? m * MIKRO[e] : e === 'I.E.' && id === 'vitamind' ? m / 40 : null;
 // 0: passt oder lässt sich nicht vergleichen, 1: über dem Richtwert, aber noch im üblichen Bereich, 2: darüber. Gesperrt wird nie.
-export function zuViel(e) {
-  const a = art(e.art), ab = a?.ab || a?.hoechst; if (!(ab > 0 && e.m > 0)) return 0;
+// baby: schwanger oder stillend. Das BfR nennt dann bei Jod 150 µg am Tag statt 100.
+export const richtwert = (a, baby) => baby && a?.id === 'jod' ? { ...a, hoechst: 150, bis: 150 } : a;
+export function zuViel(e, baby = false) {
+  const a = richtwert(art(e.art), baby), ab = a?.ab || a?.hoechst; if (!(ab > 0 && e.m > 0)) return 0;
   const m = e.e === a.einheit ? e.m : mikro(e.m, e.e, a.id) / mikro(1, a.einheit, a.id); return m > Math.max(a.hoechst, a.bis || 0) * 1.0001 ? 2 : m > ab * 1.0001 ? 1 : 0;
 }
 

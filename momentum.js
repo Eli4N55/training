@@ -72,17 +72,18 @@ export function steigung(p) { // Prozent pro Woche
   return p.reduce((a, b) => a + (b.x - mx) * (b.v - my), 0) / sxx / my * 700;
 }
 // Beim Abnehmen ist gehaltene Kraft schon das Ziel: Bis 0,2 % Verlust pro Woche gibt es die volle Wertung, darunter sinkt sie.
+// Geübte werden langsamer stärker als Neulinge: Bei ihnen ist es ab 0,25 % pro Woche grün, sonst ab 0,6 %. streng ist der Wert ohne diesen Unterschied, damit rechnet der Phasenvorschlag.
 // getrennt (aus standort.js): Dieselbe Maschine an zwei Standorten sind hier zwei Übungen. Beim Volumen zählt sie zusammen.
-export function progressionStand({ ws, plan, map, mehr = {}, gewichte = [], datum, zyklus, modus }) {
+export function progressionStand({ ws, plan, map, mehr = {}, gewichte = [], datum, zyklus, modus, geuebt }) {
   const cut = modus === 'abnehmen';
   // Freie Tage verlängern den Zeitraum. Nach mehr als vier Wochen Pause ist etwas Kraft weg, dann zählt erst wieder, was danach kommt.
   const P = zyklus?.pausen, lang = (P || []).findLast(x => x.tage > 27 && x.bis < datum), fenster = plus(datum, -41 - freiVor(P, plus(datum, -41), datum)), von = lang && lang.ab > fenster ? lang.ab : fenster, ids = [...new Set(plan.tage.flatMap(t => t.ueb.map(p => p.id)))].flatMap(id => [id, ...(mehr[id] || [])]), l = [];
   for (const id of ids) {
     const u = map.get(id); if (!u) continue; const p = reihe(ws, u, von, datum, gewichte, P), s = steigung(p); if (s == null) continue;
-    l.push({ id, name: u.name, proWoche: s, wert: Math.round(klemme(cut ? 120 + s * 100 : 50 + s * 50, 0, 100)), n: p.length, steht: !cut && p.length >= 4 && p[p.length - 1].x - p[0].x >= 20 && s < 0.1 });
+    l.push({ id, name: u.name, proWoche: s, wert: Math.round(klemme(cut ? 120 + s * 100 : 50 + s * (geuebt && s > 0 ? 120 : 50), 0, 100)), streng: klemme(cut ? 120 + s * 100 : 50 + s * 50, 0, 100), n: p.length, steht: !cut && p.length >= 4 && p[p.length - 1].x - p[0].x >= 20 && s < 0.1 });
   }
   l.sort((a, b) => b.proWoche - a.proWoche);
-  return { wert: l.length >= 2 ? Math.round(mittel(l.map(x => x.wert))) : null, uebungen: l, proWoche: l.length ? mittel(l.map(x => x.proWoche)) : null };
+  return { wert: l.length >= 2 ? Math.round(mittel(l.map(x => x.wert))) : null, streng: l.length >= 2 ? Math.round(mittel(l.map(x => x.streng))) : null, uebungen: l, proWoche: l.length ? mittel(l.map(x => x.proWoche)) : null };
 }
 
 /* ---------- Körpergewicht: Trend gegen das Ziel ---------- */

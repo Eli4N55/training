@@ -36,7 +36,7 @@ hs-brust|Brustpresse|hs|br|tr sv|seite|2.5|6-10|150|Griffe auf Höhe der unteren
 hs-schraeg|Schrägbrustpresse|hs|br|sv tr|seite|2.5|6-10|150|Griffe auf Höhe der oberen Brust. Der Rücken bleibt am Polster.
 hs-negativ|Negativ-Brustpresse|hs|br|tr|seite|2.5|8-12|120|Leicht nach unten drücken, Ellenbogen nah am Körper führen.
 hs-breit|Wide Chest Press|hs|br|tr sv|seite|2.5|8-12|120|Breiter Griff, unten kurz in der Dehnung bleiben.
-hs-schulter|Schulterpresse|hs|sv|ss tr|seite|2.5|8-12|120|Griffe starten etwa auf Kinnhöhe. Kein Hohlkreuz.
+hs-schulter|Schulterpresse|hs|sv|ss tr|seite|2.5|8-12|120|Griffe starten etwa auf Höhe der Ohren. Kein Hohlkreuz.
 hs-lat|Latzug vorn|hs|la|bi or|seite|2.5|8-12|120|Ellenbogen nach unten Richtung Hüfte ziehen, oben ganz strecken.
 hs-highrow|High Row|hs|la or|bi sh|seite|2.5|8-12|120|Schräg von oben zum unteren Brustkorb ziehen, Brust ans Polster.
 hs-lowrow|Low Row|hs|or la|bi sh|seite|2.5|8-12|120|Von unten nach hinten ziehen, Schulterblätter am Ende zusammen.
@@ -52,13 +52,13 @@ hs-beuger|Beinbeuger kniend, einbeinig|hs|bb||seite|2.5|8-12|90|Hüfte bleibt un
 hs-wade|Wadenheben sitzend|hs|wa||seite|2.5|10-15|75|Unten zwei Sekunden dehnen, oben kurz halten.
 hs-glute|Hip-Thrust-Maschine|hs|ge|bb|seite|5|8-12|120|Oben Hüfte ganz strecken, Rippen unten lassen.
 
-ma-brust|Brustpresse|ma|br|tr sv|ges|2.5|8-12|120|Sitz so hoch, dass die Griffe vor der Brustmitte liegen.
+ma-brust|Brustpresse|ma|br|tr sv|ges|2.5|8-12|120|Sitz so hoch, dass die Griffe auf Höhe der unteren Brust liegen.
 ma-schraeg|Schrägbrustpresse|ma|br|sv tr|ges|2.5|8-12|120|Griffe auf Höhe der oberen Brust, Schultern unten lassen.
 ma-negativ|Negativ-Brustpresse|ma|br|tr|ges|2.5|8-12|120|Leicht nach unten drücken, Ellenbogen nah am Körper führen.
 ma-butterfly|Butterfly|ma|br|sv|ges|2.5|10-15|90|Arme leicht gebeugt, vorn kurz zusammendrücken.
 ma-inner|Inner Chest Press|ma|br|tr|ges|2.5|10-15|90|Beim Drücken die Griffe zur Mitte führen.
 ma-reverse|Butterfly Reverse|ma|sh|or|ges|2.5|12-15|75|Brust ans Polster, Arme auf Schulterhöhe nach außen führen.
-ma-schulter|Schulterpresse|ma|sv|ss tr|ges|2.5|8-12|120|Sitz so, dass die Griffe auf Kinnhöhe starten.
+ma-schulter|Schulterpresse|ma|sv|ss tr|ges|2.5|8-12|120|Sitz so, dass die Griffe etwa auf Höhe der Ohren starten.
 ma-seit|Seithebe-Maschine|ma|ss||ges|2.5|12-15|75|Ellenbogen führen die Bewegung, Schultern nicht hochziehen.
 ma-lat|Latzug breit|ma|la|bi or|ges|2.5|8-12|120|Zur oberen Brust ziehen, Oberkörper nur leicht nach hinten.
 ma-lateng|Latzug eng, neutraler Griff|ma|la|bi or|ges|2.5|8-12|120|Ellenbogen nah am Körper nach unten ziehen.
@@ -141,7 +141,7 @@ kh-schulter|Schulterdrücken|kh|sv|ss tr|hantel|2|8-12|120|Unterarme bleiben sen
 kh-arnold|Arnold Press|kh|sv ss|tr|hantel|2|8-12|120|Unten Handflächen zum Gesicht, oben nach vorn gedreht.
 kh-seit|Seitheben|kh|ss||hantel|1|12-15|60|Bis Schulterhöhe, leicht nach vorn gebeugt.
 kh-hinten|Seitheben vorgebeugt|kh|sh|or|hantel|1|12-15|60|Oberkörper fast waagerecht, Arme nach außen.
-kh-front|Frontheben|kh|sv||hantel|1|10-15|60|Bis Augenhöhe, ohne Schwung.
+kh-front|Frontheben|kh|sv||hantel|1|10-15|60|Bis Schulterhöhe, ohne Schwung.
 kh-rudern1|Einarmiges Rudern|kh|la or|bi|hantel|2|8-12|90|Hand auf der Bank, Ellenbogen zur Hüfte ziehen.
 kh-ruderbank|Rudern auf der Schrägbank|kh|or la|bi sh|hantel|2|8-12|90|Brust auf der Bank, Schulterblätter zusammen.
 kh-curl|Bizepscurls|kh|bi|ua|hantel|1|8-12|75|Handfläche nach oben drehen, Ellenbogen fest.
@@ -168,7 +168,7 @@ kg-crunch|Crunches|kg|ba||zusatz|1|15-20|45|Nur die Schulterblätter abheben.
 kg-hyper|Rückenstrecker am Gestell|kg|ur ge|bb|zusatz|2.5|10-15|75|Polster unter der Hüfte, oben gerade bleiben.
 kg-roller|Bauchroller|kg|ba|la|zusatz|0|6-12|75|Bauch fest, nur so weit, wie der Rücken gerade bleibt.
 kg-trx|Rudern am TRX|kg|or|la bi|zusatz|0|10-15|75|Je flacher der Körper, desto schwerer.
-kg-swing|Kettlebell Swings|kg|ge bb|ur|zusatz|4|12-20|75|Kraft kommt aus der Hüfte, Arme bleiben locker.
+kg-swing|Kettlebell Swings|kg|ge bb|ur|ges|4|12-20|75|Kraft kommt aus der Hüfte, Arme bleiben locker.
 kg-liegeknie|Liegestütze auf den Knien|kg|br|tr sv|zusatz|2.5|8-20|90|Von den Knien bis zu den Schultern eine gerade Linie.
 kg-liegefuss|Liegestütze, Füße erhöht|kg|br sv|tr|zusatz|2.5|8-20|120|Füße auf einen Stuhl oder das Sofa, Bauch fest.
 kg-liegeeng|Enge Liegestütze|kg|tr br|sv|zusatz|2.5|8-20|90|Hände unter der Brust, Ellenbogen nah am Körper.

@@ -86,7 +86,9 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
   const TEIL = Array.from({ length: 10 }, (_, s) => s ? jung ? aufgeteilt(s, R.je) : teileSaetze(s) : []);
   const da = new Uint8Array(alle.length), jeTag = (t, oft, tu) => { da.fill(0); for (const q of reihe) for (const s of TEIL[t[q]]) { let w = -1; for (const c of wahl[q]) if (!da[c] && (w < 0 || oft[c] < oft[w])) w = c; if (w >= 0) { da[w] = 1; oft[w]++; tu(w, q, s); } } };
   const istHaupt = K.map(k => !!Z.length && ZIELE[Z[0]][1].includes(k)), darfHaupt = muster.map((_, i) => K.some((k, q) => istHaupt[q] && darf(i, k)));
-  const Q = K.map(k => { const z = Z.findIndex(y => ZIELE[y][1].includes(k)); return z >= 0 ? { z: n === 1 ? 6 : R.ziel[z], g: 12 - z * 2, mind: Math.min(R.mind || 99, n === 1 ? 4 : n === 2 && z ? 8 : 10) } : { z: n === 1 ? 4 : Z.length ? R.basis : R.ohne, g: 1.5, mind: n === 1 ? 2 : 4 }; });
+  const Q = K.map(k => { const z = Z.findIndex(y => ZIELE[y][1].includes(k)); return z >= 0 ? { z: n === 1 ? 6 : R.ziel[z], g: 12 - z * 2, mind: Math.min(R.mind || 99, n === 1 ? 4 : n === 2 && z ? 8 : 10) } : { z: n === 1 ? 4 : Z.length ? R.basis : R.ohne, g: 1.5, mind: n === 1 ? 2 : 4, gut: !Z.length && !jung && n > 2 ? stufe === 'geuebt' ? 8 : 6 : 0 }; });
+  // gut: Ohne Schwerpunkt und ohne Zeitlimit soll kein Muskel weit hinter den anderen liegen
+  const unten = q => zeit ? Q[q].mind : Math.max(Q[q].mind, Q[q].gut || 0);
   // Ein Eintrag im Plan. Auch das Zeitlimit rechnet genau mit diesen Werten.
   const eintrag = (id, s, k) => { const u = map.get(id), x = { id, s, von: u.von, bis: u.bis, p: u.pause, ...(fokus.includes(k) ? { f: 1 } : {}) }; return jung ? uebung(x, u, stufe === 'geuebt') : x; };
   // Zeitlimit: Um so viel ist ein Tag zu lang. Gleiche Rechnung und Reihenfolge wie in dauer.js, nur mit Nummern und mit einer Minute Luft (ziel). LW, LQ und LM sind Übung, Muskel und Sätze des Tages, den kosten() gerade ansieht.
@@ -97,7 +99,7 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
     const reihe = K.map(k => alle.map(id => fokus.includes(k) ? 0 : k === 'bauch' ? 3 : GROSS.has(id) ? 1 : 2)), paar = ss && alle.map(a => alle.map(b => D.paarWert(U(a), U(b))));
     return n => {
       let t = start, da = 0, letzte = 0, j = 0, c = 0;
-      for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) { const w = LW[i]; if (reihe[LQ[i]][w] !== r) continue; t += LM[i] * satz[w] + (j++ ? wechsel : 0); if (kalt[w] && !(prim[w] & da)) t += warm; da |= mit[w]; letzte = P[w]; }
+      for (let r = 0; r < 4; r++) for (let i = 0; i < n; i++) { const w = LW[i]; if (reihe[LQ[i]][w] !== r) continue; t += LM[i] * satz[w] + (j++ ? wechsel : 0); if (kalt[w] && (!prim[w] || prim[w] & ~da)) t += warm; da |= mit[w]; letzte = P[w]; }
       t -= letzte; let frei = (1 << n) - 1;
       while (paar && t > ziel) {
         let wert = 0, x = 0, y = 0, sp = 0;
@@ -122,7 +124,7 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
       if (c >= grenz) return Infinity; if (zuViel) c += zuViel(ueb); // so teuer, dass die Zeit gilt, solange es irgendwie geht
       if (c >= grenz) return Infinity;
     }
-    for (let k = 0; k < nK; k++) { const { z, g, mind } = Q[k], w = W[k]; c += g * Math.max(0, z - w) + (w < mind ? 60 + 80 * (mind - w) : 0) + 1.2 * Math.max(0, w - z - 1) + 60 * Math.max(0, w - R.deckel); }
+    for (let k = 0; k < nK; k++) { const { z, g } = Q[k], mind = zuViel ? Q[k].mind : Math.max(Q[k].mind, Q[k].gut || 0), w = W[k]; c += g * Math.max(0, z - w) + (w < mind ? 60 + 80 * (mind - w) : 0) + 1.2 * Math.max(0, w - z - 1) + 60 * Math.max(0, w - R.deckel); }
     return c;
   };
   // Von mehreren groben Startplänen aus Schritt für Schritt verbessern, bis keine Änderung mehr hilft. Der beste gewinnt.
@@ -164,7 +166,7 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
       for (const n of je === 2 ? [2] : [3, 2]) for (const [i] of tage) { const l = mit(T[i].ueb, ids[0], n); if (passtRein(l, T[i].ueb)) { T[i].ueb = l; return; } }
       if (!['sh', 'ss', 'wa', 'ad'].includes(m)) return;
       // Der Tag ist voll: Platz schaffen, wo in der Woche genug ist. Kein großer Muskel fällt dabei unter seine Mindestmenge, der Schwerpunkt gibt höchstens zwei Sätze ab.
-      const vor = saetzeJeTeil(T, map), mind = K.map((k, q) => Math.min(vor[k], fokus.includes(k) ? Math.max(Q[q].mind, Math.min(v[k], Q[q].z) - 2) : Q[q].mind)); let best = null, wert = Infinity;
+      const vor = saetzeJeTeil(T, map), mind = K.map((k, q) => Math.min(vor[k], fokus.includes(k) ? Math.max(Q[q].mind, Math.min(v[k], Q[q].z) - 2) : unten(q))); let best = null, wert = Infinity;
       for (const [i] of tage) {
         let stand = [[T[i].ueb, 0]]; for (let tief = 0; tief < 3; tief++) {
           const neu = []; for (const [l, c] of stand) l.forEach((p, j) => { if (p.ss || istKlein(p)) return; if (p.s > 2 && je !== 2) neu.push([l.map((x, q) => q === j ? { ...x, s: x.s - 1 } : x), c + (p.f ? 3 : 1)]); 

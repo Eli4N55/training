@@ -4,7 +4,7 @@ import { eiweiss } from './jung.js';
 
 export const MODI = {
   reko: { name: 'Rekomposition', kurz: 'Gewicht halten, Muskeln aufbauen, Fett langsam senken', faktor: 0, eiweiss: 2.0 },
-  aufbau: { name: 'Aufbau', kurz: 'Langsam zunehmen, ein halbes bis ein Kilo im Monat', faktor: 0.08, eiweiss: 1.8 },
+  aufbau: { name: 'Aufbau', kurz: 'Langsam zunehmen, etwa ein halbes bis anderthalb Kilo im Monat', faktor: 0.08, eiweiss: 1.8 },
   halten: { name: 'Halten', kurz: 'Gewicht und Form bleiben, wie sie sind', faktor: 0, eiweiss: 1.8 },
   abnehmen: { name: 'Abnehmen', kurz: 'Cut: Fett verlieren und Muskeln behalten', faktor: -0.15, eiweiss: 2.2 },
 };
@@ -20,7 +20,9 @@ export const formel = p => p && umsatzTeile(p)?.umsatz || null;
 // tage: [{ d, kcal }], gewichte: [{ d, kg }], wechsel: Tage, an denen die Phase gewechselt hat. Mischt Startwert und Messung nach ihrer Unsicherheit.
 export function verbrauch({ tage, gewichte, start, startSd = 250, heute, fenster = 35, wechsel = [] }) {
   const ab = plus(heute, -fenster), t = tage.filter(x => x.d >= ab && x.d < heute && x.kcal > 0), med = t.length ? [...t].sort((a, b) => a.kcal - b.kcal)[Math.floor(t.length / 2)].kcal : 0;
-  const voll = t.filter(x => x.kcal >= Math.max(800, med * 0.5)), g = gewichte.filter(x => x.d >= plus(ab, -3) && x.d <= heute).sort((a, b) => a.d < b.d ? -1 : 1);
+  // Tippfehler wie 27 statt 72 kg oder 9.000 statt 900 kcal zählen nicht. Echte Schwankungen sind viel kleiner.
+  const voll = t.filter(x => x.kcal >= Math.max(800, med * 0.5) && !(t.length > 2 && x.kcal > med * 2.5)), g0 = gewichte.filter(x => x.d >= plus(ab, -3) && x.d <= heute).sort((a, b) => a.d < b.d ? -1 : 1);
+  const mitte = g0.length > 2 ? [...g0].sort((a, b) => a.kg - b.kg)[Math.floor(g0.length / 2)].kg : 0, g = mitte ? g0.filter(x => Math.abs(x.kg / mitte - 1) <= 0.08) : g0;
   const aus = { kcal: start || null, sd: startSd, einnahme: voll.length ? mittel(voll.map(x => x.kcal)) : null, tage: voll.length, wiegen: g.length, woche: g.filter(x => abstand(x.d, heute) < 8).length, kgWoche: null, gemessen: null };
   if (voll.length >= 7 && g.length >= 3 && abstand(g[0].d, g[g.length - 1].d) >= 7) {
     const m = aus.einnahme, isst = new Map(voll.map(a => [abstand(ab, a.d), a.kcal])), p = g.map(a => ({ x: abstand(ab, a.d), kg: a.kg })), w = wechsel.map(d => abstand(ab, d)).filter(x => x > -7 && x <= fenster).sort((a, b) => a - b);
@@ -86,9 +88,9 @@ export function makros(kcal, kg, modus, jeKg = MODI[modus].eiweiss) {
   const e = r5(kg * jeKg), f = r5(Math.max(kg * 0.8, kcal * 0.25 / 9));
   return { kcal: Math.round(kcal), e, f, k: Math.max(50, r5((kcal - e * 4 - f * 9) / 4)) };
 }
-// Aufteilung des bisherigen Ziels behalten: Die Änderung geht in die Kohlenhydrate. Steigen die Kalorien, fällt der Fettanteil nicht unter 20 %. Wer selbst weniger gewählt hat, behält seinen Anteil, mindestens 16 %.
+// Aufteilung des bisherigen Ziels behalten: Die Änderung geht in die Kohlenhydrate. Sie sind immer der Rest, sonst sammeln sich über Wochen Rundungsfehler an. Steigen die Kalorien, fällt der Fettanteil nicht unter 20 %. Wer selbst weniger gewählt hat, behält seinen Anteil, mindestens 16 %.
 export function wieBisher(alt, kcal, kg, modus, jeKg = MODI[modus].eiweiss) {
-  const a = alt.f * 9 / alt.kcal, f = Math.max(alt.f, Math.ceil(kcal * (a > 0.19 ? 0.2 : Math.max(0.16, a)) / 9 - 0.05)), k = r5(alt.k + (kcal - alt.kcal - (f - alt.f) * 9) / 4), q = alt.e / kg;
+  const a = alt.f * 9 / alt.kcal, f = Math.max(alt.f, Math.ceil(kcal * (a > 0.19 ? 0.2 : Math.max(0.16, a)) / 9 - 0.05)), k = r5((kcal - alt.e * 4 - f * 9) / 4), q = alt.e / kg;
   return q >= Math.min(1.5, jeKg - 0.1) && q <= 2.7 && k >= 80 ? { kcal: Math.round(kcal), e: alt.e, f, k } : makros(kcal, kg, modus, jeKg);
 }
 // Weniger nimmt die App nie als Ziel: Frauen 1.200 kcal, Männer 1.500. Unter 18 kein Defizit, etwas Luft bleibt, weil die Formel schwankt.
@@ -107,17 +109,17 @@ export function neuesZiel({ v, modus, kg, cm, alter, altes, person, frei = false
   if (istBaby(person)) return { ...makros(r10(Math.max(v.kcal, formel(person) || 0)), cm > 0 ? Math.min(kg, 30 * (cm / 100) ** 2) : kg, 'halten', 1.2), modus: 'halten', jung: alter < 18, leicht: false };
   const jung = modus === 'abnehmen' ? !(alter >= 18) : alter > 0 && alter < 18, bmi = cm > 0 ? kg / (cm / 100) ** 2 : 0, leicht = bmi > 0 && bmi < (alter >= 65 ? 23 : 20), m = (jung || leicht) && modus === 'abnehmen' ? 'halten' : modus; let soll = v.kcal * (1 + faktor(m, bmi, alter));
   const grund = person ? umsatzTeile(person)?.grund : null, unten = Math.max(grund ? grund * (m !== 'abnehmen' || bmi < 23 ? 1.2 : bmi < 27 ? 1.1 : 1.05) : 1200, m === 'abnehmen' ? Math.min(v.kcal, mindestens(person)) : 0); soll = Math.max(soll, unten); // Nie nahe an den Grundumsatz
+  if (m === 'abnehmen') soll = Math.max(soll, v.kcal - 500); // Mehr Defizit kostet im Schnitt Muskeln (Murphy und Koehler 2022). Steht vor der Dämpfung, damit das Ziel nie um mehr als 150 kcal springt.
   const grenze = v.sicher === 'niedrig' ? 100 : 150;
   if (altes?.kcal && !frei) soll = Math.max(unten, klemme(altes.kcal + (soll - altes.kcal) * 0.6, altes.kcal - grenze, altes.kcal + grenze));
   // Ab 65 ohne starkes Übergewicht rät die App vom Abnehmen ab. Wer es trotzdem will, bekommt im Check-in nie noch weniger vorgeschlagen.
   const ab65 = alter >= 65 && m === 'abnehmen' && bmi > 0 && bmi < 27 && altes?.kcal > 0 && !frei; if (ab65) soll = Math.max(soll, altes.kcal);
   // Wer wächst, nimmt zu und vergisst beim Eintragen viel. Beides sieht für die App wie ein kleiner Verbrauch aus. Darum senkt der Check-in unter 18 nie, und ein neu gerechnetes Ziel liegt nie unter der Formel.
   const kind = alter > 0 && alter < 18; if (kind) soll = Math.max(soll, frei || !altes?.kcal ? person && formel(person) || 0 : Math.max(altes.kcal, person ? mindestens(person) : 0));
-  if (m === 'abnehmen') soll = Math.max(soll, v.kcal - 500); // Mehr Defizit kostet im Schnitt Muskeln (Murphy und Koehler 2022)
   soll = r10(soll); if (altes?.kcal && !frei && Math.abs(soll - altes.kcal) < 40) return { kcal: altes.kcal, e: altes.e, k: altes.k, f: altes.f, modus: m, jung, leicht, kind, ab65 };
   const kgE = bmi > 25 ? 25 * (cm / 100) ** 2 : kg; // Körperfett braucht kein Eiweiß: Für Eiweiß und Fett zählt nur das Gewicht bis BMI 25, sonst bleibt beim Abnehmen kaum Platz für anderes
   // Unter 18 gilt das Eiweiß aus jung.js, und was dazukommt, sind Kohlenhydrate
-  if (kind) return { ...(altes?.kcal && !frei && m === modus ? { kcal: soll, e: altes.e, f: altes.f, k: r5(altes.k + (soll - altes.kcal) / 4) } : makros(soll, kgE, m, eiweiss(kg, cm) / kgE)), modus: m, jung, leicht, kind };
+  if (kind) return { ...(altes?.kcal && !frei && m === modus ? { kcal: soll, e: altes.e, f: altes.f, k: r5((soll - altes.e * 4 - altes.f * 9) / 4) } : makros(soll, kgE, m, eiweiss(kg, cm) / kgE)), modus: m, jung, leicht, kind };
   const jeKg = alter >= 65 ? AB65_EIWEISS : MODI[m].eiweiss;
   return { ...(altes?.kcal && !frei && m === modus ? wieBisher(altes, soll, kgE, m, jeKg) : makros(soll, kgE, m, jeKg)), modus: m, jung, leicht };
 }
