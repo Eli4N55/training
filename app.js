@@ -8,7 +8,7 @@ import * as C from './coach.js';
 import * as SU from './suppl.js';
 import * as SS from './supersatz.js';
 import * as AB from './ablauf.js';
-import { wischen, wegwischen, runterwischen, ziehen, uebergang } from './wischen.js';
+import { wischen, wegwischen, runterwischen, ziehen, uebergang, greifen } from './wischen.js';
 import * as T from './steigerung.js';
 import * as M from './momentum.js';
 import * as K from './kalorien.js';
@@ -30,7 +30,7 @@ import * as TB from './teilbild.js';
 import * as O from './standort.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.12.0';
+const VERSION = '2.13.0';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -541,7 +541,7 @@ function gewichtKurz(h) {
 /* ==================== Plan ==================== */
 function planAnsicht() {
   sollMerken();
-  return `<div class="kopf"><h1>Plan</h1></div>${segment('planteil', V.plan, [['kalender', 'Kalender'], ['wochenplan', 'Training'], ['geraete', 'Geräte']])}${{ kalender, wochenplan, geraete }[V.plan]()}`;
+  return `<div class="kopf"><h1>Plan</h1>${V.plan !== 'geraete' && S.plan.tage.length ? `<button class="knopf zwei kl auto" data-a="schieben">${sym('tausch', 's')}Verschieben</button>` : ''}</div>${segment('planteil', V.plan, [['kalender', 'Kalender'], ['wochenplan', 'Training'], ['geraete', 'Geräte']])}${{ kalender, wochenplan, geraete }[V.plan]()}`;
 }
 const modusName = m => m === 'aufbau' ? 'Aufbau (Kalorien)' : K.MODI[m]?.name || '';
 const PHASENFARBE = { normal: 'var(--gelb2)', over: 'var(--orange2)', peak: 'var(--rot2)', deload: 'var(--gruen2)', einstieg: 'var(--blau2)', pause: 'var(--leise)' };
@@ -1285,6 +1285,14 @@ const BL = {
   wahltraining({ datum }) {
     return { t: datum === iso() ? 'Training wählen' : `Nachtragen für ${L.tagMonat(datum)}`, r: liste([...ohneZuerst(datum, S.plan.tage.map(t => zeileKnopf('starten', esc(t.name), `${mehrzahl(t.ueb.length, 'Übung', 'Übungen')}${dauerText(t.ueb, ', ')}`, `data-id="${t.id}" data-d="${datum}"`))), zeileKnopf('starten', 'Freies Training', 'Übungen nach und nach hinzufügen', `data-id="" data-d="${datum}"`)]) };
   },
+  // Die ganze Woche auf einen Blick. Gezogen wird mit dem Finger, wer lieber tippt: erst das Training, dann den Tag.
+  schieben(p) {
+    const h = iso(), diese = p.mo === L.montag(h), immer = p.art === 'immer', l = schiebListe(p), w = p.wahl && l.find(x => x.id === p.wahl);
+    const karte = x => `<${x.fest ? 'div' : 'button'} class="swk${x.fest ? ' fest' : ''}${x.id === p.wahl ? ' wahl' : ''}" ${x.fest ? '' : `data-a="sw-wahl" data-id="${esc(x.id)}" aria-pressed="${x.id === p.wahl}"`}><i class="punkt" style="background:${B.regionFarbe(x.t.region)}"></i><span><b>${esc(x.t.name)}</b><small>${x.fest ? 'geschafft' : x.aus ? 'fällt aus' : dauerText(x.t.ueb)}</small></span>${sym(x.fest ? 'haken' : 'griff', 's')}</${x.fest ? 'div' : 'button'}>`;
+    return { t: 'Trainings verschieben', r: `${segment('sw-art', p.art, [['woche', diese ? 'Nur diese Woche' : 'Nur eine Woche'], ['immer', 'Immer']])}<p class="leise klein" style="margin:12px 0 14px">${immer ? 'Gilt ab jetzt für jede Woche.' : `Gilt nur für ${L.tagMonat(p.mo)} bis ${L.tagMonat(L.plus(p.mo, 6))}`} ${w ? `Tippe auf den Tag für <b>${esc(w.t.name)}</b>.` : 'Halte ein Training kurz gedrückt und zieh es auf einen anderen Tag.'}</p>
+      <ul class="swliste${w ? ' waehlt' : ''}">${L.KURZ.map((k, i) => { const d = L.plus(p.mo, i), zu = !immer && d < h, da = l.filter(x => x.tag === i), pz = !immer && PS.am(S.pausen, d); return `<li class="swtag${zu ? ' vorbei' : ''}" data-t="${i}"><span class="swname${!immer && d === h ? ' heute' : ''}">${k}${immer ? '' : `<small>${Number(d.slice(8))}.</small>`}</span><div>${da.map(karte).join('')}${w && w.tag !== i && !zu ? `<button class="swk frei" data-a="sw-tag" data-w="${i}">${sym('plus', 's')}<span>Auf ${L.TAGE[i]} legen</span></button>` : da.length ? '' : `<div class="swk frei">${sym('mond', 's')}<span>${pz ? PS.ARTEN[pz.art].name : 'Ruhetag'}</span></div>`}</div></li>`; }).join('')}</ul>`,
+      f: '<div class="paar"><button class="knopf zwei" data-a="zu">Abbrechen</button><button class="knopf" data-a="sw-ok">Übernehmen</button></div>', immer: schiebAn };
+  },
   verschieben({ id, mo }) {
     const t = S.plan.tage.find(x => x.id === id), jetzt = L.termine(S.plan, S.versch, mo).find(x => x.id === id);
     return { t: `${t.name} verschieben`, r: `<p class="leise" style="margin-bottom:14px">Gilt nur für diese Woche. Dauerhaft änderst du den Tag unter Plan, Training.</p>${liste(L.TAGE.map((n, i) => { const d = L.plus(mo, i), pz = PS.am(S.pausen, d), a = [...(pz ? [PS.ARTEN[pz.art].name] : []), ...wochenstand(mo).filter(x => x.datum === d && !x.aus && x.id !== id).map(x => x.t.name)]; return `<li><button class="r" data-a="legen" data-id="${id}" data-w="${i}" data-mo="${mo}" ${d < iso() ? 'disabled style="opacity:.4"' : ''}><span class="t"><b class="wann">${n}, ${L.tagMonat(d)}</b>${a.length ? `<span>${esc(a.join(', '))}</span>` : ''}</span>${jetzt.datum === d && !jetzt.aus ? sym('haken', 's') : ''}</button></li>`; }))}<button class="knopf leer" style="margin-top:16px" data-a="auslassen" data-id="${id}" data-mo="${mo}">Diese Woche auslassen</button>` };
@@ -1694,6 +1702,18 @@ function vorabTag(k) {
   return { id: k, name: t.name, ueb: v.ueb, v, t, set ueb_(x) { v.ueb = x; } };
 }
 const istVorab = id => String(id).startsWith('v|'), planTag = id => istVorab(id) ? vorabTag(id) : S.plan.tage.find(t => t.id === id), planSpeichern = () => { sichere('plan'); blatt(); zeichne(); };
+/* ---------- Woche umstellen ---------- */
+// lage merkt sich nur, was in diesem Blatt schon verschoben wurde. Erst „Übernehmen“ speichert. Geschaffte Trainings bleiben an ihrem Tag.
+function schiebListe(p) {
+  if (p.art === 'immer') return S.plan.tage.map(t => ({ id: t.id, t, von: t.wtag, tag: p.lage[t.id] ?? t.wtag }));
+  return wochenstand(p.mo).map(x => { const von = L.wtag(x.w ? x.w.datum : x.datum); return { id: x.id, t: x.t, von, fest: !!x.w, aus: x.aus && !x.frei && p.lage[x.id] == null, tag: x.w ? von : p.lage[x.id] ?? von }; });
+}
+const schiebGeht = (p, i) => p.art === 'immer' || L.plus(p.mo, i) >= iso();
+function schiebLeg(id, i) { const p = V.blatt.at(-1); if (p?.typ !== 'schieben') return; const x = schiebListe(p).find(x => x.id === id); p.wahl = null; if (x && !x.fest && i !== x.tag && schiebGeht(p, i)) p.lage[id] = i; blatt(); }
+function schiebAn(p) {
+  const el = $('#blatt .swliste'); if (!el) return;
+  greifen(el, { karte: '.swk[data-id]', ziel: '.swtag', rolle: $('#blatt .rumpf'), darf: (k, z) => schiebGeht(p, Number(z.dataset.t)), leg: (k, z) => z && schiebLeg(k.dataset.id, Number(z.dataset.t)) });
+}
 const verschiebe = (mo, id, v) => { const t = planTag(id); if (v === L.plus(mo, t.wtag)) delete S.versch[`${mo}|${id}`]; else S.versch[`${mo}|${id}`] = v; const alt = L.plus(iso(), -60); for (const k of Object.keys(S.versch)) if (k.slice(0, 10) < alt) delete S.versch[k]; return sichere('versch'); };
 const A = {
   undo: () => { zuruecknehmen?.(); toastWeg(); }, zu: () => { const { typ } = V.blatt.at(-1) || {}; if (typ === 'planer' && V.frisch) return A['plan-spaeter'](); if (typ === 'uebneu') V.uneu = null; if (typ === 'rezept') rezWeg(); zu(); zeichne(); },
@@ -1704,7 +1724,7 @@ const A = {
   monat: ({ w }) => { const [j, m] = V.monat.split('-').map(Number); V.monat = iso(new Date(j, m - 1 + Number(w), 1, 12)).slice(0, 7); zeichne(); },
   tag: ({ w }) => { V.tag = w; if (w.slice(0, 7) !== V.monat) V.monat = w.slice(0, 7); zeichne(); }, woche: ({ w }) => { V.woche = L.plus(V.woche, Number(w)); zeichne(); }, spanne: ({ w }) => { V.spanne = w; neuzeichnen(); },
   etag: ({ w }, el, e) => { V.etag = w; if (V.em) V.em = w.slice(0, 7); leisteNeu(`.wtage [data-w="${w}"]`, el, e); }, ewoche: ({ w }, el, e) => { V.etag = L.wocheWeiter(V.etag, Number(w), iso()) || V.etag; leisteNeu(`[data-a=ewoche][data-w="${w}"]:enabled`, el, e); }, pwt: ({ w }) => { V.pwt = Number(w); zeichne(); }, ggruppe: ({ w }) => { V.ggruppe = w; zeichne(); },
-  klappe: ({ k, kurz }, el) => { const auf = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', auf); el.nextElementSibling.hidden = !auf; if (kurz) V.auf[k] = auf; else { S.einst.auf = { ...(typeof S.einst.auf === 'object' ? S.einst.auf : {}), [k]: auf ? 1 : 0 }; sichere('einst'); } if (auf) figurBilder(); },
+  klappe: ({ k, kurz }, el) => { const auf = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', auf); (document.getElementById(el.getAttribute('aria-controls')) || el.nextElementSibling).hidden = !auf; if (kurz) V.auf[k] = auf; else { S.einst.auf = { ...(typeof S.einst.auf === 'object' ? S.einst.auf : {}), [k]: auf ? 1 : 0 }; sichere('einst'); } if (auf) figurBilder(); },
   naechst: ({ id, w }) => waehle(w, id, e => e.dataset.id === id), 'suppl-zeig': () => { V.supplda = V.supplda ? '' : iso(); zeichne(); $('[data-a=suppl-zeig]')?.focus({ preventScroll: true }); },
   'einr-weg': () => { const alt = { ...S.einst.weg }; einrichten().forEach(([k]) => { S.einst.weg[k] = 1; }); sichere('einst'); zeichne(); toast('Ausgeblendet. Alles davon findest du in den Einstellungen und im Plan.', () => { S.einst.weg = alt; sichere('einst'); zeichne(); }); },
   einrichten: ({ w }) => { if (w === 'geraete') { hinweisWeg('geraete'); V.tab = 'plan'; V.plan = 'geraete'; V.ggruppe = ''; zeichne(true); } else if (w === 'suppl') A['suppl-auf'](); else if (w === 'kfa') A['kfas-auf']({ w: '' }); else A.blatt({ w }); }, weglassen: ({ w }) => { hinweisWeg(w); zeichne(); toast('Ausgeblendet', () => { delete S.einst.weg[w]; sichere('einst'); zeichne(); }); },
@@ -1775,6 +1795,21 @@ const A = {
   'etappe-kraft': () => { alleZu(); V.tab = 'verlauf'; V.verlauf = 'kraft'; zeichne(true); },
   /* Termine */
   wahltraining: ({ w }) => oeffne('wahltraining', { datum: w || iso() }), verschieben: ({ id, mo }) => oeffne('verschieben', { id, mo }),
+  schieben: () => { const mo = L.montag(iso()), da = V.plan === 'kalender' ? L.montag(V.tag) : mo; oeffne('schieben', { mo: da > mo ? da : mo, art: V.plan === 'wochenplan' ? 'immer' : 'woche', lage: {} }); },
+  'sw-art': ({ w }) => { const p = V.blatt.at(-1); if (p.art === w) return; Object.assign(p, { art: w, lage: {}, wahl: null }); blatt(); },
+  'sw-wahl': ({ id }) => { const p = V.blatt.at(-1); p.wahl = p.wahl === id ? null : id; blatt(); },
+  'sw-tag': ({ w }) => schiebLeg(V.blatt.at(-1).wahl, Number(w)),
+  'sw-ok': async () => {
+    const p = V.blatt.at(-1), l = schiebListe(p).filter(x => !x.fest && p.lage[x.id] != null && (x.tag !== x.von || !x.aus && S.versch[`${p.mo}|${x.id}`] === 'aus')); if (!l.length) return zu();
+    const planAlt = S.plan, verschAlt = { ...S.versch }, mo = L.montag(iso());
+    if (p.art === 'immer') {
+      const neu = new Map(l.map(x => [x.id, x.tag])); S.plan = { ...S.plan, tage: S.plan.tage.map(t => { if (!neu.has(t.id)) return t; const { alt, ...z } = t, w = neu.get(t.id); return { ...z, wtag: w, ...(alt != null && alt !== w ? { alt } : {}) }; }) };
+      // Wer den festen Tag ändert, meint auch diese Woche. Einzeln verlegte Termine dieser Trainings gelten dann nicht mehr.
+      for (const k of Object.keys(S.versch)) if (k.slice(0, 10) >= mo && neu.has(k.slice(11)) && S.versch[k] !== 'aus') delete S.versch[k];
+      await Promise.all([sichere('plan'), sichere('versch')]);
+    } else for (const x of l) await verschiebe(p.mo, x.id, L.plus(p.mo, x.tag));
+    zu(); zeichne(); toast(l.length === 1 ? `${l[0].t.name} liegt jetzt auf ${L.TAGE[l[0].tag]}` : `${l.length} Trainings verschoben`, () => { S.plan = planAlt; S.versch = verschAlt; sichere('plan'); sichere('versch'); zeichne(); });
+  },
   legen: async ({ id, w, mo }) => { mo ||= L.montag(iso()); const alt = S.versch[`${mo}|${id}`]; await verschiebe(mo, id, L.plus(mo, Number(w))); alleZu(); zeichne(); toast(`${planTag(id).name} liegt jetzt auf ${L.TAGE[w]}`, () => { if (alt) S.versch[`${mo}|${id}`] = alt; else delete S.versch[`${mo}|${id}`]; sichere('versch'); zeichne(); }); },
   auslassen: async ({ id, mo }) => { const alt = S.versch[`${mo}|${id}`]; S.versch[`${mo}|${id}`] = 'aus'; sichere('versch'); alleZu(); zeichne(); toast(`${planTag(id).name} fällt diese Woche aus`, () => { if (alt) S.versch[`${mo}|${id}`] = alt; else delete S.versch[`${mo}|${id}`]; sichere('versch'); zeichne(); }); },
   nachholen: async ({ id }) => { await verschiebe(L.montag(iso()), id, iso()); zeichne(); A.starten({ id }); },
@@ -2179,7 +2214,7 @@ function ersatzTeil(p) {
 const ersatzZu = (o, i) => o.scrollTo({ left: o.children[i].offsetLeft - o.children[0].offsetLeft, behavior: 'instant' });
 function ersatzLauf(p) {
   const o = $('.ersatz > ul'); if (!o) return; const n = o.children.length, weit = n > 1 ? o.children[1].offsetLeft - o.children[0].offsetLeft : 1;
-  const stand = erst => { const k = Math.max(0, Math.min(n - 1, Math.round(o.scrollLeft / weit))); if (k === p.k && erst !== true) return; p.k = k; const name = esc(U(p.emp[k]).name); if (n > 1) $('.ersatz [role=status]').innerHTML = `${k + 1} von ${n}<i>, ${name}</i>`; $('[data-a=ers-nimm]').setAttribute('aria-label', `Diese nehmen: ${U(p.emp[k]).name}`); };
+  const stand = erst => { if (!o.isConnected) return; const k = Math.max(0, Math.min(n - 1, Math.round(o.scrollLeft / weit))); if (k === p.k && erst !== true) return; p.k = k; const name = esc(U(p.emp[k]).name); if (n > 1) $('.ersatz [role=status]').innerHTML = `${k + 1} von ${n}<i>, ${name}</i>`; $('[data-a=ers-nimm]').setAttribute('aria-label', `Diese nehmen: ${U(p.emp[k]).name}`); };
   if (p.k) ersatzZu(o, p.k); stand(true); o.onscroll = stand;
 }
 // Im laufenden Training. Geschafftes bleibt als eigene Übung stehen, nur die offenen Sätze ziehen um. Geht es zurück zur alten Übung, kommen beide Teile wieder zusammen.

@@ -528,7 +528,7 @@ html[data-android] { overscroll-behavior: none contain; } /* Sonst lädt Android
   #blatt { max-width: none; } #blatt[open] { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) auto; }
   #blatt > header { grid-column: 1 / -1; padding: calc(var(--oben) + 2px) max(6px, var(--rechts)) 2px max(16px, var(--links)); }
   #blatt > .rumpf { grid-column: 1 / -1; padding: 14px max(16px, var(--rechts)) calc(var(--unten) + 16px) max(16px, var(--links)); } #blatt:has(> footer:not(:empty)) > .rumpf { grid-column: 1; padding-right: 20px; }
-  #blatt > footer { grid-column: 2; width: calc(var(--rechts) + 224px); padding: 14px max(14px, var(--rechts)) calc(var(--unten) + 12px) 14px; border-top: 0; border-left: 1px solid var(--linie); background: var(--tafel); overflow-y: auto; }
+  #blatt > footer { grid-column: 2; width: calc(var(--rechts) + 224px); padding: 14px max(14px, var(--rechts)) calc(var(--unten) + 12px) 14px; border-top: 0; border-left: 1px solid var(--linie); background: var(--tafel); overflow-y: auto; } #blatt > footer > .paar:has([data-a=sw-ok]) { grid-template-columns: 1fr; }
   #blatt > footer > .stapel.stapel:has(> :nth-child(2):last-child) { grid-template-columns: 1fr; }
   #blatt > header > [aria-label=Zurück] { margin-left: -4px; }
   .rumpf > .einst { columns: 2; column-gap: 28px; } .einst > * { break-inside: avoid; }
@@ -557,3 +557,12 @@ html[data-android] { overscroll-behavior: none contain; } /* Sonst lädt Android
 /* Mehrere Standorte */
 .ortzeile { align-items: end; gap: 10px; } .ortzeile .feld { flex: 1; } .ortzeile .rund { flex: none; margin-bottom: 2px; }
 .ortwahl { display: grid; gap: 10px; } .ortliste li { padding: 14px 0; } .ortliste .chips { margin-top: 8px; } .ortchip { display: inline-flex; align-items: center; gap: 6px; }
+
+/* Woche umstellen: links der Tag, rechts die Trainings zum Ziehen */
+.swliste { display: grid; gap: 10px; -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.swtag { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: start; border-radius: 14px; } .swtag > div { display: grid; gap: 8px; }
+.swname { font: 700 17px/1.15 var(--z); color: var(--leise); min-height: 54px; display: grid; align-content: center; } .swname small { font: 500 14px/1.2 var(--z); } .swname.heute { color: var(--akzent); }
+.swk { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 54px; padding: 6px 14px; border-radius: 12px; line-height: 1.25; background: var(--eisen2); text-align: left; } .swk > span { flex: 1; } .swk > .sym { color: var(--leise); } .swk > span > small { display: block; color: var(--leise); }
+.swk[data-id] { cursor: grab; touch-action: pan-y; } .swk.fest { background: none; box-shadow: inset 0 0 0 1px var(--linie2); } .swk.fest > .sym { color: var(--gruen2); } .swk.wahl { box-shadow: inset 0 0 0 2px var(--akzent); }
+.swk.frei { background: none; border: 1.5px dashed var(--linie2); color: var(--leise); } button.swk.frei { color: var(--text); border-color: var(--akzent); } .swtag.vorbei .swk.frei, .swtag.vorbei .swname { opacity: .45; }
+.swk.greift { position: relative; z-index: 3; cursor: grabbing; box-shadow: 0 12px 30px rgba(0, 0, 0, .55), inset 0 0 0 2px var(--akzent); } .zieht .swtag.hier { background: color-mix(in srgb, var(--akzent) 20%, transparent); box-shadow: 0 0 0 4px color-mix(in srgb, var(--akzent) 20%, transparent); } .zieht .swtag.nein { opacity: .4; } .zieht .swtag:has(.greift) { opacity: 1; }

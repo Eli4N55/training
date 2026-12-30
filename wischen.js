@@ -126,3 +126,30 @@ export function runterwischen(el, { an, nicht, rolle, weg }) {
   document.addEventListener('pointerup', hoch); document.addEventListener('pointercancel', hoch);
   document.addEventListener('click', e => { const n = schluck; schluck = 0; if (n && e.timeStamp - n < 400) { e.stopPropagation(); e.preventDefault(); } }, true);
 }
+
+// Karten mit dem Finger verschieben: kurz halten, dann ziehen. Wer gleich losfährt, scrollt wie immer. Mit der Maus geht es ohne Halten.
+// karte, ziel: Auswahl der Karten und der Zeilen. darf(karte, zeile): Geht das? leg(karte, zeile): Dort losgelassen. Hört auf, sobald el neu gezeichnet wird.
+export function greifen(el, { karte, ziel, darf, leg, los, rolle }) {
+  let f = null, schluck = 0; const HALT = 170, zeilen = () => [...el.querySelectorAll(ziel)];
+  const weg = () => { if (!f) return; clearTimeout(f.uhr); cancelAnimationFrame(f.bild); f.k.classList.remove('greift'); f.k.style.transform = ''; el.classList.remove('zieht'); zeilen().forEach(z => z.classList.remove('hier', 'nein')); f = null; };
+  const an = () => { if (!f || f.an) return; clearTimeout(f.uhr); f.an = true; f.s0 = rolle?.scrollTop || 0; f.k.classList.add('greift'); el.classList.add('zieht'); zeilen().forEach(z => z.classList.toggle('nein', !darf(f.k, z))); try { f.k.setPointerCapture(f.id); } catch {} los?.(); stell(); };
+  // Welche Zeile liegt unter dem Finger? Zwischen zwei Zeilen gilt die nähere.
+  const stell = () => {
+    if (!f?.an) return; f.k.style.transform = `translate(${(f.x - f.x0) * 0.25}px, ${f.y - f.y0 + (rolle?.scrollTop || 0) - f.s0}px) scale(1.03)`;
+    let nah = null, d = 1e9; for (const z of zeilen()) { const r = z.getBoundingClientRect(), a = f.y < r.top ? r.top - f.y : f.y > r.bottom ? f.y - r.bottom : 0; if (a < d) { d = a; nah = z; } }
+    f.z = nah && d < 60 && darf(f.k, nah) ? nah : null; zeilen().forEach(z => z.classList.toggle('hier', z === f.z));
+  };
+  // Am oberen und unteren Rand läuft die Liste mit
+  const lauf = () => { if (!f?.an) return; const r = rolle?.getBoundingClientRect(); if (r) { const v = f.y < r.top + 50 ? -7 : f.y > r.bottom - 50 ? 7 : 0; if (v) { rolle.scrollTop += v; stell(); f.bild = requestAnimationFrame(lauf); return; } } f.bild = 0; };
+  el.addEventListener('pointerdown', e => { const k = e.target.closest(karte); if (f || !k || !e.isPrimary || e.button) return; f = { id: e.pointerId, k, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, maus: e.pointerType === 'mouse' }; if (!f.maus) f.uhr = setTimeout(an, HALT); });
+  el.addEventListener('pointermove', e => {
+    if (e.pointerId !== f?.id) return; f.x = e.clientX; f.y = e.clientY;
+    if (!f.an) { if (Math.hypot(f.x - f.x0, f.y - f.y0) < (f.maus ? 6 : AB)) return; if (!f.maus) return weg(); an(); }
+    stell(); f.bild ||= requestAnimationFrame(lauf);
+  });
+  el.addEventListener('pointerup', e => { if (e.pointerId !== f?.id) return; const { an: zog, k, z } = f, weit = Math.hypot(f.x - f.x0, f.y - f.y0) >= AB; weg(); if (zog && weit) { schluck = e.timeStamp; setTimeout(() => leg(k, z)); } });
+  el.addEventListener('click', e => { const n = schluck; schluck = 0; if (n && e.timeStamp - n < 300) { e.stopPropagation(); e.preventDefault(); } }, true);
+  el.addEventListener('pointercancel', e => { if (e.pointerId === f?.id) weg(); });
+  // Auf dem iPhone würde die Seite sonst mitscrollen, und langes Halten öffnet ein Menü
+  el.addEventListener('touchmove', e => { if (f?.an && e.cancelable) e.preventDefault(); }, { passive: false }); el.addEventListener('contextmenu', e => e.preventDefault());
+}
