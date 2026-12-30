@@ -143,3 +143,21 @@ export function schnitt(tage, mind = 3) {
   for (const k of MEHR) { const t = tage.filter(x => reicht(x, k)), da = t.length >= mind; r.tage[k] = t.length; r[k] = da ? t.reduce((a, x) => a + x[k], 0) / t.length : 0; r.ohne[k] = da ? 0 : r.kcal; }
   return r;
 }
+
+/* ---------- Getränke in ml oder Gramm ---------- */
+// Trinkbar ist, was je 100 ml angegeben ist, und Milch, Saft und Getränke aus der Lebensmittelliste. tr merkt sich das am Eintrag, wenn die Einheit gewechselt wurde.
+const FLUESSIG = /^(milch |vollmilch |h-(voll)?milch |rohmilch|buttermilch$|buttermilch |kefir |sahnekefir |süßmolke|sauermolke|(schaf|ziegen|stuten)milch( |$)|milchmischgetränk|milchshake|molkegetränk)|(saft|nektar|drink|getränk|schorle)\b/i, FEST = /^(?!.*\(getränk\)).*(pulver|konzentrat|extrakt|bohne|blätter|geröstet|teeblatt)/i, VORN = n => (n || '').split(/,| mit | aus | im | in /)[0];
+export const trinkbar = x => !!x && (x.tr === 1 || x.einheit === 'ml' || !!x.c && !FEST.test(x.n || '') && (/^[NP]/.test(x.c) || FLUESSIG.test(VORN(x.n)) && !/salat|käse|camembert|getränkt/i.test(x.n)));
+// Gramm je ml aus den Nährwerten: Zucker und Eiweiß machen schwerer, Fett und Alkohol leichter. Milch kommt so auf 1,03, Cola auf 1,04, Öl auf 0,92.
+export function dichte(p = {}) {
+  const k = p.k || 0, e = p.e || 0, f = p.f || 0; if (f > 80) return 0.92;
+  const alk = Math.max(0, ((p.kcal || 0) - 4 * k - 4 * e - 9 * f) / 7), milch = e > 0.8 && k > 1 ? 0.004 : 0;
+  return Math.round(Math.min(1.4, Math.max(0.78, 1 + 0.0039 * k + 0.0027 * e - 0.0008 * f - (alk > 1 ? 0.0017 * alk : 0) + milch)) * 1000) / 1000;
+}
+// Dasselbe Getränk mit Angaben je 100 g statt je 100 ml und umgekehrt. Menge, Portion und Packung gehen mit.
+export function inEinheit(x, eh) {
+  const von = x.einheit || 'g'; if (von === eh || !trinkbar(x)) return x;
+  const d = dichte(x.p), je = eh === 'g' ? 1 / d : d, menge = eh === 'g' ? d : 1 / d, rund = (v, n) => Math.round(v * 10 ** n) / 10 ** n;
+  return { ...x, einheit: eh, tr: 1, p: Object.fromEntries(Object.entries(x.p).map(([k, v]) => [k, typeof v === 'number' ? rund(v * je, 3) : v])), ...(x.pg > 0 ? { pg: rund(x.pg * menge, 0) } : {}), ...(x.ganz > 0 ? { ganz: rund(x.ganz * menge, 0) } : {}) };
+}
+export const mengeIn = (g, x, eh) => { const von = x.einheit || 'g'; return von === eh ? g : Math.round(g * (eh === 'g' ? dichte(x.p) : 1 / dichte(x.p))); };

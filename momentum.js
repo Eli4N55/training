@@ -70,10 +70,11 @@ export function steigung(p) { // Prozent pro Woche
   return p.reduce((a, b) => a + (b.x - mx) * (b.v - my), 0) / sxx / my * 700;
 }
 // Beim Abnehmen ist gehaltene Kraft schon das Ziel: Bis 0,2 % Verlust pro Woche gibt es die volle Wertung, darunter sinkt sie.
-export function progressionStand({ ws, plan, map, gewichte = [], datum, zyklus, modus }) {
+// getrennt (aus standort.js): Dieselbe Maschine an zwei Standorten sind hier zwei Übungen. Beim Volumen zählt sie zusammen.
+export function progressionStand({ ws, plan, map, mehr = {}, gewichte = [], datum, zyklus, modus }) {
   const cut = modus === 'abnehmen';
   // Freie Tage verlängern den Zeitraum. Nach mehr als vier Wochen Pause ist etwas Kraft weg, dann zählt erst wieder, was danach kommt.
-  const P = zyklus?.pausen, lang = (P || []).findLast(x => x.tage > 27 && x.bis < datum), fenster = plus(datum, -41 - freiVor(P, plus(datum, -41), datum)), von = lang && lang.ab > fenster ? lang.ab : fenster, ids = [...new Set(plan.tage.flatMap(t => t.ueb.map(p => p.id)))], l = [];
+  const P = zyklus?.pausen, lang = (P || []).findLast(x => x.tage > 27 && x.bis < datum), fenster = plus(datum, -41 - freiVor(P, plus(datum, -41), datum)), von = lang && lang.ab > fenster ? lang.ab : fenster, ids = [...new Set(plan.tage.flatMap(t => t.ueb.map(p => p.id)))].flatMap(id => [id, ...(mehr[id] || [])]), l = [];
   for (const id of ids) {
     const u = map.get(id); if (!u) continue; const p = reihe(ws, u, von, datum, gewichte, P), s = steigung(p); if (s == null) continue;
     l.push({ id, name: u.name, proWoche: s, wert: Math.round(klemme(cut ? 120 + s * 100 : 50 + s * 50, 0, 100)), n: p.length, steht: !cut && p.length >= 4 && p[p.length - 1].x - p[0].x >= 20 && s < 0.1 });
@@ -100,7 +101,7 @@ KORRIDOR.jung = [-0.25, 0.5];
 const gewichtJung = ctx => ctx.jung === 2 ? { wert: null, n: 0, proWoche: null, korridor: null, aus: true } : { ...gewichtStand(ctx.modus === 'aufbau' ? ctx : { ...ctx, modus: 'jung' }), jung: true };
 
 export function momentum(ctx) {
-  const v = volumenStand(ctx), p = progressionStand(ctx), g = ctx.jung ? gewichtJung(ctx) : gewichtStand(ctx), t = [[v.wert, 0.4], [p.wert, 0.4], [g.wert, 0.2]].filter(([x]) => x != null), s = t.reduce((a, [, w]) => a + w, 0);
+  const v = volumenStand(ctx), p = progressionStand({ ...ctx, ...ctx.getrennt }), g = ctx.jung ? gewichtJung(ctx) : gewichtStand(ctx), t = [[v.wert, 0.4], [p.wert, 0.4], [g.wert, 0.2]].filter(([x]) => x != null), s = t.reduce((a, [, w]) => a + w, 0);
   return { wert: t.length ? Math.round(t.reduce((a, [x, w]) => a + x * w, 0) / s) : null, volumen: v, progression: p, gewicht: g };
 }
 export const momentumReihe = (ctx, n = 8) => Array.from({ length: n }, (_, i) => { const d = plus(ctx.datum, -7 * (n - 1 - i)); const m = momentum({ ...ctx, datum: d }); return { d, v: m.volumen.wert == null ? null : m.wert }; });

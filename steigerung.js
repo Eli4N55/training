@@ -125,7 +125,8 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   if (p.s > 20) p = { ...p, s: 20 };
   // Nach langer Pause vorsichtig: ab 3 Wochen nichts steigern und mindestens 2 in Reserve, ab 5, 8 und 12 Wochen etwas weniger Kraft annehmen
   // Im Wiedereinstieg kommt das kleinere Gewicht aus der Regel für die Pause, die Kraft hier zählt nur für die Wiederholungen. Danach ist nur noch die Kraft etwas kleiner angesetzt.
-  const weg = ref && !ref.start && ref.tage > 20 ? ref.tage : 0, lang = ref?.ein <= 20 ? 0 : weg, kraft = weg > 83 ? 0.85 : weg > 55 ? 0.9 : weg > 34 ? 0.95 : 1, sanft = ph.art === 'einstieg';
+  // plus: Abschlag oder Zuwachs durch einen anderen Standort, siehe standort.js
+  const weg = ref && !ref.start && ref.tage > 20 ? ref.tage : 0, lang = ref?.ein <= 20 ? 0 : weg, kraft = (weg > 83 ? 0.85 : weg > 55 ? 0.9 : weg > 34 ? 0.95 : 1) * (1 + (ref?.plus || 0)), sanft = ph.art === 'einstieg';
   const T = lang ? Math.max(2, ph.rir) : ph.rir, G = gewichte(u, g), wdh = u.art === 'zeit' ? 'Sekunden' : 'Wiederholungen', deload = ph.art === 'deload';
   let basis = null, anders = ''; const n = deload || sanft ? Math.max(1, Math.round(p.s * (sanft ? ph.saetze : 0.6))) : p.s, alle = (kg, w) => Array.from({ length: n }, () => ({ kg, w }));
   const raus = (saetze, art, text) => ({ saetze, rir: T, art, text: !sanft && (anders || lang && !G.ohne) ? `${anders}${lang ? `Zuletzt vor ${Math.round(lang / 7)} Wochen, darum fängst du vorsichtig an, mit ${T} in Reserve.` : ''}`.trim() : text, basis: art === 'neu' || G.ohne ? null : basis });

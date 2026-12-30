@@ -35,6 +35,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `stoppuhr.js` | Uhr für Übungen auf Zeit, zum Beispiel Plank |
 | `koerper.js` | Muskelfigur nach dem Training und im Verlauf |
 | `teilbild.js` | Training als Bild zum Teilen (nur Muskeln oder mit Übungen), gezeichnet auf dem Gerät |
+| `standort.js` | Mehrere Standorte: Gewichte, Vergleich und Ersatz je Studio |
 | `befinden.js` | Befinden und Muskelkater vor dem Training |
 | `pause.js` | Urlaub, Pause, Krankheit und der Wiedereinstieg danach |
 | `naehrwerte.js` | Richtwerte für Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren |

@@ -553,3 +553,7 @@ html[data-android] { overscroll-behavior: none contain; } /* Sonst lädt Android
 .was { display: inline-flex; align-items: center; gap: 8px; min-width: 44px; min-height: 44px; color: var(--leise); font: 500 15px/1.2 var(--z); } .was > i { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1.5px solid currentColor; font: 700 14px/1 var(--z); } .was[aria-expanded=true] { color: var(--text); } .wastext { margin: 0 0 10px; font-size: 15px; color: var(--leise); }
 .momo { position: relative; } .momo > .moz { padding-right: 38px; } .momo > .was { position: absolute; top: 25px; right: 6px; justify-content: center; } .momo > .wastext { margin: 12px 0 0; }
 .plus { color: var(--gruen2); } .minus { color: var(--rot2); }
+
+/* Mehrere Standorte */
+.ortzeile { align-items: end; gap: 10px; } .ortzeile .feld { flex: 1; } .ortzeile .rund { flex: none; margin-bottom: 2px; }
+.ortwahl { display: grid; gap: 10px; } .ortliste li { padding: 14px 0; } .ortliste .chips { margin-top: 8px; } .ortchip { display: inline-flex; align-items: center; gap: 6px; }
