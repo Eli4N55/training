@@ -7,11 +7,11 @@ const mittel = l => l.reduce((a, b) => a + b, 0) / l.length;
 export const WARTET = 14; // so viele Tage lang wartet der Rückblick auf der Startseite
 
 // Welche Runde ist zuletzt zu Ende gegangen? phaseAm(Montag) kennt Zyklus und Pausen. geschafft(Montag): In dieser Woche ist nichts mehr offen.
-// Zählt schon nach dem letzten Training im Deload, spätestens am Montag danach. Pausen gehören nicht dazu.
+// Zählt schon nach dem letzten Training im Deload, spätestens am Montag danach. Reine Pausenwochen gehören nicht dazu, der Wiedereinstieg schon. Fällt eine Woche aus, endet die Runde entsprechend später.
 export function runde(phaseAm, heute, geschafft, weit = 3) {
   for (let i = 0; i < weit; i++) {
     const ende = plus(montag(heute), -7 * i), p = phaseAm(ende); if (p.fest || p.art !== 'deload' || !i && !geschafft(ende)) continue;
-    const wochen = []; for (let mo = ende, n = 0; n < 30; n++, mo = plus(mo, -7)) { const x = phaseAm(mo); if (x.fest) break; if (['pause', 'einstieg'].includes(x.art)) continue; wochen.unshift({ mo, art: x.art, nr: x.nr }); if (x.nr === 1) break; }
+    const wochen = []; for (let mo = ende, n = 0; n < 30; n++, mo = plus(mo, -7)) { const x = phaseAm(mo); if (x.fest) break; if (x.art === 'pause') continue; wochen.unshift({ mo, art: x.art, nr: x.nr }); if (x.nr === 1 && x.art !== 'einstieg') break; }
     return wochen.length > 2 ? { id: ende, von: wochen[0].mo, bis: plus(ende, 6), wochen } : null;
   }
   return null;

@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.14.0';
+const VERSION = '2.14.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -926,7 +926,7 @@ function essenZeile(x, i, liste) {
 }
 
 /* ---------- Rückblick nach jeder Runde ---------- */
-const rbRunde = (weit = 3) => !S.zyk.an || !S.zyk.start || jugend() === 2 ? null : (r => r && alleW().filter(w => w.ende && !w.start0 && w.datum >= r.von && w.datum <= r.bis).length > 5 ? r : null)(RB.runde(phaseAm, iso(), mo => { const l = wochenstand(mo).filter(t => t.t && !t.frei); return l.length > 0 && l.every(t => t.w || t.aus); }, weit));
+const rbRunde = (weit = 3) => !S.zyk.an || !S.zyk.start || jugend() === 2 ? null : (r => r && alleW().filter(w => w.ende && !w.start0 && w.datum >= r.von && w.datum <= r.bis).length > 5 ? r : null)(RB.runde(wochenPhase, iso(), mo => { const l = wochenstand(mo).filter(t => t.t && !t.frei); return l.length > 0 && l.every(t => t.w || t.aus); }, weit));
 const rbNeu = () => { const r = rbRunde(); return r && S.einst.rueck?.id !== r.id && L.abstand(r.bis, iso()) <= RB.WARTET ? r : null; };
 const rbKurz = r => r.wochen.map(x => { const st = wochenstand(x.mo).filter(t => t.t && !t.frei); return { ...x, ist: st.filter(t => t.w).length, soll: st.length }; });
 function rbDaten(r) {
@@ -943,7 +943,7 @@ function rbTausch(id) {
   return EZ.ersatz(U(id), da(), { heute, neuling: S.plan.wunsch?.stufe !== 'geuebt', ort: EZ.ortVon(S.plan, U) }).l[0]?.u;
 }
 function rbWeiter(p) {
-  const d = p.d, ziel = !jugend() && !baby() && S.einst.ziel && S.einst.modus, e = ziel ? empfehlung() : null, n = d.wochen.length; p.modus ??= S.einst.modus;
+  const d = p.d, ziel = !jugend() && !baby() && S.einst.ziel && S.einst.modus, e = ziel ? empfehlung() : null, n = T.folge(S.zyk).length; p.modus ??= S.einst.modus;
   p.steht ??= RB.stehen(d.kraft, S.plan, S.einst.modus).map(x => { const q = S.plan.tage.flatMap(t => t.ueb).find(y => y.id === x.id); return { id: x.id, neu: rbTausch(x.id)?.id, mehr: q.s < 4, w: '' }; }).filter(x => x.neu || x.mehr);
   return { f: 'weiter', t: 'Nächste Runde', r: `${ziel ? `<h3 class="rbtitel">Was ist dein Ziel für die nächsten ${n} Wochen?</h3>${Object.entries(K.MODI).map(([k, m]) => `<button class="wahl" data-a="rb-ziel" data-w="${k}" aria-pressed="${p.modus === k}"><span><b>${m.name}</b><small>${k === S.einst.modus ? 'Wie bisher' : m.kurz}</small></span>${e?.modus === k ? '<i class="empf">Empfohlen</i>' : ''}</button>`).join('')}` : `<h3 class="rbtitel">Bereit für die nächste Runde?</h3>`}
     ${p.steht.length ? `<h3 class="rbzwischen">${p.steht.length === 1 ? 'Diese Übung kam' : 'Diese Übungen kamen'} nicht voran</h3>${p.steht.map((x, i) => `<div class="rbsteht"><p>${esc(U(x.id).name)}</p><div class="chips um">${[['', 'So lassen'], ...(x.mehr ? [['mehr', 'Ein Satz mehr']] : []), ...(x.neu ? [['neu', `Tauschen: ${U(x.neu).name}${U(x.neu).name === U(x.id).name ? ` (${GRUPPEN[U(x.neu).gruppe]})` : ''}`]] : [])].map(([w, t]) => `<button class="chip" data-a="rb-ueb" data-n="${i}" data-w="${w}" aria-pressed="${x.w === w}">${esc(t)}</button>`).join('')}</div></div>`).join('')}` : `<p class="rbtext klein">${d.kraft.l.length ? 'Keine Übung steht still. Dein Plan bleibt, wie er ist.' : 'Dein Plan bleibt, wie er ist.'}</p>`}`,
