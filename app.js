@@ -30,7 +30,7 @@ import * as TB from './teilbild.js';
 import * as O from './standort.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.13.1';
+const VERSION = '2.13.2';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -42,7 +42,7 @@ const tonnen = (kg, x = '') => { const t = fmt(kg / 1000, 1); return kg >= 50 ? 
 // Dunkel, hell oder wie das iPhone. Die Wahl liegt auch im localStorage, damit es beim Öffnen nicht erst schwarz aufblitzt.
 const hellSys = matchMedia('(prefers-color-scheme: light)');
 function lichtAn(w) {
-  const hell = w === 'hell' || w === 'auto' && hellSys.matches, d = document.documentElement.dataset; if (hell) d.licht = 'hell'; else delete d.licht;
+  const hell = w === 'hell' || w === 'auto' && hellSys.matches, d = document.documentElement.dataset; if (hell) d.licht = 'hell'; else delete d.licht; $('meta[name=theme-color]').content = hell ? '#ffffff' : '#000000';
   try { localStorage.setItem('licht', w); } catch { /* dann eben ohne */ }
 }
 try { lichtAn(localStorage.getItem('licht') || 'dunkel'); } catch { /* dunkel */ }
