@@ -29,7 +29,7 @@ import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.10.7';
+const VERSION = '2.10.8';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -190,6 +190,11 @@ function vorschlagFuer(p, tag, datum = iso(), ohne, form) {
   const v = T.vorschlag({ u, p: weg ? { ...p, s: p.s - 1 } : p, ref, ph: { ...ph, rir: f.rir, basis: ph.rir }, g: S.gew[p.id], koerper: kgJetzt() }), warum = form ? BF.grund(f, ph, form, weg) : '';
   if (weg) v.weg = 1; // Den Satz hat die App gestrichen, er fehlt im Momentum nicht
   if (v.art === 'variante' && nochZuSchwer(u, datum)) { v.art = 'limit'; v.text = `${p.bis} Wiederholungen geschafft. Lass jetzt drei Sekunden lang ab, dann klappt bald auch die schwerere Übung.`; }
+  // Zwei Wochen lang keine Wiederholung mehr bei gleichem Gewicht: Hinweis statt der üblichen Zeile. Nach der leichten Woche sind weniger gewollt, dann nicht.
+  if (!warum && !p.hand && ref && ['wdh', 'halten'].includes(v.art) && !['zeit', 'cardio'].includes(u.art) && !['deload', 'einstieg'].includes(ph.art) && jugend() !== 2 && !baby() && !((S.w.get(ref.id)?.rir ?? ph.rir) < ph.rir)) {
+    const n = T.stehtSeit(alleW(), p.id, ref, datum, ohne), k = Math.min(v.saetze.length, ref.saetze.length), plus = v.saetze.slice(0, k).reduce((a, x, i) => a + x.w - ref.saetze[i].w, 0);
+    if (n) { v.steht = n; v.text = `Seit ${n} Wochen keine Steigerung. ${plus > 0 ? 'Mach heute eine Wiederholung mehr.' : plus === 0 ? 'Versuch im ersten Satz eine mehr.' : 'Achte auf Schlaf, Essen und Pausen.'}`; }
+  }
   // Bei Muskelkater oder müde: erst der Grund, dann was sich ändert
   if (warum) { if (f.rir > ph.rir) v.schon = true; v.text = `${warum}${!ref ? '' : v.art === 'weniger' ? ` Nimm ${fmt(v.saetze[0].kg, 2)} kg.` : v.schon && ['wdh', 'halten'].includes(v.art) ? u.ohne && !v.saetze[0].kg ? ' Mach weniger Wiederholungen.' : ' Gleiches Gewicht, weniger Wiederholungen.' : ` ${v.text}`}`; if (v.schon && v.art === 'wdh') v.art = 'halten'; }
   if (v.art === 'neu' && !ohneRir(u) && p.bis > p.von) for (const x of v.saetze) x.wb = p.bis; // Ohne Verlauf kennt die App die Wiederholungen nicht, dann steht überall der Bereich statt einer Zahl
