@@ -29,7 +29,7 @@ import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.10.3';
+const VERSION = '2.10.4';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1786,12 +1786,12 @@ const A = {
   'form-ok': async () => { const p = V.blatt.at(-1), f = { b: V.form.b, k: Object.fromEntries(Object.entries(V.form.k).filter(([, x]) => x > 0)) }; if (!p.laeuft) { await starte(p.id, iso(), f); if (V.blatt.at(-1)?.typ === 'form') zu(); return; } S.aktiv.form = f; aktivNeu(); zu(); zeichne(); toast('Dein Training ist angepasst'); }, fortsetzen: () => { V.training = true; weiterMachen(); const pe = S.aktiv.pe, rest = pe - Date.now(); if (!V.timer && rest > 0 && rest < 9e5) pauseAb(pe); wachbleiben(); }, pausieren: () => { V.training = false; V.tab = 'heute'; zeichne(true); wachbleiben(); },
   schritt: ({ n, j, k, r }) => {
     const e = S.aktiv.ueb[n], x = e.saetze[j], u = U(e.id), G = T.gewichte(u, S.gew[e.id]), rauf = Number(r) > 0;
-    if (k === 'rir') { const v = satzRir(e, x); x.rir = Math.min(4, v == null ? zielRir(e) : Math.max(0, v + Number(r))); if (knapp(x, u)) toast(KNAPP); }
+    if (k === 'rir') { e.eig = 1; const v = satzRir(e, x); x.rir = Math.min(4, v == null ? zielRir(e) : Math.max(0, v + Number(r))); if (knapp(x, u)) toast(KNAPP); }
     else if (k === 'kg' && !G.ohne && (G.schritt > 0 || G.liste)) {
       const neu = x.kg == null ? G.min ?? 0 : rauf ? G.mehr(x.kg) : G.wenig(x.kg);
       if (neu == null) return toast(rauf ? `${fmt(x.kg, 2)} kg ist das höchste Gewicht an diesem Gerät.` : 'Weniger geht an diesem Gerät nicht.');
-      kgSetzen(e, Number(j), neu);
-    } else { const s = k === 'w' ? (u.art === 'zeit' ? 5 : 1) : u.art === 'cardio' ? 0.5 : 2.5; x[k] = Math.max(k === 'w' ? 1 : 0, Math.round(((x[k] || 0) + s * Number(r)) * 100) / 100); if (k === 'w') x.hand = true; }
+      kgSetzen(e, Number(j), neu); e.eig = 1;
+    } else { const s = k === 'w' ? (u.art === 'zeit' ? 5 : 1) : u.art === 'cardio' ? 0.5 : 2.5; x[k] = Math.max(k === 'w' ? 1 : 0, Math.round(((x[k] || 0) + s * Number(r)) * 100) / 100); if (k === 'w') x.hand = true; else e.eig = 1; }
     satzGeaendert(Number(n), Number(j)); sag(k === 'rir' ? `${AB.reserveWort(x.rir)} in Reserve` : `${fmt(x[k], 2)} ${k === 'w' ? ({ zeit: ['Sekunde', 'Sekunden'], cardio: ['Minute', 'Minuten'] }[u.art] || ['Wiederholung', 'Wiederholungen'])[x[k] === 1 ? 0 : 1] : ARTEN[u.art].kg}`);
   },
   'pause-mehr': () => { if (!V.timer) return; V.timer.ende = Math.max(Date.now(), V.timer.ende) + 30000; V.timer.um = false; pauseMerken(); sichere('aktiv'); pauseZeigen(); }, 'pause-weg': (d, el, ev) => { if (ev?.detail) return; V.timer = null; pauseMerken(); sichere('aktiv'); if (V.satz?.l[V.satz.j]?.ok) { V.satz = null; ruhig('.uebung.auf .saetze'); satzSehen(); } pauseZeigen(); sag(dranText()); }, // wer in der Pause einen geschafften Satz verbessert hat, sieht nach „Weiter“ wieder den nächsten
@@ -1800,13 +1800,13 @@ const A = {
   'ueb-tausch': ({ n }) => { const u = U(S.aktiv.ueb[n].id); oeffne('waehle', { zweck: 'tausch', n: Number(n), titel: `${u.name} tauschen`, m: u.prim[0], ausser: u.id }); },
   'gew-dazu': ({ id }) => {
     const neu = String(V.gewdazu || '').split(/[;\s]+/).filter(Boolean).map(zahl); if (!neu.length || neu.some(x => !(x >= 0 && x <= 1000))) return toast('Trag ein Gewicht in kg ein, zum Beispiel 62,5.');
-    const g = { ...(S.gew[id] || {}) }, k = g.liste?.length ? 'liste' : 'dazu'; g[k] = [...new Set([...(g[k] || []), ...neu.map(x => Math.round(x * 100) / 100)])].sort((a, b) => a - b).slice(0, 200); S.gew[id] = g; V.gewdazu = ''; gewNeu(id);
-    // Ein einzelnes neues Gewicht will man jetzt benutzen: Es steht gleich in den offenen Sätzen
-    const e = neu.length === 1 && !S.aktiv?.bearb && S.aktiv?.ueb.find((x, i) => x.id === id && i === V.offen), kg = neu[0], j = e ? e.saetze.findIndex(s => !s.ok) : -1;
-    if (j >= 0) { e.saetze.slice(j).forEach(s => { if (!s.ok) { s.kg = kg; s.hand = true; delete s.kg0; s.w = e.basis ? T.wdhBei(U(id), e.basis, kg, e.saetze.indexOf(s), zielRir(e), kgJetzt(), e) : s.w; } }); sichere('aktiv'); }
-    blatt(true); toast(neu.length > 1 ? 'Gewichte hinzugefügt' : j >= 0 ? `${fmt(kg, 2)} kg hinzugefügt und eingetragen` : `${fmt(kg, 2)} kg hinzugefügt`);
+    const g = { ...(S.gew[id] || {}) }, k = g.liste?.length ? 'liste' : 'dazu'; g[k] = [...new Set([...(g[k] || []), ...neu.map(x => Math.round(x * 100) / 100)])].sort((a, b) => a - b).slice(0, 200); S.gew[id] = g; V.gewdazu = ''; sichere('gew');
+    // Was in den Sätzen steht, bleibt immer. Nur wo noch gar kein Gewicht steht, kommt ein einzelnes neues gleich hinein.
+    const e = neu.length === 1 && !S.aktiv?.bearb && S.aktiv?.ueb.find((x, i) => x.id === id && i === V.offen), kg = neu[0], leer = e ? e.saetze.filter(s => !s.ok && s.kg == null) : [];
+    if (leer.length) { leer.forEach(s => { s.kg = kg; }); e.eig = 1; sichere('aktiv'); }
+    blatt(true); toast(neu.length > 1 ? 'Gewichte hinzugefügt' : leer.length ? `${fmt(kg, 2)} kg hinzugefügt und eingetragen` : `${fmt(kg, 2)} kg hinzugefügt`);
   },
-  'gew-raus': ({ id, w }) => { const g = { ...(S.gew[id] || {}) }, k = g.liste?.length ? 'liste' : 'dazu'; g[k] = (g[k] || []).filter(x => x !== Number(w)); if (!g[k].length || k === 'liste' && g[k].length < 2) delete g[k]; if (Object.keys(g).length) S.gew[id] = g; else delete S.gew[id]; gewNeu(id); blatt(true); },
+  'gew-raus': ({ id, w }) => { const g = { ...(S.gew[id] || {}) }, k = g.liste?.length ? 'liste' : 'dazu'; g[k] = (g[k] || []).filter(x => x !== Number(w)); if (!g[k].length || k === 'liste' && g[k].length < 2) delete g[k]; if (Object.keys(g).length) S.gew[id] = g; else delete S.gew[id]; sichere('gew'); blatt(true); },
   'pin-ja': async () => {
     const m = pinPaare(), zurueck = new Map([...m].map(([a, b]) => [b, a])); if (!m.size || S.aktiv) return;
     try { await pinUmstellen(m); } catch (e) { console.error(e); return toast('Speichern hat nicht geklappt. Bitte versuch es noch einmal.'); }
@@ -1900,10 +1900,12 @@ const A = {
 const persNeu = modus => ({ g: 'm', ...(S.einst.person || {}), kg: kgJetzt() ? Math.round(kgJetzt() * 10) / 10 : S.einst.person?.kg, kfa: S.kfa.at(-1)?.v, modus: modus || S.einst.modus || 'reko' });
 // Phase oder Gerät geändert: Übungen ohne erledigten Satz im laufenden Training neu vorschlagen
 // Neue Gewichte am Gerät: Der Vorschlag rechnet neu, aber was von Hand eingetragen wurde, bleibt stehen
-function gewNeu(id) { sichere('gew'); if (!S.aktiv?.ueb.some(e => e.id === id && e.saetze.some(s => s.hand))) aktivNeu(id); }
+function gewNeu(id) { sichere('gew'); aktivNeu(id); }
+// Selbst geändert (eig: Gewicht, Reserve, Zahl der Sätze oder Bereich, hand: Wiederholungen)? Dann rechnet die App hier nichts mehr neu.
+const selbst = e => !!e.eig || e.saetze.some(s => s.ok || s.hand);
 function aktivNeu(id) {
   const a = S.aktiv; if (!a || a.bearb) return; const ph = phaseAm(a.datum); a.phase = ph.art; a.rir = ph.rir;
-  a.ueb = a.ueb.map(e => id && e.id !== id ? e : e.saetze.some(s => s.ok) ? { ...e, rir: BF.anpassen(ph, U(e.id), a.form).rir } : { ...neueUebung(e.id, { id: e.id, s: e.s, von: e.von, bis: e.bis, p: e.p, ...SS.mit(e) }), ...(e.mitkg ? { mitkg: 1 } : {}), ...(e.kt ? { kt: e.kt } : {}) }).map((e, i) => ktBleibt(a.ueb[i], e)); sichere('aktiv');
+  a.ueb = a.ueb.map(e => id && e.id !== id ? e : selbst(e) ? { ...e, rir: BF.anpassen(ph, U(e.id), a.form).rir } : { ...neueUebung(e.id, { id: e.id, s: e.s, von: e.von, bis: e.bis, p: e.p, ...SS.mit(e) }), ...(e.mitkg ? { mitkg: 1 } : {}), ...(e.kt ? { kt: e.kt } : {}) }).map((e, i) => ktBleibt(a.ueb[i], e)); sichere('aktiv');
 }
 const zykSicht = () => baby() ? { ...S.zyk, rir: Object.fromEntries(Object.entries(S.zyk.rir).map(([k, v]) => [k, Math.max(3, v)])) } : sachtPeak() ? { ...S.zyk, rir: { ...S.zyk.rir, peak: Math.max(1, S.zyk.rir.peak) } } : S.zyk;
 function zykSpeichern() { sichere('zyk'); aktivNeu(); blatt(); zeichne(); }
@@ -1921,7 +1923,7 @@ const I = {
   plich: (v, { k }) => { V.pl.ich[k] = v.trim() ? zahlPers(v, k) : undefined; V.pl.plan = null; }, gsuche: v => { V.gsuche = v; $('#gliste').innerHTML = geraeteListe(); figurBilder(); }, wsuche: v => { const p = V.blatt.at(-1); p.q = v; $('#wliste').innerHTML = waehleListe(p); figurBilder(); },
   ksuche: v => { V.ksuche = v; $('#kliste').innerHTML = kraftZeilen(kraftListe()); figurBilder(); },
   esuche: v => { const p = V.blatt.at(-1); p.q = v; p.online = []; p.onlineInfo = ''; clearTimeout(sucheUhr); sucheUhr = setTimeout(() => { if (V.blatt.at(-1) === p) $('#treffer').innerHTML = trefferListe(p); }, 130); },
-  satz: (v, { n, j, k }, el) => { const e = S.aktiv.ueb[n], x = e.saetze[j], z = zahl(v); if (v.trim() === '') { if (k === 'kg' && x.kg != null) x.kv = x.kg; x[k] = null; } else if (z >= 0 && z <= 3600) { if (k === 'kg') kgSetzen(e, Number(j), z); else { x.w = Math.round(z); x.hand = true; } } satzGeaendert(Number(n), Number(j), el); },
+  satz: (v, { n, j, k }, el) => { const e = S.aktiv.ueb[n], x = e.saetze[j], z = zahl(v); if (v.trim() === '') { if (k === 'kg' && x.kg != null) x.kv = x.kg; x[k] = null; } else if (z >= 0 && z <= 3600) { if (k === 'kg') { kgSetzen(e, Number(j), z); e.eig = 1; } else { x.w = Math.round(z); x.hand = true; } } satzGeaendert(Number(n), Number(j), el); },
   pers: (v, { k }) => { const z = zahlPers(v, k); V.pers[k] = z > 0 ? z : undefined; V.zielneu = null; if (!$('#zielwerte')) { const o = $('#jungwert'); if (o) o.innerHTML = jungWert(V.pers); return; } $('#zielwerte').innerHTML = zielwerte(); $('#modi').innerHTML = modi(); },
   kt: (v, { k }) => { const x = ktVon()?.kt, z = zahl(v); if (!x) return; x[k] = v.trim() === '' || !(z >= 0 && z <= (k === 'w' ? 60 : 1000)) ? null : k === 'w' ? Math.round(z) : z; aktivBald(); },
   gew: (v, { id, k }) => { const g = { ...(S.gew[id] || {}) }, z = zahl(v); if (k === 'liste') { const l = v.split(/[;\s]+/).map(zahl).filter(x => x >= 0); if (l.length > 1) g.liste = l; else delete g.liste; } else if (z > 0 || z === 0 && k !== 'schritt') g[k] = z; else delete g[k]; if (Object.keys(g).length) S.gew[id] = g; else delete S.gew[id]; const sch = $('.gewschau'); if (sch) sch.textContent = gewSchau(id); clearTimeout(gewUhr); gewUhr = setTimeout(() => gewNeu(id), 400); }, gewdazu: v => { V.gewdazu = v; },
@@ -2542,7 +2544,7 @@ function mitWdh(e, von, bis) {
   // Reicht die Kraft mit diesem Gewicht rechnerisch nicht bis in den Bereich, einen Schritt leichter. Aber nicht, wenn es dann viel zu leicht wäre.
   if (v.basis?.t?.length && v.art !== 'deload' && v.art !== 'einstieg') { const G = T.gewichte(u, S.gew[e.id]), w = (kg, i) => T.wdhBei(u, v.basis, kg, i, v.rir, kgJetzt(), p); for (let k = 0; k < 3; k++) { const kg = v.saetze[0].kg, l = G.leichter(kg); if (w(kg, 0) >= von || l == null || w(l, 0) > bis) break; v = { ...v, saetze: v.saetze.map((_, i) => ({ kg: l, w: Math.max(1, Math.min(bis, w(l, i))) })) }; } }
   let i = 0; const saetze = e.saetze.map(x => { if (x.ok) return x; const y = v.saetze[Math.min(i++, v.saetze.length - 1)]; return { kg: y.kg ?? (u.art === 'zusatz' ? 0 : null), w: y.w, plan: y.w, ...(y.wb ? { wb: y.wb } : {}), ok: false }; }), n = saetze.find(x => !x.ok), kg = n?.kg;
-  return { ...e, von, bis, saetze, basis: v.basis || e.basis, art: v.art === 'neu' ? 'neu' : 'halten', text: kg == null || v.art === 'neu' ? v.text : `Für ${von} bis ${bis} Wiederholungen: ${n.w} mit ${fmt(kg, 2)} kg.` };
+  return { ...e, eig: 1, von, bis, saetze, basis: v.basis || e.basis, art: v.art === 'neu' ? 'neu' : 'halten', text: kg == null || v.art === 'neu' ? v.text : `Für ${von} bis ${bis} Wiederholungen: ${n.w} mit ${fmt(kg, 2)} kg.` };
 }
 BL.wdhwahl = ({ n }) => {
   const e = S.aktiv?.ueb[n]; if (!e) return { t: '', r: '' }; const u = U(e.id), w = V.wdhw ||= { von: e.von, bis: e.bis }, l = bereiche(), da = l.some(x => x[0] === e.von && x[1] === e.bis) ? l : [[e.von, e.bis, 'Wie jetzt'], ...l], neu = w.von !== e.von || w.bis !== e.bis;
@@ -2663,9 +2665,9 @@ Object.assign(A, {
     pauseMerken(); sichere('aktiv'); if (V.offen === war) { ruhig('.uebung.auf .saetze'); satzSehen(); } else if (SS.partner(l, war) === V.offen) { zeichne(); ssZeigen(true); } else uebNeu(V.offen);
     sag(x.ok ? `${AB.offen(e) ? `Satz ${j + 1}` : u.name} geschafft. ${V.timer ? 'Pause. ' : ''}${dranText()}` : `Satz ${j + 1} ist wieder offen.`); if (knapp(x, u)) toast(KNAPP); else if (k) { const y = e.saetze.find(z => !z.ok); toast(y?.kg0 != null ? `Das war zu schwer. Weiter mit ${fmt(y.kg, 2)} kg und ${y.w} Wiederholungen.` : `Die offenen Sätze sind auf ${y?.w} Wiederholungen angepasst`); }
   },
-  'satz-dazu': ({ n }) => { const l = S.aktiv.ueb[n].saetze, z = l.at(-1); l.push({ kg: z?.kg ?? null, w: z?.w ?? 8, plan: z?.w ?? 8, ok: false }); V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze'); $$('.uebung.auf .satz').at(-1)?.scrollIntoView({ block: 'nearest' }); },
+  'satz-dazu': ({ n }) => { S.aktiv.ueb[n].eig = 1; const l = S.aktiv.ueb[n].saetze, z = l.at(-1); l.push({ kg: z?.kg ?? null, w: z?.w ?? 8, plan: z?.w ?? 8, ok: false }); V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze'); $$('.uebung.auf .satz').at(-1)?.scrollIntoView({ block: 'nearest' }); },
   'satz-weg': ({ n, j }) => {
-    const e = S.aktiv.ueb[n], l = e.saetze, i = j == null ? l.length - 1 : Number(j); if (l.length < 2) return; const [x] = l.splice(i, 1); V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze');
+    const e = S.aktiv.ueb[n], l = e.saetze, i = j == null ? l.length - 1 : Number(j); if (l.length < 2) return; const [x] = l.splice(i, 1); e.eig = 1; V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze');
     toast(`Satz ${i + 1} gelöscht`, () => { if (!S.aktiv?.ueb.some(y => y.saetze === l)) return; l.splice(i, 0, x); V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze'); });
   },
 });
