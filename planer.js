@@ -15,6 +15,13 @@ export const TEILE = {
   ruecken: ['Rücken', ['la', 'or'], 'o'], brust: ['Brust', ['br'], 'o'], schulter: ['Schultern', ['sv', 'ss', 'sh'], 'o'], bizeps: ['Bizeps', ['bi'], 'o'], trizeps: ['Trizeps', ['tr'], 'o'],
   quads: ['Beine vorn', ['qu'], 'u'], beinbeuger: ['Beine hinten', ['bb'], 'u'], po: ['Po', ['ge'], 'u'], bauch: ['Bauch', ['ba'], 'g'],
 };
+// Kleine Muskeln, die sonst keine eigene Übung hätten: Name, Muskel, Tag (o oben, u unten), wie oft pro Woche, Übungen im Studio, zu Hause und ohne Geräte. Oben steht, was zuerst dazukommt.
+export const KLEIN = {
+  wa: ['Waden', 'u', 2, ['ma-wadesteh', 'ma-wadesitz', 'ma-wadepresse'], ['kg-wade'], ['kg-wade']],
+  sh: ['Schulter hinten', 'o', 1, ['ma-reverse', 'ka-face'], ['kh-hinten'], []], ss: ['Schulter seitlich', 'o', 1, ['ma-seit', 'ka-seit'], ['kh-seit'], []],
+  ad: ['Beine innen', 'u', 1, ['ma-add'], [], []], ab: ['Beine außen', 'u', 1, ['ma-abd', 'ka-abd'], [], []], ur: ['Unterer Rücken', 'u', 1, ['ma-strecker', 'kg-hyper'], ['kg-superman'], ['kg-superman']],
+};
+export const saetzeKlein = (tage, map) => Object.fromEntries(Object.keys(KLEIN).map(m => [m, tage.reduce((a, t) => a + t.ueb.reduce((b, p) => b + (map.get(p.id).prim.includes(m) ? p.s : 0), 0), 0)]));
 const AUSWAHL = {
   studio: {
     ruecken: ['ma-lat', 'ka-rudern', 'ma-lateng', 'ma-rudern', 'ka-latarm'], brust: ['ma-brust', 'ma-butterfly', 'kh-schraeg', 'ka-cross'], schulter: ['ma-seit', 'ma-schulter', 'ma-reverse', 'ka-seit'],
@@ -140,9 +147,62 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
     const r = muster[i]; z[r] = (z[r] || 0) + 1;
     return { name: `${NAME[r]}${muster.filter(m => m === r).length > 1 ? ` ${'ABCDEF'[z[r] - 1]}` : ''}`, region: r, wtag: wt[i], ueb: l.map((p, j) => ({ ...p, j })).sort((a, b) => rang(a) - rang(b) || a.j - b.j).map(({ id, s, k }) => eintrag(id, s, k)) };
   });
+  // Was an Zeit übrig ist, bekommt der Rest: zuerst jeder kleine Muskel eine Übung, dann alles, was in der Woche am wenigsten hat. Bis etwa zehn Minuten unter die gewählte Zeit, ohne Zeitlimit bis etwa 45 Minuten.
+  // Der Schwerpunkt behält die meisten Sätze, und niemand bekommt Sätze nur, damit die Zeit voll wird: Die Grenzen pro Tag und Woche gelten weiter.
+  const auffuellen = T0 => {
+    const T = T0.map(t => ({ ...t, ueb: [...t.ueb] })), ortNr = { studio: 3, zuhause: 4, ohne: 5 }[ort], grenz = zeit ? hoechst - 60 : D.grenze(90, tempo), soll = (zeit ? Math.max(20, zeit - 10) : 45) * 60 / tempo, sek = l => D.sekunden(l, U), je = jung ? R.je : 3;
+    const oftW = id => T.reduce((a, t) => a + t.ueb.filter(p => p.id === id).length, 0), summe = l => l.reduce((a, p) => a + p.s, 0), teilTag = (l, k) => l.reduce((a, p) => a + p.s * anteil(U(p.id), k), 0), v = saetzeJeTeil(T, map), schwer = fokus.length ? Math.min(...fokus.map(k => v[k])) : 0;
+    const kappe = fokus.length ? Math.max(R.basis, Math.min(schwer - 1, R.basis + 4)) : R.ohne + 2, platz = p => p.f ? 0 : U(p.id).prim[0] === 'ba' ? 40 : GROSS.has(p.id) ? 20 : 30;
+    const passtRein = (l, dazu) => summe(l) <= maxSatz && l.length <= maxUeb && sek(l) <= grenz && K.every(k => teilTag(l, k) <= Math.max(11, teilTag(dazu, k)));
+    const mit = (l, id, n) => { const p = eintrag(id, n), i = l.findLastIndex(x => platz(x) <= platz(p)) + 1, j = i && partner(l, i - 1) === i ? i + 1 : i; return [...l.slice(0, j), p, ...l.slice(j)]; };
+    // Höchstens kappe Sätze pro Woche für alles ohne Schwerpunkt, auch wenn eine neue Übung nebenbei mitarbeitet
+    const wocheOk = (i, l) => { const w = saetzeJeTeil(T.map((t, j) => j === i ? { ueb: l } : t), map), a = saetzeJeTeil(T, map); return K.every(k => w[k] <= Math.max(a[k], fokus.includes(k) ? R.deckel : kappe)); };
+    const istKlein = p => !K.some(k => k !== 'schulter' && k !== 'po' && anteil(U(p.id), k) === 1) && Object.keys(KLEIN).some(m => U(p.id).prim.includes(m));
+    const kleinDazu = m => {
+      const [, reg, , ...L] = KLEIN[m], ids = L[ortNr - 3].filter(id => map.has(id) && !aus.includes(id)).sort((a, b) => oftW(a) - oftW(b)); if (!ids.length) return;
+      const tage = T.map((t, i) => [i, sek(t.ueb)]).filter(([i]) => (muster[i] === 'g' || muster[i] === reg) && !T[i].ueb.some(p => U(p.id).prim.includes(m)) && T[i].ueb.filter(istKlein).length < (muster[i] === 'g' ? 2 : 3)).sort((a, b) => a[1] - b[1]);
+      for (const n of je === 2 ? [2] : [3, 2]) for (const [i] of tage) { const l = mit(T[i].ueb, ids[0], n); if (passtRein(l, T[i].ueb)) { T[i].ueb = l; return; } }
+      if (!['sh', 'ss', 'wa', 'ad'].includes(m)) return;
+      // Der Tag ist voll: Platz schaffen, wo in der Woche genug ist. Kein großer Muskel fällt dabei unter seine Mindestmenge, der Schwerpunkt gibt höchstens zwei Sätze ab.
+      const vor = saetzeJeTeil(T, map), mind = K.map((k, q) => Math.min(vor[k], fokus.includes(k) ? Math.max(Q[q].mind, Math.min(v[k], Q[q].z) - 2) : Q[q].mind)); let best = null, wert = Infinity;
+      for (const [i] of tage) {
+        let stand = [[T[i].ueb, 0]]; for (let tief = 0; tief < 3; tief++) {
+          const neu = []; for (const [l, c] of stand) l.forEach((p, j) => { if (p.ss || istKlein(p)) return; if (p.s > 2 && je !== 2) neu.push([l.map((x, q) => q === j ? { ...x, s: x.s - 1 } : x), c + (p.f ? 3 : 1)]); 
+            // Zwei Übungen für denselben Muskel am selben Tag: Eine mit bis zu vier Sätzen reicht. Große Übungen bleiben immer.
+            const k = K.find(k => anteil(U(p.id), k) === 1), q = p.f || GROSS.has(p.id) || je === 2 ? -1 : l.findIndex((x, q) => q < j && !x.ss && !x.f && K.find(k => anteil(U(x.id), k) === 1) === k); if (k && q >= 0) { const s = Math.max(l[q].s, Math.min(4, l[q].s + p.s)); neu.push([l.filter(x => x !== p).map((x, i) => i === q ? { ...x, s } : x), c + 0.4]); } });
+          stand = neu.filter(([l]) => { const w = saetzeJeTeil(T.map((t, j) => j === i ? { ueb: l } : t), map); return K.every((k, q) => w[k] >= mind[q]); });
+          for (const [l, c] of stand) if (c < wert) { const x = mit(l, ids[0], 2); if (passtRein(x, T[i].ueb)) { best = [i, x]; wert = c; } }
+        }
+      }
+      if (best) T[best[0]].ueb = best[1];
+    };
+    // Jeder Tag bekommt eine große Übung, zum Beispiel Kniebeugen statt nur Beinstrecker
+    T.forEach((t, i) => {
+      if (t.ueb.some(p => GROSS.has(p.id))) return; let best = null, wert = Infinity;
+      t.ueb.forEach((p, j) => { if (p.ss) return; const k = K.find(k => k !== 'bauch' && anteil(U(p.id), k) === 1); if (!k) return; for (const id of liste[k]) if (GROSS.has(id)) for (const n of p.s > 2 && je !== 2 ? [p.s, p.s - 1] : [p.s]) { const x = { ...eintrag(id, n, k) }, l = [x, ...t.ueb.filter((_, q) => q !== j)], c = oftW(id) * 2 + (p.s - n) + (p.f ? 1.5 : 0); if (c < wert && passtRein(l, t.ueb) && (!p.f || n === p.s)) { wert = c; best = p.f || !t.ueb.some(y => y.f) ? l : t.ueb.filter(y => y !== p).flatMap((y, q, a) => q === a.filter(z => z.f).length ? [x, y] : q === a.length - 1 && a.every(z => z.f) ? [y, x] : [y]); } } });
+      if (best) T[i].ueb = best;
+    });
+    for (let runde = 1; runde <= 2; runde++) for (const m of Object.keys(KLEIN)) if (KLEIN[m][2] >= runde && T.filter(t => t.ueb.some(p => U(p.id).prim.includes(m))).length < Math.min(runde, n)) kleinDazu(m);
+    for (let r = 0; r < 60; r++) {
+      const w = saetzeJeTeil(T, map); let best = null, wert = Infinity;
+      T.forEach((t, i) => {
+        const jetzt = sek(t.ueb); if (jetzt >= soll) return;
+        for (const k of K) if (darf(i, k) && !fokus.includes(k) && w[k] < kappe) {
+          const neu = liste[k].filter(id => !t.ueb.some(p => p.id === id)).sort((a, b) => oftW(a) - oftW(b))[0], l = [];
+          t.ueb.forEach((p, j) => { if (!p.ss && p.s < je && anteil(U(p.id), k) === 1) l.push([t.ueb.map((x, q) => q === j ? { ...x, s: x.s + 1 } : x), 0]); });
+          if (neu && t.ueb.filter(p => anteil(U(p.id), k) === 1).length < 2) for (const s of je === 2 ? [2] : [3, 2]) l.push([mit(t.ueb, neu, s), 0.5 + oftW(neu)]);
+          for (const [x, extra] of l) { const c = w[k] + extra + jetzt / soll; if (c < wert && passtRein(x, t.ueb) && wocheOk(i, x)) { wert = c; best = [i, x]; } }
+        }
+      });
+      if (!best) break; T[best[0]].ueb = best[1];
+    }
+    // Eine große Übung bekommt nie weniger Sätze als eine kleine am selben Tag
+    if (je === 3) T.forEach((t, i) => { for (let r = 0; r < 4; r++) { const g = t.ueb.findIndex(p => !p.ss && p.s === 2 && GROSS.has(p.id)), k = t.ueb.findLastIndex(p => !p.ss && p.s === 3 && istKlein(p)); if (g < 0 || k < 0) break; const l = t.ueb.map((p, q) => q === g ? { ...p, s: 3 } : q === k ? { ...p, s: 2 } : p); if (!passtRein(l, t.ueb)) break; t.ueb = l; } });
+    return T;
+  };
   // Der Plan ohne Zeitlimit ist für jede Zeit derselbe. hilft() probiert mehrere Zeiten, darum bleibt der letzte gemerkt.
   const wofuer = JSON.stringify([Z, wt, stufe, ort, aus, jung]); if (ohneZeit?.map !== map || ohneZeit.wofuer !== wofuer) ohneZeit = { map, wofuer, x: suche() };
-  const frei = plan(ohneZeit.x); if (!zeit) return frei;
+  const frei = plan(ohneZeit.x); if (!zeit) return auffuellen(frei);
   // Passt es nicht, dann in dieser Reihenfolge: Supersätze (wenn gewollt), weniger Sätze für alles ohne Schwerpunkt, kürzere Pausen. Reicht auch das nicht, fehlen Sätze, und info sagt, wo.
   const geuebt = stufe === 'geuebt', viel = saetzeJeTeil(frei, map), passt = T => T.every(t => minuten(t, map, tempo) <= zeit), einpassen = (T, kurz) => T.map(t => { const l = ss ? D.paaren(t.ueb, U, hoechst) : t.ueb; return { ...t, ueb: kurz ? D.pausenKuerzen(l, U, hoechst, geuebt) : l }; });
   const mangel = T => { const v = saetzeJeTeil(T, map); return K.reduce((a, k, q) => a + Math.max(0, Math.min(viel[k], Q[q].mind) - v[k]) + (fokus.includes(k) ? Math.max(0, Math.min(viel[k], Q[q].z) - 1 - v[k]) : 0), 0) + (passt(T) ? 0 : 100); };
@@ -151,6 +211,7 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
     zuViel = zeitRechner(false); P = einpassen(plan(suche()));
     if (mangel(P)) { zuViel = zeitRechner(true); const kurz = einpassen(plan(suche()), true); if (mangel(kurz) < mangel(P)) { P = kurz; pausen = true; } }
   }
+  P = auffuellen(P);
   const v = saetzeJeTeil(P, map), zahl = T => T.reduce((a, t) => a + t.ueb.reduce((b, p) => b + p.s, 0), 0);
   // fehlt: Muskeln unter der Mindestmenge, die ohne Zeitlimit genug hätten, mit dieser Menge
   P.info = { passt: passt(P), voll: zahl(frei), saetze: zahl(P), lang: Math.max(...frei.map(t => minuten(t, map, tempo))), ss: P.reduce((a, t) => a + D.anzahlPaare(t.ueb), 0), pausen, fehlt: Object.fromEntries(K.flatMap((k, q) => v[k] < Q[q].mind && viel[k] >= Q[q].mind ? [[k, Q[q].mind]] : [])) };
