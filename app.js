@@ -29,7 +29,7 @@ import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.10.8';
+const VERSION = '2.10.9';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -258,13 +258,13 @@ function heute() {
   const h = iso(), st = wochenstand(L.montag(h)), dran = st.find(t => t.datum === h && !t.aus && !t.w), fertig = alleW().find(w => w.ende && !w.start0 && w.datum === h), ph = phaseAm(h), an = S.zyk.an && S.zyk.start || ph.art === 'einstieg', pz = PS.am(S.pausen, h);
   const erster = alleW().reduce((a, w) => w.ende && !w.start0 && w.datum < a ? w.datum : a, '9999'), offen = ph.b ? [] : st.filter(t => t.datum < h && t.datum >= erster && !t.aus && !t.w), next = naechstes(dran ? L.plus(h, 1) : h), g = gewaehlt(h), karte = tagKarte(g, h, dran);
   let k;
-  if (S.aktiv) k = held(S.aktiv.region, S.aktiv.ueb[Math.max(0, V.offen)]?.id, `<h1>${esc(S.aktiv.name)} ${S.aktiv.bearb ? 'bearbeiten' : 'läuft'}</h1><p class="leise">${aktivStand()}</p>`, `<button class="knopf" data-a="fortsetzen">Weiter ${S.aktiv.bearb ? 'bearbeiten' : 'trainieren'}</button>${S.aktiv.bearb ? '' : '<button class="knopf zwei" style="margin-top:10px" data-a="verwerfen">Training löschen</button>'}`);
+  if (S.aktiv) k = held(S.aktiv.region, S.aktiv.ueb[Math.max(0, V.offen)]?.id, `<h1>${esc(S.aktiv.name)} ${S.aktiv.bearb ? 'bearbeiten' : 'läuft'}</h1><p class="leise">${aktivStand()}</p>`, `<button class="knopf" data-a="fortsetzen">Weiter ${S.aktiv.bearb ? 'bearbeiten' : 'trainieren'}</button>${S.aktiv.bearb ? '' : `<button class="knopf zwei" style="margin-top:10px" data-a="verwerfen">${S.aktiv.wieder ? 'Änderungen verwerfen' : 'Training löschen'}</button>`}`);
   else if (pz) k = auszeitHeld(pz, h, fertig);
   else if (dran) {
     const v = dran.t.ueb.map(p => ({ p, u: U(p.id), v: vorschlagFuer(p, dran.id, h) })), sz = v.reduce((a, x) => a + x.v.saetze.length, 0);
     k = held(dran.t.region, dran.t.ueb[0]?.id, `${an ? phasenMarke(ph.art, ph.nr) : ''}<h1>${esc(dran.t.name)}</h1><p class="leise">${mehrzahl(dran.t.ueb.length, 'Übung', 'Übungen')}, ${mehrzahl(sz, 'Satz', 'Sätze')}${dauerText(v.map(x => soHeute(x.p, x.v)), ', ') || '.'}<br>${akku(ph.rir)}${reserveText(ph.rir)}<small>${reserveKlar(ph)}</small></p>`, `<button class="knopf" data-a="starten" data-id="${dran.id}">Training starten</button>
       <div class="paar">${dran.t.alt > L.wtag(h) ? `<button class="knopf zwei kl" data-a="legen" data-id="${dran.id}" data-w="${dran.t.alt}">Auf ${L.TAGE[dran.t.alt]} legen</button>` : `<button class="knopf zwei kl" data-a="verschieben" data-id="${dran.id}" data-mo="${L.montag(h)}">Verschieben</button>`}${auszeitKnopf(h)}</div>`) + uebVor(dran, h);
-  } else k = held(fertig ? 'fertig' : 'ruhe', null, `${an && !fertig ? phasenMarke(ph.art, ph.nr) : ''}<h1>${fertig ? 'Training geschafft' : 'Heute ist Ruhetag'}</h1><p class="leise">${fertig ? `${esc(fertig.name)}, ${mehrzahl(satzZahl(fertig), 'Satz', 'Sätze')}. ` : ''}${next ? '' : 'Diese Woche ist nichts mehr geplant.'}</p>`, `${next ? naechsteZeile(next, h) : ''}<div class="paar"><button class="knopf zwei kl" data-a="wahltraining">${fertig ? 'Noch ein Training' : 'Trotzdem trainieren'}</button>${auszeitKnopf(h)}</div>`);
+  } else k = held(fertig ? 'fertig' : 'ruhe', null, `${an && !fertig ? phasenMarke(ph.art, ph.nr) : ''}<h1>${fertig ? 'Training geschafft' : 'Heute ist Ruhetag'}</h1><p class="leise">${fertig ? `${esc(fertig.name)}, ${mehrzahl(satzZahl(fertig), 'Satz', 'Sätze')}. ` : ''}${next ? '' : 'Diese Woche ist nichts mehr geplant.'}</p>`, `${next ? naechsteZeile(next, h) : ''}${kannWeiter(fertig) ? `<button class="knopf zwei kl" style="width:100%;margin-bottom:10px" data-a="training-weiter" data-id="${fertig.id}">Weiter trainieren</button>` : ''}<div class="paar"><button class="knopf zwei kl" data-a="wahltraining">${fertig ? 'Noch ein Training' : 'Trotzdem trainieren'}</button>${auszeitKnopf(h)}</div>`);
   const naechste = !S.aktiv && pz?.bis && !dran && next ? `<section class="tafel naechst">${naechsteZeile(next, h)}</section>` : '', tl = S.einst.tipps === false ? [] : tipps(h), schritte = einrichten(), eilig = ['jung', 'planer', 'ziel'].includes(schritte[0]?.[0]);
   return `<div class="kopf"><p class="tag">${L.langDatum(h)}</p><button class="rund" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button></div>${supplTafel(h, true)}
     ${wocheOben(h)}
@@ -550,6 +550,11 @@ function tagDetail(t) {
     ${!fertig.length && !geplant.length && !pz ? '<li class="r leise">Ruhetag</li>' : ''}</ul><div class="knopfreihe">${t <= h ? `<button class="knopf leer kl" data-a="wahltraining" data-w="${t}">${t === h ? 'Anderes Training starten' : 'Training nachtragen'}</button>` : ''}${pz ? '' : `<button class="knopf leer kl" data-a="auszeit" data-w="${t}">Urlaub oder krank?</button>`}</div></section>`;
 }
 // Wer das Beenden vergisst: Ist der letzte Satz länger als 45 Minuten her, endet das Training kurz danach
+// Ein gerade beendetes Training kann drei Stunden lang weitergehen, mit Pausen und allem. Die Zeit dazwischen zählt nicht mit, darum rückt der Start nach.
+// Das gespeicherte Training bleibt liegen, bis das weitergeführte es beim Beenden ersetzt.
+const kannWeiter = w => !!w && !w.nach && !w.alt && !w.start0 && w.ende > w.start && Date.now() - w.ende < 108e5;
+const alsLive = (a, ende) => { const jetzt = Date.now(); a.start += Math.max(0, jetzt - ende); a.letzt = jetzt; a.wieder = ende; delete a.bearb; delete a.endeAlt; delete a.ende; delete a.pe; return a; };
+const alsAktiv = w => ({ ...w, ueb: w.ueb.map(e => { const u = U(e.id), p = S.plan.tage.find(t => t.id === w.tag)?.ueb.find(x => x.id === e.id); return { s: e.saetze.length, von: p?.von ?? u.von, bis: p?.bis ?? u.bis, p: u.pause, rir: w.rir, ...e }; }) });
 const endeVon = a => a.letzt > a.start && Date.now() - a.letzt > 27e5 ? a.letzt + 6e4 : Date.now();
 const dauer = w => { const m = Math.max(1, Math.round((w.ende - w.start) / 6e4)), h = Math.floor(m / 60), r = m % 60; return `${h ? `${h} Std.` : ''}${h && r ? ' ' : ''}${r ? `${r} Min.` : ''}`; };
 function zyklusBand() {
@@ -607,7 +612,7 @@ async function starte(tagId, datum = iso(), form, kurz) {
 function trainingAnsicht() {
   if (fokusAn()) return fokusAnsicht(S.aktiv, V.offen);
   const a = S.aktiv, g = a.ueb.reduce((x, e) => x + e.saetze.length, 0);
-  return `<div class="kopf"><div><h1>${escN(a.name)}</h1><p class="leise" id="stand">${a.nach || a.bearb ? `<b class="wann">${L.langDatum(a.datum)}.</b> ` : ''}${aktivStand()}</p><p class="leise" id="lauf">${laufText()}</p></div>${a.bearb ? '' : `<button class="rund voll loeschen" data-a="verwerfen" aria-label="Training löschen">${sym('tonne')}</button>`}<button class="rund voll" data-a="pausieren" aria-label="Zur Übersicht">${sym('runter')}</button></div>
+  return `<div class="kopf"><div><h1>${escN(a.name)}</h1><p class="leise" id="stand">${a.nach || a.bearb ? `<b class="wann">${L.langDatum(a.datum)}.</b> ` : ''}${aktivStand()}</p><p class="leise" id="lauf">${laufText()}</p></div>${a.bearb ? '' : `<button class="rund voll loeschen" data-a="verwerfen" aria-label="${a.wieder ? 'Änderungen verwerfen' : 'Training löschen'}">${sym('tonne')}</button>`}<button class="rund voll" data-a="pausieren" aria-label="Zur Übersicht">${sym('runter')}</button></div>
     <div class="fort" aria-hidden="true"><i style="width:${g ? satzZahl(a) / g * 100 : 0}%"></i></div>
     <div class="phasen">${a.phase && !a.bearb ? `<button class="phasenzeile" data-a="blatt" data-w="zyklus">${S.zyk.an && S.zyk.start && a.phase !== 'pause' ? phasenMarke(a.phase) : ''}<span>${akku(a.rir)}${reserveText(a.rir)}</span>${sym('weiter', 's')}</button>` : ''}${a.form && !a.bearb ? `<button class="phasenzeile form" data-a="form-auf" aria-label="Befinden: ${esc(BF.kurz(a.form))}">${sym('figur', 's')}<span>${esc(BF.kurz(a.form).replace(', kein Muskelkater', ''))}</span>${sym('weiter', 's')}</button>` : ''}</div>
     ${jugend() === 2 && !a.nach && !a.bearb ? `<p class="leise klein jungsatz">${JU.RUHIG.zuerst} ${JU.RUHIG.dabei}</p>` : ''}<div class="uebungen">${besetztTipp(a)}${uebungsListe(a.ueb, live(a) ? '' : wischTipp(a))}</div>
@@ -1204,7 +1209,7 @@ const BL = {
     const to = L.tonnage(w, UM), rk = rekorde(w);
     return { t: w.name, r: `${flammeNeu()}<p class="tag">${L.langDatum(w.datum)}</p><p class="leise">${w.nach || w.alt ? '' : `${dauer(w)}, `}${mehrzahl(satzZahl(w), 'Satz', 'Sätze')}${tonnen(to)}.</p>${w.phase && w.phase !== 'pause' ? `<p style="margin-top:12px">${phasenMarke(w.phase)}</p>` : ''}${w.form ? `<p class="leise" style="margin-top:10px">Vorher: ${esc(BF.kurz(w.form))}</p>` : ''}
       ${rk.length ? `<div class="hinweis" style="margin-top:14px"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<ul class="liste block">${w.ueb.filter(e => e.saetze.some(s => s.ok)).map((e, i, l) => { const u = U(e.id), n = naechsteVorgabe(w, e.id); return `<li class="${ssKlasse(l, i)}"><button class="r" data-a="tauf" aria-expanded="false">${fbild(e.id)}<span class="t">${ssMarke(l, i)}${esc(u.name)}<span>${e.saetze.filter(s => s.ok).map(s => satzText(u, s)).join(', ')}${ohneRir(u) ? '' : (z => z.length ? ` <span class="ganz">${akku(z.reduce((x, y) => x + y, 0) / z.length)}${AB.reserveWort(Math.round(z.reduce((x, y) => x + y, 0) / z.length))}</span>` : '')(e.saetze.filter(s => s.ok).map(s => satzRir(e, s)).filter(x => x != null))}</span>${n ? `<span>Nächstes Mal: <b style="color:var(--text)">${n}</b></span>` : ''}</span>${sym('runter', 's')}</button><div class="tinhalt" hidden>${e.saetze.filter(s => s.ok).map((s, j) => `<p><span>Satz ${j + 1}</span><b>${satzMit(u, s)}</b><span class="ganz">${ohneRir(u) ? '' : `${akku(satzRir(e, s))}${AB.reserveWort(satzRir(e, s))} in Reserve`}</span></p>`).join('')}<div class="chips um"><button class="chip" data-a="bearbeiten" data-id="${id}" data-n="${w.ueb.indexOf(e)}">Ändern oder wechseln</button><button class="chip" data-a="geraet" data-id="${e.id}">Ausführung</button></div></div></li>`; }).join('')}</ul>${w.ohne?.length ? `<p class="leise klein" style="margin-top:12px">Ohne Werte aus der alten App: ${w.ohne.map(x => esc(U(x.id).name)).join(', ')}.</p>` : ''}
-      <div class="stapel block"><button class="knopf zwei" data-a="bearbeiten" data-id="${id}">Bearbeiten</button><button class="knopf weg" data-a="training-weg" data-id="${id}">Training löschen</button></div>` };
+      <div class="stapel block">${kannWeiter(w) && !S.aktiv ? `<button class="knopf" data-a="training-weiter" data-id="${id}">Weiter trainieren</button>` : ''}<button class="knopf zwei" data-a="bearbeiten" data-id="${id}">Bearbeiten</button><button class="knopf weg" data-a="training-weg" data-id="${id}">Training löschen</button></div>` };
   },
   wahltraining({ datum }) {
     return { t: datum === iso() ? 'Training wählen' : `Nachtragen für ${L.tagMonat(datum)}`, r: liste([...ohneZuerst(datum, S.plan.tage.map(t => zeileKnopf('starten', esc(t.name), `${mehrzahl(t.ueb.length, 'Übung', 'Übungen')}${dauerText(t.ueb, ', ')}`, `data-id="${t.id}" data-d="${datum}"`))), zeileKnopf('starten', 'Freies Training', 'Übungen nach und nach hinzufügen', `data-id="" data-d="${datum}"`)]) };
@@ -1219,7 +1224,7 @@ const BL = {
   },
   fertig() {
     const w = S.aktiv, n = satzZahl(w), g = w.ueb.reduce((a, e) => a + e.saetze.length, 0), rk = rekorde(w), to = L.tonnage(w, UM);
-    return { t: w.bearb ? 'Änderungen speichern' : 'Training beenden', r: `<p><span class="gross">${n}</span> <span class="leise">von ${g} Sätzen${tonnen(to, ' bewegt')}${w.nach || w.bearb ? '' : `, ${dauer({ start: w.start, ende: endeVon(w) })}`}</span></p>${n < g ? '<p class="leise" style="margin-top:12px">Offene Sätze werden nicht gespeichert.</p>' : ''}${rk.length ? `<div class="hinweis block"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<button class="knopf weg" style="margin-top:28px" data-a="verwerfen">${w.bearb ? 'Änderungen verwerfen' : 'Training löschen'}</button>`, f: `<div class="stapel"><button class="knopf" data-a="speichern-training" ${n ? '' : 'disabled'}>Training speichern</button><button class="knopf zwei" data-a="zu">Weiter ${w.bearb ? 'bearbeiten' : 'trainieren'}</button></div>` };
+    return { t: w.bearb ? 'Änderungen speichern' : 'Training beenden', r: `<p><span class="gross">${n}</span> <span class="leise">von ${g} Sätzen${tonnen(to, ' bewegt')}${w.nach || w.bearb ? '' : `, ${dauer({ start: w.start, ende: endeVon(w) })}`}</span></p>${n < g ? '<p class="leise" style="margin-top:12px">Offene Sätze werden nicht gespeichert.</p>' : ''}${rk.length ? `<div class="hinweis block"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<button class="knopf weg" style="margin-top:28px" data-a="verwerfen">${w.bearb || w.wieder ? 'Änderungen verwerfen' : 'Training löschen'}</button>`, f: `<div class="stapel"><button class="knopf" data-a="speichern-training" ${n ? '' : 'disabled'}>Training speichern</button><button class="knopf zwei" data-a="zu">Weiter ${w.bearb ? 'bearbeiten' : 'trainieren'}</button></div>` };
   },
   kraft({ id }) {
     const u = U(id), ab = L.plus(iso(), -SPANNEN[V.spanne][1]), alle = L.verlauf(alleW(), u, S.kg).filter(x => x.d >= ab), p = alle.filter(x => !x.leicht), a = L.aenderung(p), e = p.at(-1)?.e || 'kg';
@@ -1771,7 +1776,10 @@ const A = {
       return j < 0 ? ssPlanSetzen(p.tag, p.n, p.n + 1, neu) : ssPlanSetzen(p.tag, p.n, j);
     }
     if (p.zweck === 'plan') { planTag(p.tag).ueb.push(neu); sichere('plan'); } else if (p.zweck === 'plantausch') { const l = planTag(p.tag).ueb, a = l[p.n]; l[p.n] = { ...neu, s: a.s, p: a.p, ...SS.mit(a) }; sichere('plan'); }
-    else if (p.zweck === 'dazu') { S.aktiv.ueb.push(neueUebung(id)); sichere('aktiv'); alleZu(); uebNeu(S.aktiv.ueb.length - 1); return; }
+    else if (p.zweck === 'dazu') {
+      // Wer beim Bearbeiten eines gerade beendeten Trainings noch eine Übung dazunimmt, will weitertrainieren
+      const a = S.aktiv; if (a.bearb && kannWeiter({ ...a, ende: a.endeAlt })) { alsLive(a, a.endeAlt); V.timer = V.satz = V.gestoppt = null; wachbleiben(); toast('Dein Training geht weiter'); }
+      a.ueb.push(neueUebung(id)); sichere('aktiv'); alleZu(); uebNeu(S.aktiv.ueb.length - 1); return; }
     else if (p.zweck === 'tausch') { const a = S.aktiv.ueb[p.n]; S.aktiv.ueb[p.n] = neueUebung(id, { ...neu, s: a.s, p: a.p, ...SS.mit(a) }); V.offen = p.n; sichere('aktiv'); alleZu(); zeichne(); return; }
     zu(); zeichne(); toast(`${u.name} hinzugefügt`);
   },
@@ -1833,14 +1841,14 @@ const A = {
   },
   beenden: () => { V.flamme = serien(iso()).training; oeffne('fertig'); KB.vorab(figurArt()); },
   'speichern-training': async () => {
-    const a = S.aktiv, w = { ...a, ueb: a.ueb.map((e, i) => ({ id: e.id, ...(SS.partner(a.ueb, i) < 0 ? {} : SS.mit(e)), ...(e.schon ? { schon: true } : {}), ...(e.weg ? { weg: 1 } : {}), saetze: e.saetze.filter(s => s.ok).map(({ kg, w: r, rir }) => ({ kg, w: r, ...(rir == null ? {} : { rir }), ok: true })) })).filter(e => e.saetze.length), ende: a.bearb ? a.endeAlt : a.nach ? a.start + 1 : endeVon(a) }; delete w.bearb; delete w.endeAlt; delete w.letzt; delete w.pe;
+    const a = S.aktiv, w = { ...a, ueb: a.ueb.map((e, i) => ({ id: e.id, ...(SS.partner(a.ueb, i) < 0 ? {} : SS.mit(e)), ...(e.schon ? { schon: true } : {}), ...(e.weg ? { weg: 1 } : {}), saetze: e.saetze.filter(s => s.ok).map(({ kg, w: r, rir }) => ({ kg, w: r, ...(rir == null ? {} : { rir }), ok: true })) })).filter(e => e.saetze.length), ende: a.bearb ? a.endeAlt : a.nach ? a.start + 1 : endeVon(a) }; delete w.bearb; delete w.endeAlt; delete w.letzt; delete w.pe; delete w.wieder;
     // Hat das Speichern nicht geklappt, bleibt das Training offen
     w.schaetz = a.bearb || a.nach ? 0 : Math.round(D.fertigSek(a.ueb, U, id => U(id).pause)); // siehe tempo() in dauer.js
     const davor = S.w.get(w.id); if (!await sichereW(w)) { if (davor) S.w.set(w.id, davor); else S.w.delete(w.id); return; } S.aktiv = null; V.timer = null; V.training = false; await sichere('aktiv'); alleZu(); V.tab = 'heute'; zeichne(true); wachbleiben(); oeffne(a.bearb || a.nach ? 'training' : 'abschluss', { id: w.id });
   },
   // Aus Versehen gestartet: Ohne Sätze ist es gleich weg, mit Sätzen fragt die App erst. Beides lässt sich zurücknehmen.
   verwerfen: async () => {
-    const alt = S.aktiv; if (!alt) return; const b = alt.bearb; if (satzZahl(alt) && !await frage(b ? 'Änderungen verwerfen?' : 'Training löschen?', b ? 'Das gespeicherte Training bleibt, wie es war.' : 'Die eingetragenen Sätze gehen verloren.', b ? 'Verwerfen' : 'Löschen')) return;
+    const alt = S.aktiv; if (!alt) return; const b = alt.bearb || alt.wieder; if (satzZahl(alt) && !await frage(b ? 'Änderungen verwerfen?' : 'Training löschen?', b ? 'Das gespeicherte Training bleibt, wie es war.' : 'Die eingetragenen Sätze gehen verloren.', b ? 'Verwerfen' : 'Löschen')) return;
     S.aktiv = null; V.timer = V.satz = V.gestoppt = null; V.training = false; sichere('aktiv'); alleZu(); zeichne(true); wachbleiben();
     if (!b) toast('Training gelöscht', () => { if (S.aktiv) return; S.aktiv = alt; V.training = true; sichere('aktiv'); zeichne(true); weiterMachen(); wachbleiben(); });
   },
@@ -1854,7 +1862,11 @@ const A = {
     const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = datei.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Das Bild liegt in deinen Downloads');
   },
   mu: ({ w: k }) => { const w = S.w.get(V.blatt.at(-1)?.id), t = w && KB.trainiert(w, UM), x = t && [...t.haupt, ...t.hilft].find(x => x.k === k); if (!x) return; $$('.abschluss [data-a=mu]').forEach(e => e.classList.toggle('an', e.dataset.w === k)); $('.mutipp').innerHTML = `<b>${KB.inWorten([x])}</b> ${esc(x.ueb.map(([n, z]) => `${n} ${z}`).join(', '))}${x.haupt ? '' : '. Hilft nur mit, zählt halb'}`; },
-  bearbeiten: async ({ id, n }) => { if (S.aktiv && !await frage('Es läuft gerade ein Training', `${S.aktiv.name} wird verworfen, wenn du ein altes bearbeitest.`, 'Bearbeiten')) return; const w = structuredClone(S.w.get(id)); S.aktiv = { ...w, bearb: true, endeAlt: w.ende, ende: undefined, ueb: w.ueb.map(e => { const u = U(e.id), p = S.plan.tage.find(t => t.id === w.tag)?.ueb.find(x => x.id === e.id); return { s: e.saetze.length, von: p?.von ?? u.von, bis: p?.bis ?? u.bis, p: u.pause, rir: w.rir, ...e }; }) }; V.training = true; V.offen = Number(n) || 0; V.timer = V.satz = V.zu = V.gestoppt = null; V.fauf = false; sichere('aktiv'); alleZu(); zeichne(true); },
+  'training-weiter': ({ id }) => {
+    if (S.aktiv) return toast('Es läuft schon ein Training.'); const w = S.w.get(id); if (!kannWeiter(w)) return toast('Das Training ist schon zu lange her. Du kannst es bearbeiten.');
+    S.aktiv = alsLive(alsAktiv(structuredClone(w)), w.ende); V.training = true; V.offen = -1; V.timer = V.satz = V.zu = V.gestoppt = V.waehl = null; V.fauf = false; sichere('aktiv'); alleZu(); zeichne(true); wachbleiben(); oeffne('waehle', { zweck: 'dazu' });
+  },
+  bearbeiten: async ({ id, n }) => { if (S.aktiv && !await frage('Es läuft gerade ein Training', `${S.aktiv.name} wird verworfen, wenn du ein altes bearbeitest.`, 'Bearbeiten')) return; const w = structuredClone(S.w.get(id)); S.aktiv = { ...alsAktiv(w), bearb: true, endeAlt: w.ende, ende: undefined }; V.training = true; V.offen = Number(n) || 0; V.timer = V.satz = V.zu = V.gestoppt = null; V.fauf = false; sichere('aktiv'); alleZu(); zeichne(true); },
   'training-weg': ({ id }) => { const w = S.w.get(id); S.w.delete(id); mSpeicher = null; loesche(`w:${id}`); alleZu(); zeichne(); toast('Training gelöscht', () => { sichereW(w); zeichne(); }); },
   kraft: ({ id }) => oeffne('kraft', { id }),
   'start-ok': async () => {
