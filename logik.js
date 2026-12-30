@@ -421,12 +421,20 @@ export function leseAltdaten(o, such, heute = iso()) {
   return r;
 }
 // Zeilen: Datum; Übung; kg; Wiederholungen
+// Trennt das Komma die Spalten, zerfällt „62,5“ in zwei Teile. Hat die Zeile eine Spalte mehr als die Kopfzeile, gehören sie zusammen.
+// Ohne Kopfzeile nur, wenn dabei ein übliches Gewicht in Schritten von 1,25 kg herauskommt. Sonst ist es wohl eine Spalte mehr, zum Beispiel für die Reserve.
+const kommaZeile = z => z.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.trim().replace(/^"(.*)"$/, '$1'));
+function kommaGewicht(s, spalten) {
+  if (!/^\d+$/.test(s[2]?.trim()) || !/^\d{1,3}$/.test(s[3]?.trim()) || !/^\d+$/.test(s[4]?.trim())) return s;
+  const kg = `${s[2].trim()},${s[3].trim()}`; return (spalten ? s.length === spalten + 1 : s.length === 5 && zahl(kg) % 1.25 === 0 && Number(s[3]) > 0) ? [s[0], s[1], kg, ...s.slice(4)] : s;
+}
 export function csvAltdaten(t) {
-  const tage = new Map();
+  const tage = new Map(); let spalten = 0;
   for (const z of String(t || '').split(/\r?\n/)) {
     if (!z.trim()) continue;
-    const s = z.includes(';') ? z.split(';') : z.includes('\t') ? z.split('\t') : z.split(',');
-    if (s.length < 4 || !/\d/.test(s[0])) continue;
+    const komma = !/[;\t]/.test(z); let s = z.includes(';') ? z.split(';') : komma ? kommaZeile(z) : z.split('\t');
+    if (s.length < 4) continue; if (!/\d/.test(s[0])) { if (komma && !tage.size) spalten = s.length; continue; }
+    if (komma) s = kommaGewicht(s, spalten);
     const d = s[0].trim(), n = s[1].trim(); if (!tage.has(d)) tage.set(d, new Map());
     const u = tage.get(d); if (!u.has(n)) u.set(n, []); u.get(n).push({ kg: s[2], wdh: s[3] });
   }
@@ -441,9 +449,11 @@ function ssPaare(ueb, nummer, cardio) {
   return ueb;
 }
 export function lesePlan(o, finde, cardio = id => id.startsWith('ca-')) {
-  const tage = [], neu = new Set(), frei = new Set([0, 1, 2, 3, 4, 5, 6]);
-  for (const t of (Array.isArray(o?.tage) ? o.tage : []).slice(0, 7)) {
-    const roh = norm(t?.wochentag); let w = TAGE.findIndex(x => norm(x) === roh); if (w < 0) w = KURZ.findIndex(x => norm(x) === roh);
+  const wtagVon = t => { const roh = norm(t?.wochentag), w = TAGE.findIndex(x => norm(x) === roh); return w < 0 ? KURZ.findIndex(x => norm(x) === roh) : w; };
+  // Ohne Wochentag kommt ein Training auf den ersten Tag, den kein anderes in der Liste belegt
+  const l = (Array.isArray(o?.tage) ? o.tage : []).slice(0, 7), fest = l.map(wtagVon), tage = [], neu = new Set(), frei = new Set([0, 1, 2, 3, 4, 5, 6].filter(w => !fest.includes(w)));
+  for (const [i, t] of l.entries()) {
+    let w = fest[i];
     if (w < 0) w = [...frei][0] ?? 0; frei.delete(w);
     const ueb = [], nummer = [];
     for (const u of (Array.isArray(t?.uebungen) ? t.uebungen : []).slice(0, 20)) {

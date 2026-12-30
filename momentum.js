@@ -37,6 +37,8 @@ export function volumenStand({ ws, plan, map, zyklus, versch = {}, datum, heuteO
   for (let i = 0; i < 7; i++) {
     const d = plus(von, i), ph = phase(zyklus?.start && montag(d) < zyklus.start ? { an: false, pausen: zyklus.pausen } : zyklus, d); // vor dem Zyklus gab es keinen Deload
     for (const t of plan.tage) if (t.wtag === wtag(d) && d >= los) {
+      // Früher trainiert als geplant und darum schon aus den sieben Tagen gefallen: Das Training ist geschafft und fehlt nicht
+      const mo = montag(d), schon = ws.filter(w => w.ende && !w.start0 && w.tag === t.id && w.datum >= mo && w.datum <= plus(mo, 6) && w.datum <= bis); if (schon.length && schon.every(w => w.datum < von)) continue;
       const fertig = da.find(w => w.tag === t.id), v = versch[`${montag(d)}|${t.id}`]; if (!fertig && v && v !== 'aus' && v > bis) continue; // auf später verschoben
       if (frei(zyklus?.pausen, v && v !== 'aus' ? v : d)) continue; // Urlaub, krank oder Pause
       // Gewechselt: Einen Satz, den die App gestrichen hat, trägt dann die neue Übung. Er fehlt trotzdem nicht.
