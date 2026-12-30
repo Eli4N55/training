@@ -1,6 +1,6 @@
 // Offline-Betrieb: Beim ersten Öffnen werden alle Dateien gespeichert.
 // Bei Änderungen an der App die VERSION hochzählen, dann holt sich das Handy die neuen Dateien.
-const VERSION = 'training-2.13.0';
+const VERSION = 'training-2.13.1';
 const DATEIEN = ['./', 'index.html', 'style.css', 'app.js', 'logik.js', 'uebungen.js', 'vorlagen.js', 'speicher.js', 'geraet.js', 'bild.js', 'koerper.js', 'teilbild.js', 'standort.js', 'coach.js', 'steigerung.js', 'krafttest.js', 'momentum.js', 'kalorien.js', 'etappen.js', 'aktiv.js', 'planer.js', 'dauer.js', 'jung.js', 'befinden.js', 'pause.js', 'supersatz.js', 'ablauf.js', 'wischen.js', 'ersatz.js', 'stoppuhr.js', 'naehrwerte.js', 'mahlzeit.js', 'suppl.js', 'auswaerts.js', 'erklaerung.js', 'figur.js', 'posen.js', 'mensch.js', 'mensch-m.bin', 'mensch-m.webp', 'mensch-w.bin', 'mensch-w.webp', 'scanner.js', 'zxing-reader.js', 'zxing_reader.wasm', 'lebensmittel.json', 'saira-500.woff2', 'saira-700.woff2', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png', 'icon-maske-192.png', 'icon-maske-512.png'];
 
 // An jeder Adresse hängt die Version. So kommt jede Datei frisch vom Server, auch wenn ein Zwischenspeicher im Netz noch die alte hat.

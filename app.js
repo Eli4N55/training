@@ -30,7 +30,7 @@ import * as TB from './teilbild.js';
 import * as O from './standort.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.13.0';
+const VERSION = '2.13.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -2269,8 +2269,10 @@ function supplTafel(h, oben = false) {
   // Die Tafel steht neben den Trainingstagen. Damit klar ist, dass sie nichts damit zu tun hat, sagt ein Satz, wann etwas dran ist. Hat etwas eigene Tage, stehen sie bei jedem dabei.
   const immer = l.every(e => !e.tage);
   // Alles genommen: nur noch eine Zeile. Gerade erst abgehakt bleibt es offen, damit unter dem Finger nichts wegspringt.
-  if (!offen.length && V.supplda !== h) return `<section class="tafel suppl fertig schmal"><button class="supplkopf" data-a="suppl-zeig" aria-expanded="false"><i>${sym('pille', 's')}</i><span class="wer"><h2>Supplemente</h2><span class="ok">${sym('haken', 's')}heute genommen</span></span>${sym('runter', 's')}</button></section>`;
-  return `<section class="tafel suppl ${seit ? 'spaet' : offen.length ? '' : 'fertig'}">${kopf}${immer ? '<p class="immer">Jeden Tag neu, auch ohne Training.</p>' : ''}<ul>${l.map(e => `<li><button data-a="suppl-ab" data-id="${e.id}" data-d="${h}" aria-pressed="${e.an}" ${seit && !e.an && !e.offenSeit ? 'class="erst"' : ''}><span class="t"><b>${esc(e.n)}</b><small>${esc([supplMenge(e), e.offenSeit && e.offenSeit !== seit ? `seit ${e.offenSeit} offen` : e.zeit && `${e.zeit} Uhr`, !immer && SU.tageText(e)].filter(Boolean).join(', ') || (e.an ? 'genommen' : 'noch offen'))}</small></span><i class="sbox">${sym('haken')}</i></button></li>`).join('')}</ul>${offen.length ? '' : `<button class="ruhig" data-a="suppl-zeig" aria-expanded="true">${sym('haken', 's')}<span>Alles genommen für heute.</span>${sym('hoch', 's')}</button>`}</section>`;
+  // Auf und zu geht beides an derselben Stelle oben rechts. Zu Verlauf und Einstellungen führt dann der Knopf ganz unten.
+  const auf = V.supplda === h, zeig = `<button class="supplkopf" data-a="suppl-zeig" aria-expanded="${auf}"><i>${sym('pille', 's')}</i><span class="wer"><h2>Supplemente</h2><span class="ok">${sym('haken', 's')}heute genommen</span></span>${sym(auf ? 'hoch' : 'runter', 's')}</button>`;
+  if (!offen.length && !auf) return `<section class="tafel suppl fertig schmal">${zeig}</section>`;
+  return `<section class="tafel suppl ${seit ? 'spaet' : offen.length ? '' : 'fertig'}">${offen.length ? kopf : zeig}${immer ? '<p class="immer">Jeden Tag neu, auch ohne Training.</p>' : ''}<ul>${l.map(e => `<li><button data-a="suppl-ab" data-id="${e.id}" data-d="${h}" aria-pressed="${e.an}" ${seit && !e.an && !e.offenSeit ? 'class="erst"' : ''}><span class="t"><b>${esc(e.n)}</b><small>${esc([supplMenge(e), e.offenSeit && e.offenSeit !== seit ? `seit ${e.offenSeit} offen` : e.zeit && `${e.zeit} Uhr`, !immer && SU.tageText(e)].filter(Boolean).join(', ') || (e.an ? 'genommen' : 'noch offen'))}</small></span><i class="sbox">${sym('haken')}</i></button></li>`).join('')}</ul>${offen.length ? '' : `<button class="ruhig" data-a="suppl-auf"><span>Verlauf und Einstellungen</span>${sym('weiter', 's')}</button>`}</section>`;
 }
 const supplZeile = e => [supplMenge(e), e.zeit ? `${e.zeit} Uhr` : 'ohne Uhrzeit', SU.tageText(e)].filter(Boolean).join(', ');
 function supplWoche(e) {
