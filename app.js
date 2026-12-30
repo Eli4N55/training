@@ -29,7 +29,7 @@ import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.10.6';
+const VERSION = '2.10.7';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -632,12 +632,15 @@ function kgSetzen(e, j, kg) {
   const x = e.saetze[j], alt = x.kg ?? x.kv, u = U(e.id); delete x.kv;
   e.saetze.forEach((y, i) => {
     if (i < j || i > j && y.ok) return; const war = i > j ? y.kg : alt; if (i === j || war === alt || war == null) y.kg = kg; if (y.ok || y.kg !== kg || y.hand || y.folgt && x.hand || !e.basis) return; delete y.folgt;
-    y.v0 ??= { kg: war, w: y.plan ?? y.w }; y.w = y.plan = kg === y.v0.kg ? y.v0.w : T.wdhBei(u, e.basis, kg, i, zielRir(e), kgJetzt(), e);
+    y.v0 ??= { kg: war, w: y.plan ?? y.w }; y.w = y.plan = kg === y.v0.kg ? y.v0.w : T.wdhBei(u, e.basis, kg, i, y.rir ?? zielRir(e), kgJetzt(), e);
   });
 }
 
 // Selbst eingetragene Wiederholungen gelten auch für alle offenen Sätze danach. Sätze davor und geschaffte bleiben. Das gilt auch, wenn man weniger schafft als geplant (folgt). Erst ein anderes Gewicht in einem noch nicht selbst eingetragenen Satz rechnet sie neu.
 function wdhWeiter(e, j) { const w = e.saetze[j].w; e.saetze.forEach((y, i) => { if (i === j) y.hand = true; else if (i > j && !y.ok) { y.w = y.plan = w; y.folgt = 1; delete y.hand; delete y.wb; delete y.v0; } }); }
+
+// Genauso die Reserve. Wer mit Abstand zum Limit trainieren soll (unter 18, schwanger, Stillzeit), bekommt nie weniger als das Ziel vorgegeben.
+function rirWeiter(e, j) { const r = Math.max(e.saetze[j].rir, jugend() || baby() ? zielRir(e) : 0); e.saetze.forEach((y, i) => { if (i > j && !y.ok) y.rir = Math.min(4, r); }); }
 
 /* Pausenuhr: rechnet mit der Uhrzeit, läuft also auch nach dem Sperren richtig weiter */
 let uhrTakt, ton, tonUhr;
@@ -1789,7 +1792,7 @@ const A = {
   'form-ok': async () => { const p = V.blatt.at(-1), f = { b: V.form.b, k: Object.fromEntries(Object.entries(V.form.k).filter(([, x]) => x > 0)) }; if (!p.laeuft) { await starte(p.id, iso(), f); if (V.blatt.at(-1)?.typ === 'form') zu(); return; } S.aktiv.form = f; aktivNeu(); zu(); zeichne(); toast('Dein Training ist angepasst'); }, fortsetzen: () => { V.training = true; weiterMachen(); const pe = S.aktiv.pe, rest = pe - Date.now(); if (!V.timer && rest > 0 && rest < 9e5) pauseAb(pe); wachbleiben(); }, pausieren: () => { V.training = false; V.tab = 'heute'; zeichne(true); wachbleiben(); },
   schritt: ({ n, j, k, r }) => {
     const e = S.aktiv.ueb[n], x = e.saetze[j], u = U(e.id), G = T.gewichte(u, S.gew[e.id]), rauf = Number(r) > 0;
-    if (k === 'rir') { e.eig = 1; const v = satzRir(e, x); x.rir = Math.min(4, v == null ? zielRir(e) : Math.max(0, v + Number(r))); if (knapp(x, u)) toast(KNAPP); }
+    if (k === 'rir') { e.eig = 1; const v = satzRir(e, x); x.rir = Math.min(4, v == null ? zielRir(e) : Math.max(0, v + Number(r))); rirWeiter(e, Number(j)); if (knapp(x, u)) toast(KNAPP); }
     else if (k === 'kg' && !G.ohne && (G.schritt > 0 || G.liste)) {
       const neu = x.kg == null ? G.min ?? 0 : rauf ? G.mehr(x.kg) : G.wenig(x.kg);
       if (neu == null) return toast(rauf ? `${fmt(x.kg, 2)} kg ist das höchste Gewicht an diesem Gerät.` : 'Weniger geht an diesem Gerät nicht.');
@@ -2509,7 +2512,7 @@ function werteZeigen(n, tippt) {
   });
 }
 // Geschaffte Sätze zählen mit den Zahlen, die jetzt dort stehen: Die offenen danach richten sich neu, als wären sie gleich so eingetragen worden
-const nachgeregelt = e => { const u = U(e.id); if (ohneRir(u)) return 0; T.gewichtZurueck(e.saetze); return e.saetze.reduce((k, x, i) => x.ok && x.w > 0 && x.kg != null ? T.nachregeln(e.saetze, i, zielRir(e), { u, g: S.gew[e.id], koerper: kgJetzt(), von: e.von, bis: e.bis }) : k, 0); };
+const nachgeregelt = e => { const u = U(e.id); if (ohneRir(u)) return 0; T.gewichtZurueck(e.saetze); return e.saetze.reduce((k, x, i) => x.ok && x.w > 0 && x.kg != null ? T.nachregeln(e.saetze, i, e.saetze.find((y, h) => h > i && !y.ok)?.rir ?? zielRir(e), { u, g: S.gew[e.id], koerper: kgJetzt(), von: e.von, bis: e.bis }) : k, 0); };
 function satzGeaendert(n, j, tippt) {
   nachgeregelt(S.aktiv.ueb[n]); werteZeigen(n, tippt); scheibenNeu(n, j); aktivBald();
 }
@@ -2668,7 +2671,7 @@ Object.assign(A, {
     pauseMerken(); sichere('aktiv'); if (V.offen === war) { ruhig('.uebung.auf .saetze'); satzSehen(); } else if (SS.partner(l, war) === V.offen) { zeichne(); ssZeigen(true); } else uebNeu(V.offen);
     sag(x.ok ? `${AB.offen(e) ? `Satz ${j + 1}` : u.name} geschafft. ${V.timer ? 'Pause. ' : ''}${dranText()}` : `Satz ${j + 1} ist wieder offen.`); if (knapp(x, u)) toast(KNAPP); else if (k) { const y = e.saetze.find(z => !z.ok); toast(y?.kg0 != null ? `Das war zu schwer. Weiter mit ${fmt(y.kg, 2)} kg und ${y.w} Wiederholungen.` : `Die offenen Sätze sind auf ${y?.w} Wiederholungen angepasst`); }
   },
-  'satz-dazu': ({ n }) => { S.aktiv.ueb[n].eig = 1; const l = S.aktiv.ueb[n].saetze, z = l.at(-1); l.push({ kg: z?.kg ?? null, w: z?.w ?? 8, plan: z?.w ?? 8, ok: false }); V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze'); $$('.uebung.auf .satz').at(-1)?.scrollIntoView({ block: 'nearest' }); },
+  'satz-dazu': ({ n }) => { S.aktiv.ueb[n].eig = 1; const l = S.aktiv.ueb[n].saetze, z = l.at(-1); l.push({ kg: z?.kg ?? null, w: z?.w ?? 8, plan: z?.w ?? 8, ok: false }); if (z?.rir != null) rirWeiter(S.aktiv.ueb[n], l.length - 2); V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze'); $$('.uebung.auf .satz').at(-1)?.scrollIntoView({ block: 'nearest' }); },
   'satz-weg': ({ n, j }) => {
     const e = S.aktiv.ueb[n], l = e.saetze, i = j == null ? l.length - 1 : Number(j); if (l.length < 2) return; const [x] = l.splice(i, 1); e.eig = 1; V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze');
     toast(`Satz ${i + 1} gelöscht`, () => { if (!S.aktiv?.ueb.some(y => y.saetze === l)) return; l.splice(i, 0, x); V.satz = null; sichere('aktiv'); ruhig('.uebung.auf .saetze'); });
