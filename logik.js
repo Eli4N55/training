@@ -422,24 +422,27 @@ export function leseAltdaten(o, such, heute = iso()) {
 }
 // Zeilen: Datum; Übung; kg; Wiederholungen
 // Trennt das Komma die Spalten, zerfällt „62,5“ in zwei Teile. Hat die Zeile eine Spalte mehr als die Kopfzeile, gehören sie zusammen.
-// Ohne Kopfzeile nur, wenn dabei ein übliches Gewicht in Schritten von 1,25 kg herauskommt. Sonst ist es wohl eine Spalte mehr, zum Beispiel für die Reserve.
+// Ohne Kopfzeile entscheidet die ganze Tabelle: Gibt es auch Zeilen mit vier Spalten, ist es ein Gewicht. Haben alle fünf, muss überall ein übliches Gewicht
+// in Schritten von 1,25 kg herauskommen. Sonst ist die fünfte Spalte etwas anderes, zum Beispiel die Reserve. Ganz sicher ist das ohne Zeilen mit vier Spalten nicht (unklar).
 const kommaZeile = z => z.split(/,(?=(?:[^"]*"[^"]*")*[^"]*$)/).map(x => x.trim().replace(/^"(.*)"$/, '$1'));
-function kommaGewicht(s, spalten) {
-  if (!/^\d+$/.test(s[2]?.trim()) || !/^\d{1,3}$/.test(s[3]?.trim()) || !/^\d+$/.test(s[4]?.trim())) return s;
-  const kg = `${s[2].trim()},${s[3].trim()}`; return (spalten ? s.length === spalten + 1 : s.length === 5 && zahl(kg) % 1.25 === 0 && Number(s[3]) > 0) ? [s[0], s[1], kg, ...s.slice(4)] : s;
+const teilbar = s => /^\d+$/.test(s[2]?.trim()) && /^\d{1,3}$/.test(s[3]?.trim()) && /^\d+$/.test(s[4]?.trim()), ueblich = s => zahl(`${s[2].trim()},${s[3].trim()}`) % 1.25 === 0 && Number(s[3]) > 0;
+function kommaGewicht(s, spalten, fuenf) {
+  if (!teilbar(s)) return s;
+  const kg = `${s[2].trim()},${s[3].trim()}`; return (spalten ? s.length === spalten + 1 : s.length === 5 && !fuenf && ueblich(s)) ? [s[0], s[1], kg, ...s.slice(4)] : s;
 }
 export function csvAltdaten(t) {
-  const tage = new Map(); let spalten = 0;
+  const tage = new Map(); let spalten = 0, unklar = '';
+  const alle = String(t || '').split(/\r?\n/).filter(z => z.trim() && !/[;\t]/.test(z)).map(kommaZeile).filter(s => s.length > 3 && /\d/.test(s[0])), nurFuenf = alle.length > 0 && alle.every(s => s.length === 5 && teilbar(s)), fuenf = nurFuenf && !alle.every(ueblich);
   for (const z of String(t || '').split(/\r?\n/)) {
     if (!z.trim()) continue;
     const komma = !/[;\t]/.test(z); let s = z.includes(';') ? z.split(';') : komma ? kommaZeile(z) : z.split('\t');
     if (s.length < 4) continue; if (!/\d/.test(s[0])) { if (komma && !tage.size) spalten = s.length; continue; }
-    if (komma) s = kommaGewicht(s, spalten);
+    if (komma) { const alt = s; s = kommaGewicht(s, spalten, fuenf); if (s !== alt && !spalten && nurFuenf) unklar ||= `${s[2]} kg × ${s[3].trim()}`; }
     const d = s[0].trim(), n = s[1].trim(); if (!tage.has(d)) tage.set(d, new Map());
     const u = tage.get(d); if (!u.has(n)) u.set(n, []); u.get(n).push({ kg: s[2], wdh: s[3] });
   }
   if (!tage.size) return null;
-  return { typ: 'altdaten', trainings: [...tage].map(([datum, u]) => ({ datum, name: 'Training', uebungen: [...u].map(([name, saetze]) => ({ name, saetze })) })) };
+  return { typ: 'altdaten', trainings: [...tage].map(([datum, u]) => ({ datum, name: 'Training', uebungen: [...u].map(([name, saetze]) => ({ name, saetze })) })), ...(unklar ? { unklar } : {}) };
 }
 // supersatz: zwei Übungen direkt untereinander mit derselben Nummer. Mehr als zwei, Cardio, zweimal dieselbe Übung und alles Unlesbare zählt nicht.
 const ssNummer = v => v === true ? 'ja' : (typeof v === 'number' && v > 0 || typeof v === 'string') && /^[a-z0-9]{1,8}$/i.test(String(v).trim()) && !/^(0+|nein|no|false|null)$/i.test(String(v).trim()) ? String(v).trim().toLowerCase() : '';
