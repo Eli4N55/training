@@ -29,7 +29,7 @@ import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.10.4';
+const VERSION = '2.10.5';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -635,6 +635,9 @@ function kgSetzen(e, j, kg) {
     y.v0 ??= { kg: war, w: y.plan ?? y.w }; y.w = y.plan = kg === y.v0.kg ? y.v0.w : T.wdhBei(u, e.basis, kg, i, zielRir(e), kgJetzt(), e);
   });
 }
+
+// Selbst eingetragene Wiederholungen gelten auch für alle offenen Sätze danach. Sätze davor und geschaffte bleiben. Nach einem anderen Gewicht oder einer eingetragenen Reserve passt die App sie wie immer an.
+function wdhWeiter(e, j) { const w = e.saetze[j].w; e.saetze.forEach((y, i) => { if (i === j) y.hand = true; else if (i > j && !y.ok) { y.w = y.plan = w; delete y.hand; delete y.wb; delete y.v0; } }); }
 
 /* Pausenuhr: rechnet mit der Uhrzeit, läuft also auch nach dem Sperren richtig weiter */
 let uhrTakt, ton, tonUhr;
@@ -1791,7 +1794,7 @@ const A = {
       const neu = x.kg == null ? G.min ?? 0 : rauf ? G.mehr(x.kg) : G.wenig(x.kg);
       if (neu == null) return toast(rauf ? `${fmt(x.kg, 2)} kg ist das höchste Gewicht an diesem Gerät.` : 'Weniger geht an diesem Gerät nicht.');
       kgSetzen(e, Number(j), neu); e.eig = 1;
-    } else { const s = k === 'w' ? (u.art === 'zeit' ? 5 : 1) : u.art === 'cardio' ? 0.5 : 2.5; x[k] = Math.max(k === 'w' ? 1 : 0, Math.round(((x[k] || 0) + s * Number(r)) * 100) / 100); if (k === 'w') x.hand = true; else e.eig = 1; }
+    } else { const s = k === 'w' ? (u.art === 'zeit' ? 5 : 1) : u.art === 'cardio' ? 0.5 : 2.5; x[k] = Math.max(k === 'w' ? 1 : 0, Math.round(((x[k] || 0) + s * Number(r)) * 100) / 100); if (k === 'w') wdhWeiter(e, Number(j)); else e.eig = 1; }
     satzGeaendert(Number(n), Number(j)); sag(k === 'rir' ? `${AB.reserveWort(x.rir)} in Reserve` : `${fmt(x[k], 2)} ${k === 'w' ? ({ zeit: ['Sekunde', 'Sekunden'], cardio: ['Minute', 'Minuten'] }[u.art] || ['Wiederholung', 'Wiederholungen'])[x[k] === 1 ? 0 : 1] : ARTEN[u.art].kg}`);
   },
   'pause-mehr': () => { if (!V.timer) return; V.timer.ende = Math.max(Date.now(), V.timer.ende) + 30000; V.timer.um = false; pauseMerken(); sichere('aktiv'); pauseZeigen(); }, 'pause-weg': (d, el, ev) => { if (ev?.detail) return; V.timer = null; pauseMerken(); sichere('aktiv'); if (V.satz?.l[V.satz.j]?.ok) { V.satz = null; ruhig('.uebung.auf .saetze'); satzSehen(); } pauseZeigen(); sag(dranText()); }, // wer in der Pause einen geschafften Satz verbessert hat, sieht nach „Weiter“ wieder den nächsten
@@ -1923,7 +1926,7 @@ const I = {
   plich: (v, { k }) => { V.pl.ich[k] = v.trim() ? zahlPers(v, k) : undefined; V.pl.plan = null; }, gsuche: v => { V.gsuche = v; $('#gliste').innerHTML = geraeteListe(); figurBilder(); }, wsuche: v => { const p = V.blatt.at(-1); p.q = v; $('#wliste').innerHTML = waehleListe(p); figurBilder(); },
   ksuche: v => { V.ksuche = v; $('#kliste').innerHTML = kraftZeilen(kraftListe()); figurBilder(); },
   esuche: v => { const p = V.blatt.at(-1); p.q = v; p.online = []; p.onlineInfo = ''; clearTimeout(sucheUhr); sucheUhr = setTimeout(() => { if (V.blatt.at(-1) === p) $('#treffer').innerHTML = trefferListe(p); }, 130); },
-  satz: (v, { n, j, k }, el) => { const e = S.aktiv.ueb[n], x = e.saetze[j], z = zahl(v); if (v.trim() === '') { if (k === 'kg' && x.kg != null) x.kv = x.kg; x[k] = null; } else if (z >= 0 && z <= 3600) { if (k === 'kg') { kgSetzen(e, Number(j), z); e.eig = 1; } else { x.w = Math.round(z); x.hand = true; } } satzGeaendert(Number(n), Number(j), el); },
+  satz: (v, { n, j, k }, el) => { const e = S.aktiv.ueb[n], x = e.saetze[j], z = zahl(v); if (v.trim() === '') { if (k === 'kg' && x.kg != null) x.kv = x.kg; x[k] = null; } else if (z >= 0 && z <= 3600) { if (k === 'kg') { kgSetzen(e, Number(j), z); e.eig = 1; } else { x.w = Math.round(z); wdhWeiter(e, Number(j)); } } satzGeaendert(Number(n), Number(j), el); },
   pers: (v, { k }) => { const z = zahlPers(v, k); V.pers[k] = z > 0 ? z : undefined; V.zielneu = null; if (!$('#zielwerte')) { const o = $('#jungwert'); if (o) o.innerHTML = jungWert(V.pers); return; } $('#zielwerte').innerHTML = zielwerte(); $('#modi').innerHTML = modi(); },
   kt: (v, { k }) => { const x = ktVon()?.kt, z = zahl(v); if (!x) return; x[k] = v.trim() === '' || !(z >= 0 && z <= (k === 'w' ? 60 : 1000)) ? null : k === 'w' ? Math.round(z) : z; aktivBald(); },
   gew: (v, { id, k }) => { const g = { ...(S.gew[id] || {}) }, z = zahl(v); if (k === 'liste') { const l = v.split(/[;\s]+/).map(zahl).filter(x => x >= 0); if (l.length > 1) g.liste = l; else delete g.liste; } else if (z > 0 || z === 0 && k !== 'schritt') g[k] = z; else delete g[k]; if (Object.keys(g).length) S.gew[id] = g; else delete S.gew[id]; const sch = $('.gewschau'); if (sch) sch.textContent = gewSchau(id); clearTimeout(gewUhr); gewUhr = setTimeout(() => gewNeu(id), 400); }, gewdazu: v => { V.gewdazu = v; },
