@@ -28,9 +28,10 @@ import { erklaerung } from './erklaerung.js';
 import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as O from './standort.js';
+import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.13.2';
+const VERSION = '2.14.0';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -284,7 +285,7 @@ function heute() {
   } else k = held(fertig ? 'fertig' : 'ruhe', null, `${an && !fertig ? phasenMarke(ph.art, ph.nr) : ''}<h1>${fertig ? 'Training geschafft' : 'Heute ist Ruhetag'}</h1><p class="leise">${fertig ? `${esc(fertig.name)}, ${mehrzahl(satzZahl(fertig), 'Satz', 'Sätze')}. ` : ''}${next ? '' : 'Diese Woche ist nichts mehr geplant.'}</p>`, `${next ? naechsteZeile(next, h) : ''}${kannWeiter(fertig) ? `<button class="knopf zwei kl" style="width:100%;margin-bottom:10px" data-a="training-weiter" data-id="${fertig.id}">Weiter trainieren</button>` : ''}<div class="paar"><button class="knopf zwei kl" data-a="wahltraining">${fertig ? 'Noch ein Training' : 'Trotzdem trainieren'}</button>${auszeitKnopf(h)}</div>`);
   const naechste = !S.aktiv && pz?.bis && !dran && next ? `<section class="tafel naechst">${naechsteZeile(next, h)}</section>` : '', tl = S.einst.tipps === false ? [] : tipps(h), schritte = einrichten(), eilig = ['jung', 'planer', 'ziel'].includes(schritte[0]?.[0]);
   return `<div class="kopf"><p class="tag">${L.langDatum(h)}</p><button class="rund" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button></div>${supplTafel(h, true)}
-    ${wocheOben(h)}
+    ${wocheOben(h)}${rbKarte()}
     ${karte ? '' : zyklusFrage(ph) + einstiegTafel(ph)}${S.aktiv || !karte ? k : ''}${karte}${karte && gleich(g, next) ? '' : naechste}
     ${pinFrage()}${offen.length && !S.aktiv && !gleich(g, offen[0]) ? `<div class="hinweis warn" style="margin-top:12px">${esc(offen[0].t.name)} vom ${L.TAGE[L.wtag(offen[0].datum)]} ist noch offen.<div class="paar"><button class="knopf zwei kl" data-a="nachholen" data-id="${offen[0].id}">Heute nachholen</button><button class="knopf leer kl" data-a="auslassen" data-id="${offen[0].id}" data-mo="${L.montag(h)}">Auslassen</button></div></div>` : ''}
     <div class="unten">${momentumKurz()}${alterTafel(h)}${eilig ? schritteTafel(schritte) : ''}${essenKurz(h, tl)}${supplTafel(h)}${tippTafel(tl)}<div class="stand">${serienTafel(h)}</div><div class="eintr">${gewichtKurz(h)}${aktivKurz(h)}</div>${etAngebot()}${eilig ? '' : schritteTafel(schritte)}</div>${sicherungHinweis()}`;
@@ -321,10 +322,10 @@ function uebVor(x, h) {
   const mo = x.mo || L.montag(x.datum || h), k = `v|${mo}|${x.id}`, d = x.lage === 'offen' ? h : x.d || x.datum, l = x.t.ueb, rir = phaseAm(d).rir, neu = vorabVon(mo, S.plan.tage.find(t => t.id === x.id)), frei = V.vfrei === k; // frei: Erst „Ändern“ schaltet Wechseln, Wischen und Zahlen frei, damit auf der Startseite nichts aus Versehen passiert
   return `<section class="vor${frei ? '' : ' vfest'}"><div class="zeile"><h2>Übungen${neu && !frei ? '<small>für dieses Mal geändert</small>' : ''}</h2><button class="knopf ${frei ? '' : 'zwei'} kl" data-a="vfrei" data-id="${esc(k)}" aria-pressed="${frei}">${frei ? 'Fertig' : 'Ändern'}</button></div>${jugend() === 2 ? '' : `<button class="phasenzeile bzeile" data-a="blatt" data-w="bereich"><span>${S.einst.bereich ? `${l.some(mitBereich) || !l.some(p => U(p.id).ohne) ? `${S.einst.bereich.von} bis ${S.einst.bereich.bis} Wiederholungen` : 'Wiederholungen je nach Übung'}, ${S.einst.bereich.s ? mehrzahl(S.einst.bereich.s, 'Satz', 'Sätze') : 'Sätze wie im Plan'}` : 'Wiederholungen und Sätze wählen'}</span>${sym('weiter', 's')}</button>`}${l.some(p => p.ss) ? wasSs('v') : ''}<div class="uebungen">${l.map((p, n) => {
     const u = U(p.id), v = vorschlagFuer(p, x.id, d), auf = V.voff === `${k}|${n}`, D = `data-id="${esc(k)}" data-n="${n}"`, A2 = ARTEN[u.art];
-    return `<div class="uebung${auf ? ' offen' : ''}" ${frei ? `data-v="${esc(k)}"` : ''} data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${mehrzahl(v.saetze.length, 'Satz', 'Sätze')}, <span class="vsum">${vorgabe(u, v.saetze)}</span>${ohneRir(u) ? '' : ` <span class="ganz">${akku(v.rir ?? rir)}${v.rir ?? rir}</span>`}</small></span>${sym('runter', 's')}</button>${frei ? `<button class="rund voll" data-a="plantausch" ${D} aria-label="${esc(u.name)} wechseln">${sym('tausch')}</button>${l.length > 1 ? `<button class="rund voll" data-a="vweg" ${D} aria-label="${esc(u.name)} löschen">${sym('tonne')}</button>` : ''}` : ''}</div>${auf && !frei ? `<div class="tinhalt">${v.saetze.map((s, j) => `<p><span>Satz ${j + 1}</span><b>${(y => s.kg == null && !ohneRir(u) ? `${y.w} Wdh.` : satzMit(u, y))(wbVon(s) > s.w ? { ...s, w: `${s.w}–${s.wb}` } : s)}</b>${ohneRir(u) ? '' : `<span class="ganz">${akku(v.rir ?? rir)}${v.rir ?? rir}</span>`}</p>`).join('')}${ohneRir(u) ? '' : `<p class="leise klein">${v.art === 'neu' && v.text ? esc(v.text) : `${akku(v.rir ?? rir)}${reserveText(v.rir ?? rir)}`}</p>`}<div class="chips um"><button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button></div></div>` : auf ? `<div class="vinhalt">${mitBereich(p) ? `<p class="leise klein">Wiederholungen</p>${bereichWahl('vber', p, D)}` : ''}${u.art === 'cardio' ? '' : `<p class="leise klein">Sätze</p><div class="bwahl">${satzWahl('vber', p.s, D)}</div>`}${(q => q && (q.s !== p.s || q.von !== p.von || q.bis !== p.bis) ? `<button class="knopf zwei kl" data-a="vimmer" ${D}>Immer so im Plan</button>` : '')(S.plan.tage.find(t => t.id === x.id)?.ueb.find(y => y.id === p.id))}
+    return `<div class="uebung${auf ? ' offen' : ''} ${ssKlasse(l, n)}" ${frei ? `data-v="${esc(k)}"` : ''} data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${mehrzahl(v.saetze.length, 'Satz', 'Sätze')}, <span class="vsum">${vorgabe(u, v.saetze)}</span>${ohneRir(u) ? '' : ` <span class="ganz">${akku(v.rir ?? rir)}${v.rir ?? rir}</span>`}</small></span>${sym('runter', 's')}</button>${frei ? `<button class="rund voll" data-a="plantausch" ${D} aria-label="${esc(u.name)} wechseln">${sym('tausch')}</button>${l.length > 1 ? `<button class="rund voll" data-a="vweg" ${D} aria-label="${esc(u.name)} löschen">${sym('tonne')}</button>` : ''}` : ''}</div>${auf && !frei ? `<div class="tinhalt">${v.saetze.map((s, j) => `<p><span>Satz ${j + 1}</span><b>${(y => s.kg == null && !ohneRir(u) ? `${y.w} Wdh.` : satzMit(u, y))(wbVon(s) > s.w ? { ...s, w: `${s.w}–${s.wb}` } : s)}</b>${ohneRir(u) ? '' : `<span class="ganz">${akku(v.rir ?? rir)}${v.rir ?? rir}</span>`}</p>`).join('')}${ohneRir(u) ? '' : `<p class="leise klein">${v.art === 'neu' && v.text ? esc(v.text) : `${akku(v.rir ?? rir)}${reserveText(v.rir ?? rir)}`}</p>`}<div class="chips um"><button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button></div></div>` : auf ? `<div class="vinhalt">${mitBereich(p) ? `<p class="leise klein">Wiederholungen</p>${bereichWahl('vber', p, D)}` : ''}${u.art === 'cardio' ? '' : `<p class="leise klein">Sätze</p><div class="bwahl">${satzWahl('vber', p.s, D)}</div>`}${(q => q && (q.s !== p.s || q.von !== p.von || q.bis !== p.bis) ? `<button class="knopf zwei kl" data-a="vimmer" ${D}>Immer so im Plan</button>` : '')(S.plan.tage.find(t => t.id === x.id)?.ueb.find(y => y.id === p.id))}
       <div class="vsatz vkopf"><span></span><span>${A2.kg}</span><span>${A2.wdh || 'Wdh.'}</span></div>${v.saetze.map((s, j) => `<div class="vsatz"><span>Satz ${j + 1}</span>${['kg', 'w'].map(f => `<input data-i="vsatz" ${D} data-j="${j}" data-k="${f}" inputmode="${f === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" placeholder="–" value="${s[f] == null ? '' : fmt(s[f], 2).replace(/\./g, '')}" aria-label="${f === 'kg' ? A2.kg : A2.wdh || 'Wiederholungen'}, Satz ${j + 1}">`).join('')}</div>`).join('')}
       ${ohneRir(u) ? '' : `<p class="leise klein">${v.art === 'neu' && v.text ? esc(v.text) : `${akku(v.rir ?? rir)}${reserveText(v.rir ?? rir)}`}</p>`}<div class="chips um"><button class="chip" data-a="vsatzzahl" ${D} data-r="1">Satz dazu</button>${v.saetze.length > 1 ? `<button class="chip" data-a="vsatzzahl" ${D} data-r="-1">Satz weg</button>` : ''}<button class="chip" data-a="geraet" data-id="${p.id}">Ausführung</button>${ssPlanChip({ id: esc(k), ueb: l }, n)}</div></div>` : ''}</div>`; }).join('')}</div>
-    ${frei ? `<div class="paar"><button class="knopf zwei kl" data-a="plandazu" data-id="${esc(k)}">Übung dazu</button>${neu ? `<button class="knopf leer kl" data-a="vorab-weg" data-id="${esc(k)}">Wie im Plan</button>` : ''}</div><p class="leise klein">Nach links wischen wechselt, nach rechts macht einen Supersatz. Es gilt nur für dieses Training.</p>` : ''}</section>`;
+    ${frei ? `<div class="paar"><button class="knopf zwei kl" data-a="plandazu" data-id="${esc(k)}">Übung dazu</button>${neu ? `<button class="knopf leer kl" data-a="vorab-weg" data-id="${esc(k)}">Wie im Plan</button>` : ''}</div><p class="leise klein">Nach links wischen wechselt, nach rechts macht einen Supersatz. Es gilt erst einmal nur für dieses Training.</p>` : ''}${vorabAnders(neu, S.plan.tage.find(t => t.id === x.id)) ? `<div class="bleibt"><p><b>Gilt nur dieses Mal</b><small>Dein Plan ist noch wie vorher.</small></p><button class="knopf zwei kl" data-a="vorab-immer" data-id="${esc(k)}">Immer so</button></div>` : ''}</section>`;
 }
 // Zum ersten Ändern werden die vorgeschlagenen Sätze übernommen, danach zählen die eigenen Zahlen
 function handSaetze(id, n) {
@@ -371,7 +372,7 @@ function wocheOben(h) {
   // Am Ruhetag ist die Hantel nur halb so hoch, dann steht das Wichtige weiter oben. Beim Blättern bleibt sie so, damit nichts springt.
   const ruhe = !S.aktiv && !alleW().some(w => w.ende && !w.start0 && w.datum === h) && !wochenstand(diese).some(t => t.datum === h && !t.aus && !t.w);
   return `<div class="ziehbar${ruhe ? ' flach' : ''}" data-zieh="h">${B.wochenhantel(l.map(x => ({ id: esc(x.id), kurz: L.KURZ[L.wtag(x.d)], region: x.region, lage: x.lage, an: x.id === v?.id, name: esc(`${mo === diese ? L.TAGE[L.wtag(x.d)] : L.langDatum(x.d)}, ${x.name}, ${LAGE[x.lage]}`) })))}
-    <div class="wzeile"><p id="wstand" class="${v ? 'gewaehlt' : ''}" tabindex="-1">${wochenText(l, mo, h, !!v)}</p>${v ? '<button class="knopf zwei kl" data-a="hheute">Heute</button>' : ''}${pfeil(-1, 'Woche zurück', mo > L.montag(ersterTag(h)))}${pfeil(1, 'Woche vor', mo <= diese)}</div>${stufen('hstufe', 'w', [['w', 'Woche'], ['m', 'Monat']])}</div>${mo !== diese && !gewaehlt(h) && !S.aktiv ? '<h2 class="wheute tag">Heute</h2>' : ''}`;
+    <div class="wzeile"><p id="wstand" class="${v ? 'gewaehlt' : ''}" tabindex="-1">${wochenText(l, mo, h, !!v)}</p>${v ? '<button class="knopf zwei kl" data-a="hheute">Heute</button>' : ''}${pfeil(-1, 'Woche zurück', mo > L.montag(ersterTag(h)))}${pfeil(1, 'Woche vor', mo < L.plus(diese, 364))}</div>${stufen('hstufe', 'w', [['w', 'Woche'], ['m', 'Monat']])}</div>${mo !== diese && !gewaehlt(h) && !S.aktiv ? '<h2 class="wheute tag">Heute</h2>' : ''}`;
 }
 // Minuten, Sätze und Tonnen als Zahl und Wort. Unter 50 kg fehlt das Gewicht, nachgetragene Trainings haben keine Dauer.
 // Es zeigt nur das Training, kein Körpergewicht und kein Essen. Die Figur ist für alle gleich.
@@ -924,6 +925,42 @@ function essenZeile(x, i, liste) {
   return `<li><button class="r" data-a="waehlen" data-l="${liste}" data-n="${i}"><span class="t">${esc(x.n)}<span>${esc([x.marke, `${fmt(x.p.e || 0, 1)} g Eiweiß`, liste === 'zuletzt' && m ? `zuletzt ${fmt(m.g)} ${x.einheit || 'g'}` : ''].filter(Boolean).join(', '))}</span></span>${ohneKcal() ? '' : `<span class="w">${fmt(x.p.kcal)}<small>kcal je 100 ${x.einheit || 'g'}</small></span>`}</button></li>`;
 }
 
+/* ---------- Rückblick nach jeder Runde ---------- */
+const rbRunde = (weit = 3) => !S.zyk.an || !S.zyk.start || jugend() === 2 ? null : (r => r && alleW().filter(w => w.ende && !w.start0 && w.datum >= r.von && w.datum <= r.bis).length > 5 ? r : null)(RB.runde(phaseAm, iso(), mo => { const l = wochenstand(mo).filter(t => t.t && !t.frei); return l.length > 0 && l.every(t => t.w || t.aus); }, weit));
+const rbNeu = () => { const r = rbRunde(); return r && S.einst.rueck?.id !== r.id && L.abstand(r.bis, iso()) <= RB.WARTET ? r : null; };
+const rbKurz = r => r.wochen.map(x => { const st = wochenstand(x.mo).filter(t => t.t && !t.frei); return { ...x, ist: st.filter(t => t.w).length, soll: st.length }; });
+function rbDaten(r) {
+  const alle = alleW().filter(w => w.ende && !w.start0), erster = alle.reduce((a, w) => w.datum < a ? w.datum : a, '9999'), ws = alle.filter(w => w.datum >= r.von && w.datum <= r.bis), g = O.getrennt(alleW(), UM, S.einst.orte), P = S.einst.ziel, jung = jugend() || baby();
+  const wochen = r.wochen.map(x => { const st = wochenstand(x.mo).filter(t => t.t && !t.frei && (t.w || t.datum >= erster)); return { ...x, ist: st.filter(t => t.w).length, soll: st.length, ids: st.map(t => t.w?.id) }; }), im = new Set(wochen.flatMap(x => x.ids));
+  const kraft = RB.kraft({ ws: g.ws, map: g.map, kg: S.kg, wochen: r.wochen }); for (const x of kraft.l) { x.name = esc(x.u.name); x.vonT = satzMit(x.u, x.von); x.bisT = satzMit(x.u, x.bis); }
+  const heut = iso(), tage = Array.from({ length: L.abstand(r.von, r.bis < heut ? r.bis : heut) + 1 }, (_, i) => { const d = L.plus(r.von, i); return (S.f.get(d) || []).length && P?.e ? tagesSumme(d).e / P.e : null; }), da = tage.filter(x => x != null).length;
+  const gl = L.glatt(S.kg).filter(x => x.d >= r.von && x.d <= r.bis), essen = !ohneKcal() && P?.e && da > 6 ? { tage, da, eiweiss: tage.filter(x => x >= 0.9).length, ziel: P.e, kg: !jung && gl.length > 5 && L.abstand(gl[0].d, gl.at(-1).d) > 20 ? [gl[0].m, gl.at(-1).m] : null } : null;
+  return { ...r, wochen, ist: wochen.reduce((a, x) => a + x.ist, 0), soll: wochen.reduce((a, x) => a + x.soll, 0), extra: ws.filter(w => !im.has(w.id)).length, kraft, arbeit: RB.arbeit({ ws, map: UM }), best: ws.reduce((a, w) => a + rekorde(w).length, 0), essen, modus: S.einst.modus };
+}
+// Für stehende Übungen ein ähnliches Gerät, das es gibt und das an dem Tag noch nicht dran ist
+function rbTausch(id) {
+  const t = S.plan.tage.filter(t => t.ueb.some(p => p.id === id)), heute = [...new Set(t.flatMap(x => x.ueb.map(p => p.id)))];
+  return EZ.ersatz(U(id), da(), { heute, neuling: S.plan.wunsch?.stufe !== 'geuebt', ort: EZ.ortVon(S.plan, U) }).l[0]?.u;
+}
+function rbWeiter(p) {
+  const d = p.d, ziel = !jugend() && !baby() && S.einst.ziel && S.einst.modus, e = ziel ? empfehlung() : null, n = d.wochen.length; p.modus ??= S.einst.modus;
+  p.steht ??= RB.stehen(d.kraft, S.plan, S.einst.modus).map(x => { const q = S.plan.tage.flatMap(t => t.ueb).find(y => y.id === x.id); return { id: x.id, neu: rbTausch(x.id)?.id, mehr: q.s < 4, w: '' }; }).filter(x => x.neu || x.mehr);
+  return { f: 'weiter', t: 'Nächste Runde', r: `${ziel ? `<h3 class="rbtitel">Was ist dein Ziel für die nächsten ${n} Wochen?</h3>${Object.entries(K.MODI).map(([k, m]) => `<button class="wahl" data-a="rb-ziel" data-w="${k}" aria-pressed="${p.modus === k}"><span><b>${m.name}</b><small>${k === S.einst.modus ? 'Wie bisher' : m.kurz}</small></span>${e?.modus === k ? '<i class="empf">Empfohlen</i>' : ''}</button>`).join('')}` : `<h3 class="rbtitel">Bereit für die nächste Runde?</h3>`}
+    ${p.steht.length ? `<h3 class="rbzwischen">${p.steht.length === 1 ? 'Diese Übung kam' : 'Diese Übungen kamen'} nicht voran</h3>${p.steht.map((x, i) => `<div class="rbsteht"><p>${esc(U(x.id).name)}</p><div class="chips um">${[['', 'So lassen'], ...(x.mehr ? [['mehr', 'Ein Satz mehr']] : []), ...(x.neu ? [['neu', `Tauschen: ${U(x.neu).name}${U(x.neu).name === U(x.id).name ? ` (${GRUPPEN[U(x.neu).gruppe]})` : ''}`]] : [])].map(([w, t]) => `<button class="chip" data-a="rb-ueb" data-n="${i}" data-w="${w}" aria-pressed="${x.w === w}">${esc(t)}</button>`).join('')}</div></div>`).join('')}` : `<p class="rbtext klein">${d.kraft.l.length ? 'Keine Übung steht still. Dein Plan bleibt, wie er ist.' : 'Dein Plan bleibt, wie er ist.'}</p>`}`,
+    k: p.modus !== S.einst.modus && ziel ? `Weiter mit ${K.MODI[p.modus].name}` : p.steht.some(x => x.w) ? 'Plan anpassen und starten' : 'Nächste Runde starten' };
+}
+const rbBlatt = p => {
+  p.d ??= rbDaten(p.runde); p.s ??= 0; const l = RB.seiten(p.d), k = l[p.s], x = k === 'weiter' ? rbWeiter(p) : RB.seite(k, p.d);
+  return { t: x.t, r: `<div class="rb" data-f="${x.f}" data-s="${k}">${RB.weg(p.s, l.length)}${x.r}</div>`, f: `<div class="rbfuss">${p.s ? `<button class="rund voll" data-a="rb-seite" data-r="-1" aria-label="Vorige Seite">${sym('zurueck')}</button>` : ''}<button class="knopf" data-a="${k === 'weiter' ? 'rb-fertig' : 'rb-seite'}" data-r="1">${k === 'weiter' ? x.k : p.s ? 'Weiter' : 'Ansehen'}</button></div>` };
+};
+const rbKarte = () => { const r = !S.aktiv && rbNeu(); if (!r) return ''; const d = rbKurz(r); return `<button class="rbkarte" data-a="rb-auf">${RB.stange(d, { klein: true })}<span><b>Dein ${r.wochen.length}-Wochen-Rückblick ist da</b><small>${mehrzahl(d.reduce((a, x) => a + x.ist, 0), 'Training', 'Trainings')}, deine Kraft und dein nächstes Ziel</small></span>${sym('weiter', 's')}</button>`; };
+const rbZeile = () => { const r = rbRunde(20); return r ? `<button class="rbkarte" data-a="rb-auf">${RB.stange(rbKurz(r), { klein: true })}<span><b>Letzter Rückblick</b><small>${L.tagMonat(r.von)} bis ${L.tagMonat(r.bis)}</small></span>${sym('weiter', 's')}</button>` : ''; };
+// Kommt einmal von selbst, danach bleibt die Karte auf der Startseite, bis der Rückblick angesehen wurde
+async function rbMelden() {
+  const r = !S.aktiv && !V.blatt.length && !$('#frage').open && rbNeu(); if (!r || S.einst.rueckda === r.id) return; S.einst.rueckda = r.id; sichere('einst');
+  const q = frage(`${r.wochen.length} Wochen sind geschafft`, 'Dein Rückblick ist fertig: was du durchgezogen hast, wie sich deine Kraft entwickelt hat und wie es weitergeht.', 'Ansehen'); $('#frage-titel').insertAdjacentHTML('beforebegin', RB.stange(rbKurz(r), { klein: true })); $('#frage [data-nein]').textContent = 'Später'; if (await q) A['rb-auf']();
+}
+
 /* ==================== Verlauf ==================== */
 function verlaufAnsicht() {
   const j = jugend() === 2; if (j && V.verlauf === 'gewicht') V.verlauf = 'momentum';
@@ -946,7 +983,7 @@ function vMomentum() {
   const h = iso(), mo = V.woche, so = L.plus(mo, 6), jetzt = mo === L.montag(h), m = jetzt ? momentumJetzt() : M.momentum(mKontext(so)), g = M.erklaere(m, { modus: S.einst.modus, ruhig: leichteWoche(jetzt ? h : mo) }), teil = t => g.filter(x => x.teil === t), art = phaseAm(jetzt ? h : mo).art;
   // Alles auf dieser Seite gilt für dieselben sieben Tage
   const { von, bis, muskeln: { ist, soll } } = m.volumen, vg = teil('volumen'), voll = vg.filter(x => x.wert >= 80), ws = alleW().filter(w => w.ende && !w.start0 && w.datum >= von && w.datum <= bis), to = ws.reduce((a, w) => a + L.tonnage(w, UM), 0), roh = M.momentumReihe(mKontext(jetzt ? h : so), 8), reihe = roh.slice(Math.min(4, Math.max(0, roh.findIndex(x => x.v != null))));
-  return `<div class="zeile" style="margin-bottom:12px"><h2>${jetzt ? 'Letzte 7 Tage' : `${L.tagMonat(mo)} bis ${L.tagMonat(so)}`}</h2><button class="rund" data-a="woche" data-w="-7" aria-label="Vorige Woche">${sym('zurueck')}</button><button class="rund" data-a="woche" data-w="7" aria-label="Nächste Woche" ${jetzt ? 'disabled style="opacity:.3"' : ''}>${sym('weiter')}</button></div>
+  return `${rbZeile()}<div class="zeile" style="margin-bottom:12px"><h2>${jetzt ? 'Letzte 7 Tage' : `${L.tagMonat(mo)} bis ${L.tagMonat(so)}`}</h2><button class="rund" data-a="woche" data-w="-7" aria-label="Vorige Woche">${sym('zurueck')}</button><button class="rund" data-a="woche" data-w="7" aria-label="Nächste Woche" ${jetzt ? 'disabled style="opacity:.3"' : ''}>${sym('weiter')}</button></div>
     ${m.wert == null ? `<section class="tafel"><p>Nach deinem ersten Training zeigt dir die App hier, wie gut ${m.gewicht.aus ? 'Volumen und Kraft' : 'Volumen, Kraft und Gewicht'} zusammenpassen.</p></section>` : `<section class="tafel"><div class="energie">${B.ring(m.wert, { g: 124, s: 13, f: B.AMPEL[M.ampel(m.wert)], mitte: `<b style="font-size:38px">${m.wert}</b><small>von 100</small>` })}<div><h2>${MWORT[M.ampel(m.wert)]}</h2><p class="leise klein" style="margin-top:6px">Momentum zeigt, wie gut es läuft. ${m.gewicht.aus ? 'Volumen und Progression zählen gleich viel.' : 'Volumen und Progression zählen je 40&nbsp;%, das Gewicht 20&nbsp;%.'}</p></div></div></section>`}
     <section class="tafel">${teilKopf('Volumen', m.volumen.wert)}<p class="leise klein">Sätze der letzten 7 Tage im Vergleich zu deinem Plan${art === 'deload' ? ' im Deload' : art === 'einstieg' ? ' im Wiedereinstieg' : ''}. Nebenmuskeln zählen halb.${PS.freieTage(S.pausen, L.plus(jetzt ? h : so, -6), jetzt ? h : so) ? ' Freie Tage zählen nicht mit.' : ''}</p>${B.netz(m.volumen.gruppen.map(x => ({ ...x, ampel: M.ampel(x.wert) })))}
       ${vg.filter(x => !voll.includes(x)).map(x => grund({ ...x, text: x.text + (jetzt && x.wert != null && !m.volumen.fehlt.length ? satzTipp(x.k) : '') })).join('')}${voll.length ? klappe('mgut', `<i class="punkt" style="background:var(--gruen2)"></i>${voll.length === 6 ? 'Alle Muskelgruppen haben genug' : voll.length > 1 ? `${voll.length} Muskelgruppen haben genug` : `${esc(voll[0].titel)}: genug`}`, voll.map(grund).join('')) : ''}</section>
@@ -1092,6 +1129,7 @@ function coachText(art, wunsch, gesamt) {
 /* ==================== Blätter (Unterseiten) ==================== */
 const liste = l => `<ul class="liste">${l.join('')}</ul>`, zeileKnopf = (a, t, u = '', x = '') => `<li><button class="r" data-a="${a}" ${x}><span class="t">${t}${u ? `<span>${u}</span>` : ''}</span>${sym('weiter', 's')}</button></li>`;
 const BL = {
+  rueck: p => rbBlatt(p),
   einstellungen() {
     const e = S.einst, F = { bunt: '', kreide: '#f2efe6', blau: '#6ba3ff', gelb: '#ffc933', rot: '#ff6f66', gruen: '#3ed285' }, N = { bunt: 'Bunt, jeder Bereich hat seine Farbe', kreide: 'Weiß', blau: 'Blau', gelb: 'Gelb', rot: 'Rot', gruen: 'Grün' }, ph = phaseAm(iso());
     const an = (k, text, klein, wahr) => `<label class="schalter"><span>${text}${klein ? `<br><small class="leise">${klein}</small>` : ''}</span><input type="checkbox" data-i="${k}" ${wahr ? 'checked' : ''}></label>`, gruppe = (t, ...x) => `<section class="block"><h2>${t}</h2>${x.join('')}</section>`;
@@ -1693,6 +1731,8 @@ const hinweisWeg = k => { S.einst.weg[k] = 1; sichere('einst'); };
 const planStand = t => JSON.stringify(t.ueb.map(x => [x.id, x.s, x.von, x.bis, x.ss])), vorabVon = (mo, t) => { const v = t && S.plan.vorab?.[`${mo}|${t.id}`]; return v?.b === planStand(t) ? v : null; };
 // Ändert sich der Plan selbst durch „Immer im Plan“, bleiben die Änderungen anderer Wochen gültig
 const vorabMit = (t, tu) => { const alt = planStand(t); tu(); const neu = planStand(t); for (const [k, v] of Object.entries(S.plan.vorab || {})) if (v.b === alt && k.endsWith(`|${t.id}`)) v.b = neu; };
+// Unterscheidet sich das, was für ein Training geändert wurde, wirklich vom Plan? Von Hand gesetzte Gewichte (hand) gehören nie in den Plan.
+const vorabAnders = (v, t) => { const f = l => JSON.stringify(l.map((x, i) => [x.id, x.s, x.von, x.bis, SS.teil(l, i)])); return !!v && f(v.ueb) !== f(t.ueb); };
 const mitVorab = (t, mo) => { const v = vorabVon(mo, t); return v ? { ...t, ueb: v.ueb } : t; };
 // V.startMo: die Woche der Karte, von der aus gestartet wird. Wer die Karte der nächsten Woche geändert hat, startet auch genau diese Fassung.
 const startTag = (id, d = iso()) => { const t = S.plan.tage.find(x => x.id === id), mo = L.montag(d); if (V.startMo && d === iso() && vorabVon(V.startMo, t)) return mitVorab(t, V.startMo); return t && (vorabVon(mo, t) || !L.erledigt(alleW(), id, mo) ? mitVorab(t, mo) : mitVorab(t, L.plus(mo, 7))); };
@@ -1774,6 +1814,15 @@ const A = {
     S.zyk = T.zyklusAb(S.zyk, iso(), i); zykSpeichern(); if (alt.start && (alt.frage || !gleich)) toast(`Diese Woche ist Woche ${i + 1}: ${T.PHASEN[phaseAm(iso()).art].name}`, () => { S.zyk = alt; zykSpeichern(); });
   },
   'zyk-auf': ({ r }) => { const z = S.zyk, ph = phaseAm(iso()), n = Math.min(8, Math.max(2, z.auf + Number(r))), i = T.folge(z)[ph.nr - 1] === 'normal' ? Math.min(ph.nr - 1, n - 2) : ph.nr - 1 + n - z.auf; S.zyk = z.start ? T.zyklusAb({ ...z, auf: n }, ph.art === 'einstieg' ? ph.b.bis : iso(), i) : { ...z, auf: n }; zykSpeichern(); },
+  'rb-auf': () => { const r = rbRunde(20); if (r) oeffne('rueck', { runde: r }); },
+  'rb-seite': ({ r }) => { const p = V.blatt.at(-1); p.s = Math.max(0, p.s + Number(r)); blatt(true); },
+  'rb-ziel': ({ w }) => { V.blatt.at(-1).modus = w; blatt(); }, 'rb-ueb': ({ n, w }) => { V.blatt.at(-1).steht[n].w = w; blatt(); },
+  'rb-fertig': () => {
+    const p = V.blatt.at(-1), alt = structuredClone(S.plan), l = p.steht.filter(x => x.w), m = p.modus; for (const x of l) for (const t of S.plan.tage) for (const [i, q] of t.ueb.entries()) if (q.id === x.id) { if (x.w === 'mehr') q.s = Math.min(5, q.s + 1); else if (!t.ueb.some(y => y.id === x.neu)) t.ueb[i] = ersatzPlan(x.neu, q); }
+    S.einst.rueck = { id: p.runde.id }; sichere('einst'); if (l.length) sichere('plan'); alleZu(); zeichne(true);
+    if (m && m !== S.einst.modus && S.einst.ziel) return A.modus({ w: m }); // Das neue Ziel wird im gewohnten Blatt gerechnet und erst dort übernommen
+    toast(l.length ? 'Plan angepasst. Viel Erfolg!' : 'Auf in die nächste Runde!', l.length ? () => { S.plan = alt; sichere('plan'); zeichne(); } : undefined);
+  },
   'zyk-rir': ({ k, r }) => { const x = zykSicht().rir, n = Math.min(6, Math.max(JU.RESERVE[jugend()], x[k] + Number(r))); if (k === 'peak') S.zyk.peakHand = true; S.zyk.rir = { ...S.zyk.rir, [k]: n, ...(k === 'von' && n < x.bis ? { bis: n } : k === 'bis' && n > x.von ? { von: n } : {}) }; zykSpeichern(); },
   /* 3D-Figur */
   'film-an': (_, el) => { if (film) el.innerHTML = sym(film.um() ? 'pause' : 'spielen', 's'); }, 'film-langsam': (_, el) => el.setAttribute('aria-pressed', !!film?.langsam()), 'film-seite': () => film?.wenden(),
@@ -1834,6 +1883,11 @@ const A = {
     const [, mo, tid] = id.split('|'), basis = S.plan.tage.find(t => t.id === tid), p = (vorabVon(mo, basis)?.ueb || basis?.ueb)?.[n]; if (!p) return; const name = U(p.id).name, wie = await loeschFrage(p.id, basis); if (!wie) return;
     const alt = structuredClone(S.plan), vor = vorabVon(mo, basis); if (wie === 'heute' || vor) { const t = planTag(id); SS.loese(t.ueb, Number(n)); t.ueb.splice(n, 1); } if (wie === 'plan') ausPlan(basis, p.id);
     V.voff = null; sichere('plan'); zeichne(); toast(wie === 'plan' ? `${name} ist aus dem Plan raus` : `${name} ist dieses Mal raus`, () => { S.plan = alt; sichere('plan'); zeichne(); });
+  },
+  'vorab-immer': ({ id }) => {
+    const k = id.slice(2), [mo, ...i] = k.split('|'), t = S.plan.tage.find(x => x.id === i.join('|')), v = vorabVon(mo, t), alt = structuredClone(S.plan); if (!v) return;
+    const hand = v.ueb.some(x => x.hand); t.ueb = structuredClone(v.ueb).map(({ hand, ...x }) => x); if (hand) v.b = planStand(t); else delete S.plan.vorab[k]; V.voff = V.vfrei = null; sichere('plan'); zeichne();
+    toast(`${t.name} ist jetzt immer so`, () => { S.plan = alt; sichere('plan'); zeichne(); });
   },
   'vorab-weg': ({ id }) => { const k = id.slice(2), alt = S.plan.vorab[k]; delete S.plan.vorab[k]; V.voff = null; sichere('plan'); zeichne(); toast('Wieder wie im Plan', () => { (S.plan.vorab ||= {})[k] = alt; sichere('plan'); zeichne(); }); },
   tauf: (_, el) => { const auf = el.getAttribute('aria-expanded') !== 'true'; el.setAttribute('aria-expanded', auf); el.nextElementSibling.hidden = !auf; },
@@ -2551,7 +2605,7 @@ Object.assign(W, {
 /* ==================== Supersatz und Wischen ==================== */
 const ssName = e => esc(U(e.id).name), ssTag = () => S.aktiv.tag && !S.aktiv.bearb ? planTag(S.aktiv.tag) : null, ssAlleOk = (...l) => l.every(e => e.saetze.every(x => x.ok));
 // Klammer und Wort für Listen, im fertigen Training und im Plan
-const ssKlasse = (l, i) => ({ a: 'ssa', b: 'ssb' }[SS.teil(l, i)] || ''), ssMarke = (l, i) => SS.teil(l, i) === 'a' ? '<b class="ssm">Supersatz</b>' : '';
+const ssKlasse = (l, i) => ({ a: 'ssa', b: 'ssb' }[SS.teil(l, i)] || ''), ssMarke = (l, i) => SS.teil(l, i) === 'a' ? `<b class="ssm">${sym('paar', 's')}Supersatz</b>` : '';
 const ssPlanChip = (t, i) => SS.partner(t.ueb, i) >= 0 ? `<button class="chip" data-a="ss-planweg" data-id="${t.id}" data-n="${i}">Supersatz auflösen</button>` : U(t.ueb[i].id).art === 'cardio' ? '' : `<button class="chip" data-a="ss-planauf" data-id="${t.id}" data-n="${i}">Supersatz mit …</button>`;
 // Supersatz schon im Plan anlegen. j ist die Stelle der zweiten Übung, sie rückt direkt dahinter
 function ssPlanSetzen(id, n, j, dazu) {
@@ -3138,7 +3192,7 @@ function rettung() {
 }
 async function los() {
   try { uebernimm(await DB.alles()); zeichne(true); } catch (e) { console.error(e); return rettung(); }
-  if (!S.einst.weg.start && !S.einst.weg.planer && !S.einst.ziel && !S.plan.wunsch && !S.aktiv && !alleW().length && !S.f.size && !S.kg.length) V.frisch = true; if (V.frisch) oeffne('planer'); else if (!S.einst.bereich && !S.einst.weg.bereich && S.plan.tage.length && !S.aktiv && jugend() !== 2) { S.einst.weg.bereich = 1; sichere('einst'); oeffne('bereich'); } essenLaden().then(restNeu); navigator.storage?.persist?.().catch(() => {});
+  if (!S.einst.weg.start && !S.einst.weg.planer && !S.einst.ziel && !S.plan.wunsch && !S.aktiv && !alleW().length && !S.f.size && !S.kg.length) V.frisch = true; if (V.frisch) oeffne('planer'); else if (!S.einst.bereich && !S.einst.weg.bereich && S.plan.tage.length && !S.aktiv && jugend() !== 2) { S.einst.weg.bereich = 1; sichere('einst'); oeffne('bereich'); } essenLaden().then(restNeu); if (!V.blatt.length) setTimeout(rbMelden, 700); navigator.storage?.persist?.().catch(() => {});
   try { if (sessionStorage.getItem('geladen')) { sessionStorage.removeItem('geladen'); toast(`Du hast jetzt Version ${VERSION}.`); } } catch { /* ohne Bestätigung */ }
 }
 if (G.IOS && !G.INSTALLIERT && !sessionStorage.getItem('browser')) installHinweis(); else los();

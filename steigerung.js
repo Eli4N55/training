@@ -8,14 +8,15 @@ export const PHASEN = {
   normal: { name: 'Normal', kurz: 'Normal', info: 'Normales Training: Geht ein Gewicht gut, kommt eine Wiederholung oder das nächste Gewicht dazu.' },
   over: { name: 'Overreaching', kurz: 'Overreaching', eng: 'Over', info: 'Ab jetzt wird es schwerer, eine Woche lang näher ans Limit.' },
   peak: { name: 'Peak Week', kurz: 'Peak', info: 'Alles geben: keine Wiederholung in Reserve, aber sauber.' },
-  deload: { name: 'Deload', kurz: 'Deload', info: 'Erholen: weniger Sätze, leichter, viel in Reserve.' },
+  deload: { name: 'Deload', kurz: 'Deload', info: 'Erholen: weniger Sätze, nicht bis ans Limit.' },
   einstieg: { name: 'Wiedereinstieg', kurz: 'Wiedereinstieg', info: 'Nach der Pause sanft anfangen: weniger Sätze und mehr in Reserve, damit sich dein Körper wieder gewöhnt.' },
   pause: { name: 'Pause', kurz: 'Pause', info: 'Der Zyklus steht still und wartet auf dich.' },
 };
 // Sechs Wochen im Kreis: drei normale Wochen mit zwei in Reserve ("von"), eine Woche Overreaching mit einer ("bis"), eine Peak Week mit keiner, ein Deload.
 // "auf" zählt die normalen Wochen und das Overreaching zusammen.
 // Wie die Reserve über die Wochen sinkt, ist eine Praxisregel. Bis zum Limit muss für Muskeln und Kraft niemand (ACSM 2026).
-export const ZYKLUS0 = { v: 3, an: true, start: null, auf: 4, rir: { von: 2, bis: 1, peak: 0, deload: 4 } };
+// Im Deload sind es weniger Sätze bei gleichem Gewicht. Vier in Reserve kann kaum jemand schätzen, zwei schon.
+export const ZYKLUS0 = { v: 4, an: true, start: null, auf: 4, rir: { von: 2, bis: 1, peak: 0, deload: 2 } };
 const FEST = 2; // Reserve ohne Wochenphasen
 export const folge = z => [...Array(Math.min(12, Math.max(1, Math.round(z.auf) || 4)) - 1).fill('normal'), 'over', 'peak', 'deload'];
 export const reserve = (z, i) => z.rir[{ normal: 'von', over: 'bis' }[folge(z)[i]] || folge(z)[i]];
@@ -28,9 +29,10 @@ export const mindReserve = (ph, n) => n ? { ...ph, rir: Math.max(ph.rir, n), min
 // Von 2.3 bis 2.4.1 sank die Reserve im Aufbau von drei auf eins. Wer daran nichts verstellt hat, bekommt die neue Aufteilung.
 export function zyklusNeu(z) {
   if (z?.v === 2) { const { von, bis } = { von: 3, bis: 1, ...z.rir }; z = { ...z, v: 3, rir: { ...z.rir, von: von === 3 && bis === 1 ? 2 : von, bis } }; }
-  if (!z || z.v >= 3) return ganz({ ...ZYKLUS0, ...z, rir: { ...ZYKLUS0.rir, ...z?.rir } });
+  if (z?.v === 3) z = { ...z, v: 4, rir: { ...z.rir, deload: (z.rir?.deload ?? 4) === 4 ? 2 : z.rir.deload } }; // bis 2.13.2 waren es vier
+  if (!z || z.v >= 4) return ganz({ ...ZYKLUS0, ...z, rir: { ...ZYKLUS0.rir, ...z?.rir } });
   const r = z.rir || {}, von = r.normal ?? 2;
-  return ganz({ v: 3, an: z.an !== false, start: z.start || null, auf: (z.normal ?? 3) + 1, rir: { von, bis: Math.min(r.over ?? 1, von), peak: r.peak ?? 0, deload: r.deload ?? 4 }, ...(z.start ? { frage: 1 } : {}) });
+  return ganz({ v: 4, an: z.an !== false, start: z.start || null, auf: (z.normal ?? 3) + 1, rir: { von, bis: Math.min(r.over ?? 1, von), peak: r.peak ?? 0, deload: (r.deload ?? 4) === 4 ? 2 : r.deload }, ...(z.start ? { frage: 1 } : {}) });
 }
 // Auch aus einer fremden Datei nur Zahlen, mit denen sich rechnen lässt. Eine riesige Wochenzahl würde die App anhalten.
 const ganz = z => { const r = (x, a, b, sonst) => Number.isFinite(x) ? Math.min(b, Math.max(a, Math.round(x))) : sonst; return { ...z, start: /^\d{4}-\d\d-\d\d$/.test(z.start) ? z.start : null, auf: r(z.auf, 1, 12, ZYKLUS0.auf), rir: Object.fromEntries(Object.entries(z.rir).map(([k, v]) => [k, r(v, 0, 6, ZYKLUS0.rir[k] ?? FEST)])) }; };
@@ -156,6 +158,8 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   const bei = (kg, min) => tt.map(x => Math.max(min, Math.round(umrechnen(x, L(K), L(kg)) - T)));
 
   if (deload) {
+    // Mit höchstens zwei in Reserve bleibt das Gewicht, und mehr Wiederholungen als zuletzt werden es nicht. Leichter wird es nur, wenn sonst zu wenige übrig blieben oder mehr Reserve gewünscht ist.
+    if (T < 3) { const w = bei(K, 1).map((x, i) => { const y = s[Math.min(i, s.length - 1)]; return Math.min(x, p.bis, (y.kg || 0) === K0 ? Math.max(1, y.w) : p.bis); }); if (Math.min(...w) >= Math.max(4, p.von - 3)) return raus(w.map(x => ({ kg: K, w: x })), 'deload', `Deload: weniger Sätze, gleiches Gewicht, ${T} in Reserve lassen.`); }
     let kg = K; for (let i = 0; i < 20; i++) { const x = G.leichter(kg); if (x == null || L(x) < L(K) * (i ? 0.8 : 0.7)) break; kg = x; if (L(kg) <= L(K) * 0.92) break; }
     return raus(bei(kg, 1).map(w => ({ kg, w: klemme(w, kg === K ? 3 : Math.max(5, p.von - 2), p.bis) })), 'deload', `Deload: weniger Sätze${kg !== K ? `, ${kgT(kg)} statt ${kgT(K)}` : ''}, etwa ${T} in Reserve lassen.`);
   }

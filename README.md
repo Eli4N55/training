@@ -36,6 +36,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `koerper.js` | Muskelfigur nach dem Training und im Verlauf |
 | `teilbild.js` | Training als Bild zum Teilen (nur Muskeln oder mit Übungen), gezeichnet auf dem Gerät |
 | `standort.js` | Mehrere Standorte: Gewichte, Vergleich und Ersatz je Studio |
+| `rueckblick.js` | Rückblick nach jeder Runde: Rechnung und Seiten |
 | `befinden.js` | Befinden und Muskelkater vor dem Training |
 | `pause.js` | Urlaub, Pause, Krankheit und der Wiedereinstieg danach |
 | `naehrwerte.js` | Richtwerte für Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren |
@@ -53,7 +54,8 @@ Nach jeder Änderung die `VERSION` an zwei Stellen hochzählen: in `app.js` und 
 - **Sätze:** Gewicht, Wiederholungen und Reserve lassen sich vor und nach dem Abhaken ändern. Das Gewicht geht in den Schritten des Geräts.
 - **Zeit:** Die Dauer kommt aus Sätzen, Pausen, Aufwärmen und Wegen und passt sich nach drei Trainings dem eigenen Tempo an. Mit einem Zeitlimit nimmt der Planer erst Supersätze (nur wenn gewünscht), dann weniger Sätze bei Muskeln ohne Schwerpunkt und zuletzt etwas kürzere Pausen. Reicht es trotzdem nicht, sagt er, was zu kurz kommt.
 - **Aufwärmen:** vor der ersten Übung für einen Muskel zwei leichte Sätze mit etwa 40 und 80 % vom Trainingsgewicht. Das ist nur ein Hinweis und wird nicht gespeichert.
-- **Wochenphasen:** sechs Wochen im Kreis. Drei normale Wochen mit zwei Wiederholungen in Reserve, eine Woche Overreaching mit einer, eine Peak Week mit keiner, ein Deload. Alle Zahlen lassen sich ändern.
+- **Wochenphasen:** sechs Wochen im Kreis. Drei normale Wochen mit zwei Wiederholungen in Reserve, eine Woche Overreaching mit einer, eine Peak Week mit keiner, ein Deload mit weniger Sätzen, gleichem Gewicht und zwei in Reserve. Alle Zahlen lassen sich ändern.
+- **Rückblick:** Nach dem Deload meldet sich die App einmal mit einem Rückblick auf die Runde: geschaffte Trainings, Kraft, bewegtes Gewicht, Eiweiß. Danach lassen sich Ziel und Übungen, die nicht vorankamen, für die nächste Runde ändern. Von allein ändert sich nichts.
 - **Momentum:** Sätze der letzten sieben Tage gegen den Plan, Kraftentwicklung über sechs Wochen, Gewichtstrend gegen das Ziel. Beim Abnehmen gibt gehaltene Kraft schon die volle Wertung.
 - **Kalorien:** Der Startwert kommt aus Größe, Gewicht, Alter, Schritten und Trainings oder aus einem Ziel, das man von Hand einträgt. Danach zählt der Verbrauch aus gegessenen Kalorien und Gewichtstrend, höchstens 150 kcal Änderung pro Woche. Die erste Woche nach einem neuen Ziel oder dem Start mit Kreatin zählt beim Gewicht nicht, weil sich da vor allem Wasser ändert. Liegt ein Tag unter 65 % vom Üblichen, fragt die App nach. Fehlt etwas, zählt der Tag nicht. Wer keine großen Reserven am Körper hat, bekommt eine höhere Untergrenze. Ab 65 schlägt die App Abnehmen erst bei starkem Übergewicht vor, in Schwangerschaft und Stillzeit gar nicht.
 - **Unter 18:** kein Defizit, keine Körperfettbereiche, keine Mengen bei Supplementen, immer mindestens eine Wiederholung in Reserve. Unter 16 gibt es einen leichteren Plan und statt Kalorien Eiweiß, Gemüse und Obst.
