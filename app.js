@@ -29,7 +29,7 @@ import * as KB from './koerper.js';
 import * as TB from './teilbild.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.10.5';
+const VERSION = '2.10.6';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -631,13 +631,13 @@ function aufwaermZeile(e, i, u, s) {
 function kgSetzen(e, j, kg) {
   const x = e.saetze[j], alt = x.kg ?? x.kv, u = U(e.id); delete x.kv;
   e.saetze.forEach((y, i) => {
-    if (i < j || i > j && y.ok) return; const war = i > j ? y.kg : alt; if (i === j || war === alt || war == null) y.kg = kg; if (y.ok || y.kg !== kg || y.hand || !e.basis) return;
+    if (i < j || i > j && y.ok) return; const war = i > j ? y.kg : alt; if (i === j || war === alt || war == null) y.kg = kg; if (y.ok || y.kg !== kg || y.hand || y.folgt && x.hand || !e.basis) return; delete y.folgt;
     y.v0 ??= { kg: war, w: y.plan ?? y.w }; y.w = y.plan = kg === y.v0.kg ? y.v0.w : T.wdhBei(u, e.basis, kg, i, zielRir(e), kgJetzt(), e);
   });
 }
 
-// Selbst eingetragene Wiederholungen gelten auch für alle offenen Sätze danach. Sätze davor und geschaffte bleiben. Nach einem anderen Gewicht oder einer eingetragenen Reserve passt die App sie wie immer an.
-function wdhWeiter(e, j) { const w = e.saetze[j].w; e.saetze.forEach((y, i) => { if (i === j) y.hand = true; else if (i > j && !y.ok) { y.w = y.plan = w; delete y.hand; delete y.wb; delete y.v0; } }); }
+// Selbst eingetragene Wiederholungen gelten auch für alle offenen Sätze danach. Sätze davor und geschaffte bleiben. Das gilt auch, wenn man weniger schafft als geplant (folgt). Erst ein anderes Gewicht in einem noch nicht selbst eingetragenen Satz rechnet sie neu.
+function wdhWeiter(e, j) { const w = e.saetze[j].w; e.saetze.forEach((y, i) => { if (i === j) y.hand = true; else if (i > j && !y.ok) { y.w = y.plan = w; y.folgt = 1; delete y.hand; delete y.wb; delete y.v0; } }); }
 
 /* Pausenuhr: rechnet mit der Uhrzeit, läuft also auch nach dem Sperren richtig weiter */
 let uhrTakt, ton, tonUhr;
