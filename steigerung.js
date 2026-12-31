@@ -173,10 +173,12 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   const vorsicht = ph.min > 1 || ph.mind > 1; // unter 16, schwanger oder in der Stillzeit bleibt es immer im Bereich
   const schon = ph.rir > ph.basis; // müde oder mit Muskelkater: Heute steigt nichts, kein Gewicht, keine Wiederholung und keine schwerere Übung
   const r0 = tt.map(x => x - T), g1 = Math.abs(rirAlt - T) < 0.5 && !ref.start && !lang ? 1 : 0, oben = !lang && !schon && mittel(r0) >= p.bis - 0.34 && Math.min(...r0) >= p.bis - 1.05;
-  const gleich = (max, plus = g1) => r0.map(x => ({ kg: K, w: Math.round(klemme(Math.floor(x + 0.05) + plus, 1, max)) }));
+  // An einem schwachen Tag nie mehr Wiederholungen als letztes Mal mit diesem Gewicht, auch wenn da noch viel Luft war
+  const hoechst = i => { const y = je(i); return schon && !ref.start && (y.kg || 0) === K ? y.w : Infinity; };
+  const gleich = (max, plus = g1) => r0.map((x, i) => ({ kg: K, w: Math.round(klemme(Math.floor(x + 0.05) + plus, 1, Math.min(max, hoechst(i)))) }));
   // Ohne Geräte und ohne Zusatzgewicht: erst mehr Wiederholungen, am oberen Ende die schwerere Übung. Bei vielen Wiederholungen sind zwei mehr so viel wie sonst eine.
   if (u.ohne && !K) {
-    const o = u.ohne, x = r0.map(y => ({ kg: 0, w: Math.round(klemme(Math.floor(y + 0.05) + (g1 && !schon ? y >= 14.5 ? 2 : 1 : 0), 1, p.bis)) })), plus = x.reduce((a, y, i) => a + y.w - (je(i)?.w ?? y.w), 0);
+    const o = u.ohne, x = r0.map((y, i) => ({ kg: 0, w: Math.round(klemme(Math.floor(y + 0.05) + (g1 && !schon ? y >= 14.5 ? 2 : 1 : 0), 1, Math.min(p.bis, hoechst(i)))) })), plus = x.reduce((a, y, i) => a + y.w - (je(i)?.w ?? y.w), 0);
     if (oben) return raus(x, 'variante', `${p.bis} Wiederholungen geschafft. ${o.hoch ? 'Zeit für die schwerere Übung.' : o.mehr}`);
     // Ab fünf Wiederholungen bringt auch die schwere Übung etwas, darunter ist die leichtere besser
     if (!lang && mittel(x.map(y => y.w)) < Math.min(5, p.von)) return raus(x, 'leichter', `Das sind noch wenige Wiederholungen. ${o.tief ? 'Mit der leichteren Übung schaffst du mehr.' : `So wird es leichter: ${o.weniger}`}`);
