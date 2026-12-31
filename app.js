@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '3.2.0';
+const VERSION = '3.2.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -518,7 +518,7 @@ const flamme = (n, e, m, text, k = '') => `<div class="serie ${n ? 'an' : ''} ${
 function serienTafel(h) {
   const { essen: e, training: n } = serien(h), pz = PS.am(S.pausen, h), offen = !S.f.get(h)?.length && !pz;
   if (S.einst.flammen === false || jugend() === 2 && !n) return ''; // gezählt wird weiter. Unter 16 gibt es fürs Eintragen von Essen keine Serie.
-  return `<section class="tafel serien" aria-label="Am Stück geschafft">${jugend() === 2 ? '' : flamme(e, e ? 'Tag Essen' : 'Tag', e ? 'Tage Essen' : 'Tage', !e ? pz ? 'Essen eingetragen' : 'Trag heute Essen ein' : offen ? 'heute noch offen' : e > 1 ? 'am&nbsp;Stück eingetragen' : 'eingetragen')}${flamme(n, 'Training', 'Trainings', !n ? 'Das nächste zählt sofort' : n > 1 ? 'am&nbsp;Stück geschafft' : 'geschafft')}</section>`;
+  return `<section class="tafel serien" aria-label="Am Stück geschafft">${jugend() === 2 ? '' : flamme(e, e ? 'Tag Essen' : 'Tag', e ? 'Tage Essen' : 'Tage', !e ? pz ? 'Essen eingetragen' : 'Trag heute Essen ein' : offen ? 'heute noch offen' : e > 1 ? 'am&nbsp;Stück eingetragen' : 'eingetragen', 'essen')}${flamme(n, 'Training', 'Trainings', !n ? 'Das nächste zählt sofort' : n > 1 ? 'am&nbsp;Stück geschafft' : 'geschafft')}</section>`;
 }
 // Nach dem Beenden steht oben im Blatt einmal die neue Zahl, wenn das Training die Flamme größer gemacht hat
 function flammeNeu(p = V.blatt.at(-1)) {
@@ -551,7 +551,7 @@ function halbTafel(h, tag) {
 function kalorien(s, z, d) {
   if (ohneKcal()) return gutTafel(s, d);
   const r = z ? z.kcal - s.kcal : 0, zuviel = z && s.kcal > z.kcal * 1.1 && !jugend(); // Wer wächst, darf mehr essen
-  return `<div class="energie">${B.ring(z ? s.kcal / z.kcal * 100 : 0, { g: 124, s: 12, f: zuviel ? 'var(--gelb2)' : 'var(--gruen2)', mitte: `${z ? fmt(Math.abs(r)) : fmt(s.kcal)}<small>kcal ${z ? (r >= 0 ? 'übrig' : 'darüber') : 'gegessen'}</small>` })}
+  return `<div class="energie">${B.ring(z ? s.kcal / z.kcal * 100 : 0, { g: 124, s: 12, f: zuviel ? 'var(--eg2)' : 'var(--eg)', mitte: `${z ? fmt(Math.abs(r)) : fmt(s.kcal)}<small>kcal ${z ? (r >= 0 ? 'übrig' : 'darüber') : 'gegessen'}</small>` })}
     <div class="balken">${balken('Eiweiß', s.e, z?.e, 'var(--blau)')}${balken('Kohlenhydrate', s.k, z?.k, 'var(--gelb)')}${balken('Fett', s.f, z?.f, 'var(--rot)')}</div></div>${z ? `<p class="leise klein gegessen">${fmt(s.kcal)} von ${fmt(z.kcal)} kcal gegessen</p>` : ''}`;
 }
 function gewichtKurz(h) {
@@ -923,7 +923,7 @@ function tagebuch() {
     ${l.filter(x => x.mz === 'mci').map(x => `<section class="tafel mahl"><div class="zeile"><div><h3>Aus der alten App</h3><p class="leise">${fmt(x.p.kcal)} kcal, ${fmt(x.p.e)} g Eiweiß, ${fmt(x.p.k)} g Kohlenhydrate, ${fmt(x.p.f)} g Fett</p></div><button class="rund" data-a="alt-weg" data-id="${x.id}" aria-label="Summe aus der alten App löschen">${sym('kreuz', 's')}</button></div></section>`).join('')}
     ${Object.entries(MZ).map(([k, t]) => {
       const e = l.filter(x => x.mz === k), s = L.addiere(e.map(x => L.naehr(x.p, x.g))), alt = letzteMz(d, k), ge = alt?.l || [], soll = zt ? Math.round(zt.kcal * MZANTEIL[k] / 10) * 10 : 0;
-      return `<section class="tafel mahl"><div class="mitring">${B.ring(soll ? s.kcal / soll * 100 : 0, { g: 52, s: 5, f: soll && s.kcal > soll * 1.25 ? 'var(--gelb2)' : 'var(--gruen2)', mitte: sym(MZSYM[k], 's') })}<div class="t"><h3>${t}</h3><p class="leise klein">${ohneKcal() ? e.length ? `${fmt(s.e)} g Eiweiß` : 'Noch nichts eingetragen' : `${soll ? `${fmt(s.kcal)} von etwa ${fmt(soll)} kcal` : `${fmt(s.kcal)} kcal`}${e.length ? `<br>${fmt(s.e)} g Eiweiß` : ''}`}</p></div>${e.length ? `<button class="rund" data-a="mzmenue" data-w="${k}" aria-label="Mehr zu ${t}">${sym('punkte')}</button>` : ''}<button class="rund voll" data-a="suchen" data-w="${k}" aria-label="Zu ${t} hinzufügen">${sym('plus')}</button></div>
+      return `<section class="tafel mahl"><div class="mitring">${B.ring(soll ? s.kcal / soll * 100 : 0, { g: 52, s: 5, f: soll && s.kcal > soll * 1.25 ? 'var(--eg2)' : 'var(--eg)', mitte: sym(MZSYM[k], 's') })}<div class="t"><h3>${t}</h3><p class="leise klein">${ohneKcal() ? e.length ? `${fmt(s.e)} g Eiweiß` : 'Noch nichts eingetragen' : `${soll ? `${fmt(s.kcal)} von etwa ${fmt(soll)} kcal` : `${fmt(s.kcal)} kcal`}${e.length ? `<br>${fmt(s.e)} g Eiweiß` : ''}`}</p></div>${e.length ? `<button class="rund" data-a="mzmenue" data-w="${k}" aria-label="Mehr zu ${t}">${sym('punkte')}</button>` : ''}<button class="rund voll" data-a="suchen" data-w="${k}" aria-label="Zu ${t} hinzufügen">${sym('plus')}</button></div>
         ${e.length ? mzListe(d, k, e, `<ul class="liste">${e.map(x => `<li><button class="r" data-a="eintrag" data-id="${x.id}"><span class="t">${esc(x.n)}<span>${fmt(x.g)} ${x.eh || 'g'}${x.marke ? `, ${esc(x.marke)}` : ''}${x.ca ? ', geschätzt' : ''}</span></span><span class="w">${ohneKcal() ? `${fmt((x.p.e || 0) * x.g / 100)}<small>g Eiweiß</small>` : `${fmt(x.p.kcal * x.g / 100)}<small>${fmt((x.p.e || 0) * x.g / 100)} g Eiweiß</small>`}</span></button></li>`).join('')}</ul>`) : ge.length ? `<button class="wie" data-a="wiegestern" data-w="${k}"><span class="t"><b>Wie ${alt.wann}: </b><small>${esc(ge.map(x => x.n).join(', '))}</small></span>${sym('plus')}</button>` : ''}</section>`;
     }).join('')}`;
 }

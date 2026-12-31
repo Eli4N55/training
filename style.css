@@ -779,3 +779,16 @@ html:not([data-licht=hell]) .rbstange text.auf, html:not([data-licht=hell]) .rbp
 .rbkarte { background: color-mix(in srgb, var(--g1) 12%, var(--tafel)); }
 [data-licht=hell] .phase:not(.peak, .stand), [data-licht=hell] .phase.normal { background: color-mix(in srgb, var(--ac2) 13%, #fff); color: var(--ac2); } [data-licht=hell] .phase.over { background: color-mix(in srgb, var(--ac2) 26%, #fff); }
 #frage:has(.rbstange) { --ac2: var(--g1); }
+
+/* Bei jeder Farbe gleich: Essen ist grün, die Trainingsflamme orange */
+:root { --eg: #30d158; --eg2: #a5e8b6; } [data-licht=hell] { --eg: #28a745; --eg2: #93d6a5; }
+html[data-farbe] { --fl1: #ff5f3a; --fl2: #ff8a2b; --fl3: #ffb03a; --fl4: #ffe27a; } .serie.essen { --fl1: #1f9d43; --fl2: #30c758; --fl3: #7be096; --fl4: #dcf8e3; }
+/* Feste Farben, die etwas bedeuten: geschafft grün, Minus rot, Bestwert gold, Urlaub gelb, krank rot */
+:root { --ok: #30d158; --okf: #28a745; --stern: #ffc02e; } [data-licht=hell] { --ok: #1f8f3c; --stern: #f0a800; }
+.wtage .gut i > b, .ejahr .gut b { background: var(--eg); } .wtage .daneben i > b, .ejahr .daneben b { background: var(--eg2); }
+.held .phase.stand, [data-licht=hell] .held .phase.stand { background: color-mix(in srgb, var(--ok) 16%, var(--tafel)) !important; color: var(--ok) !important; }
+.ab[aria-pressed=true], [aria-pressed=true] > .sbox { background: var(--okf); color: #fff; box-shadow: none; } .fs.ja b, .uzeile .fertig, .fertige > .klappe > .sym:first-child, .supplkopf .ok { color: var(--ok); }
+.plus { color: var(--ok); } .minus, [data-farbe=rot] .minus { color: var(--rot2); }
+.goldig { background: color-mix(in srgb, var(--stern) 14%, var(--tafel)); color: var(--text); } .goldig > .sym { color: var(--stern); }
+.hinweis.warn { box-shadow: inset 4px 0 0 var(--stern); } .monat .urlaub, .pbild.urlaub { --pf: #ffc02e; } .monat .krank, .pbild.krank { --pf: #ff6f66; }
+.goldig { background: var(--tafel); } [data-licht=hell] .held .phase.stand { background: #e0f4e5 !important; color: #1a7a34 !important; }
