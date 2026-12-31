@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '3.2.8';
+const VERSION = '3.2.9';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -155,6 +155,8 @@ const breite = () => { if (!quer.matches) return Math.max(260, Math.min(innerWid
 const inselSeite = () => { const w = screen.orientation?.angle ?? window.orientation; document.documentElement.dataset.insel = w === 90 ? 'links' : w === 270 || w === -90 ? 'rechts' : ''; };
 inselSeite(); addEventListener('resize', inselSeite); screen.orientation?.addEventListener?.('change', inselSeite);
 const leisteOben = () => quer.matches ? innerHeight : $('#pause').getBoundingClientRect().top;
+// Steht in allen fünf Bereichen oben rechts
+const einstKnopf = () => `<button class="rund voll einstk" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button>`;
 const segment = (a, w, l) => `<div class="segment">${l.map(([k, t]) => `<button data-a="${a}" data-w="${k}" aria-pressed="${k === w}">${t}</button>`).join('')}</div>`;
 const chip = (a, w, t, an, x = '') => `<button class="chip" data-a="${a}" data-w="${esc(w)}" aria-pressed="${!!an}" ${x}>${t}</button>`;
 const feld = (t, i, w, x = '') => `<label class="feld"><span>${t}</span><input data-i="${i}" value="${esc(w ?? '')}" ${x}></label>`;
@@ -310,7 +312,7 @@ function heute() {
       <div class="paar">${dran.t.alt > L.wtag(h) ? `<button class="knopf zwei kl" data-a="legen" data-id="${dran.id}" data-w="${dran.t.alt}">Auf ${L.TAGE[dran.t.alt]} legen</button>` : `<button class="knopf zwei kl" data-a="verschieben" data-id="${dran.id}" data-mo="${L.montag(h)}">Verschieben</button>`}${auszeitKnopf(h)}</div>`) + uebKurz(dran, h);
   } else k = held(fertig ? 'fertig' : 'ruhe', null, `${an && !fertig ? phasenMarke(ph.art, ph.nr) : ''}<h1>${fertig ? 'Training geschafft' : 'Heute ist Ruhetag'}</h1><p class="leise">${fertig ? `${esc(fertig.name)}, ${mehrzahl(satzZahl(fertig), 'Satz', 'Sätze')}. ` : ''}${next ? '' : 'Diese Woche ist nichts mehr geplant.'}</p>`, `${next ? naechsteZeile(next, h) : ''}${kannWeiter(fertig) ? `<button class="knopf zwei kl" style="width:100%;margin-bottom:10px" data-a="training-weiter" data-id="${fertig.id}">Weiter trainieren</button>` : ''}<div class="paar"><button class="knopf zwei kl" data-a="wahltraining">${fertig ? 'Noch ein Training' : 'Trotzdem trainieren'}</button>${auszeitKnopf(h)}</div>`);
   const naechste = !S.aktiv && pz?.bis && !dran && next ? `<section class="tafel naechst">${naechsteZeile(next, h)}</section>` : '', tl = S.einst.tipps === false ? [] : tipps(h), schritte = einrichten(), eilig = ['jung', 'planer', 'ziel'].includes(schritte[0]?.[0]);
-  return `<div class="kopf kopfheute"><div><p class="datumklein">${L.langDatum(h)}</p><h1>Heute</h1></div><button class="rund voll" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button></div>${supplTafel(h, true)}
+  return `<div class="kopf kopfheute"><div><p class="datumklein">${L.langDatum(h)}</p><h1>Heute</h1></div>${einstKnopf()}</div>${supplTafel(h, true)}
     ${wocheOben(h)}${rbKarte()}
     ${karte ? '' : zyklusFrage(ph) + einstiegTafel(ph)}${S.aktiv || !karte ? k : ''}${karte}${karte && gleich(g, next) ? '' : naechste}
     ${pinFrage()}${offen.length && !S.aktiv && !gleich(g, offen[0]) ? `<div class="hinweis warn" style="margin-top:12px">${esc(offen[0].t.name)} vom ${L.TAGE[L.wtag(offen[0].datum)]} ist noch offen.<div class="paar"><button class="knopf zwei kl" data-a="nachholen" data-id="${offen[0].id}">Heute nachholen</button><button class="knopf leer kl" data-a="auslassen" data-id="${offen[0].id}" data-mo="${L.montag(h)}">Auslassen</button></div></div>` : ''}
@@ -596,7 +598,7 @@ function gewichtKurz(h) {
 /* ==================== Plan ==================== */
 function planAnsicht() {
   sollMerken();
-  return `<div class="kopf"><h1>Plan</h1>${V.plan !== 'geraete' && S.plan.tage.length ? `<button class="knopf zwei kl auto" data-a="schieben">${sym('tausch', 's')}Verschieben</button>` : ''}</div>${segment('planteil', V.plan, [['kalender', 'Kalender'], ['wochenplan', 'Training'], ['geraete', 'Geräte']])}${{ kalender, wochenplan, geraete }[V.plan]()}`;
+  return `<div class="kopf"><h1>Plan</h1>${V.plan !== 'geraete' && S.plan.tage.length ? `<button class="knopf zwei kl auto" data-a="schieben">${sym('tausch', 's')}Verschieben</button>` : ''}${einstKnopf()}</div>${segment('planteil', V.plan, [['kalender', 'Kalender'], ['wochenplan', 'Training'], ['geraete', 'Geräte']])}${{ kalender, wochenplan, geraete }[V.plan]()}`;
 }
 const modusName = m => m === 'aufbau' ? 'Aufbau (Kalorien)' : K.MODI[m]?.name || '';
 const PHASENFARBE = { normal: 'var(--ru)', over: 'var(--orange2)', peak: 'var(--ac2)', deload: 'var(--leise)', einstieg: 'var(--leise)', pause: 'var(--leise)' };
@@ -856,7 +858,7 @@ function rekorde(w) {
 
 /* ==================== Essen ==================== */
 function essen() {
-  return `<div class="kopf"><h1>Essen</h1></div>${ohneKcal() ? tagebuch() : `${segment('essenteil', V.essen, [['tagebuch', 'Tagebuch'], ['plan', 'Essensplan']])}${V.essen === 'plan' ? essensplanAnsicht() : tagebuch()}`}`;
+  return `<div class="kopf"><h1>Essen</h1>${einstKnopf()}</div>${ohneKcal() ? tagebuch() : `${segment('essenteil', V.essen, [['tagebuch', 'Tagebuch'], ['plan', 'Essensplan']])}${V.essen === 'plan' ? essensplanAnsicht() : tagebuch()}`}`;
 }
 // Wann ist der nächste Check-in? Ohne Automatik gibt es keinen festen Termin.
 const checkTermin = h => { const am = L.plus([S.check?.letzter, checkErster()].filter(Boolean).sort().at(-1) || h, 7), ab = PS.checkAb(S.pausen, h) || h; return am < ab ? ab : am; };
@@ -1019,7 +1021,7 @@ async function rbMelden() {
 /* ==================== Verlauf ==================== */
 function verlaufAnsicht() {
   const j = jugend() === 2; if (j && V.verlauf === 'gewicht') V.verlauf = 'momentum';
-  return `<div class="kopf"><h1>Verlauf</h1></div>${segment('verlaufteil', V.verlauf, [['momentum', 'Momentum'], ['kraft', 'Kraft'], ['gewicht', 'Gewicht'], ['essen', 'Essen'], ['cardio', 'Cardio']].filter(([k]) => !j || k !== 'gewicht'))}${{ momentum: vMomentum, kraft: vKraft, gewicht: vGewicht, essen: vEssen, cardio: vCardio }[V.verlauf]()}`;
+  return `<div class="kopf"><h1>Verlauf</h1>${einstKnopf()}</div>${segment('verlaufteil', V.verlauf, [['momentum', 'Momentum'], ['kraft', 'Kraft'], ['gewicht', 'Gewicht'], ['essen', 'Essen'], ['cardio', 'Cardio']].filter(([k]) => !j || k !== 'gewicht'))}${{ momentum: vMomentum, kraft: vKraft, gewicht: vGewicht, essen: vEssen, cardio: vCardio }[V.verlauf]()}`;
 }
 function muskelListe(ist, soll, nurPlan) {
   const max = Math.max(1, ...Object.keys(MUSKELN).map(m => Math.max(ist[m] || 0, soll[m] || 0)));
@@ -1162,7 +1164,7 @@ function vEssen() {
 
 /* ==================== Coach ==================== */
 function coach() {
-  return `<div class="kopf"><h1>Coach</h1></div><p style="margin-bottom:16px">Die App schreibt den Text, deine Claude-App antwortet. So läuft alles über dein eigenes Konto.</p>${jugend() ? '<div class="hinweis" style="margin-bottom:12px">Claude ist für Erwachsene gedacht. Mach das hier zusammen mit deinen Eltern.</div>' : ''}
+  return `<div class="kopf"><h1>Coach</h1>${einstKnopf()}</div><p style="margin-bottom:16px">Die App schreibt den Text, deine Claude-App antwortet. So läuft alles über dein eigenes Konto.</p>${jugend() ? '<div class="hinweis" style="margin-bottom:12px">Claude ist für Erwachsene gedacht. Mach das hier zusammen mit deinen Eltern.</div>' : ''}
     <ul class="liste">${Object.entries(C.THEMEN).filter(([k]) => k !== 'essensplan' || !ohneKcal()).map(([k, t]) => `<li><button class="r" data-a="coach" data-w="${k}"><span class="t">${t.titel}<span>${t.kurz}</span></span>${sym('weiter', 's')}</button></li>`).join('')}${zeileKnopf('auswaerts', 'Auswärts gegessen', 'Kurz beschreiben, Claude schätzt', 'data-t="text"')}</ul>
     <button class="knopf zwei" style="margin-top:16px" data-a="blatt" data-w="einfuegen">Antwort von Claude einfügen</button>`;
 }
