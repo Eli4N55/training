@@ -3,6 +3,7 @@
 // Was seit ab geschafft ist, rechnet die App immer neu aus den Gewichten. So verschwindet auch eine Etappe, die nur durch einen Tippfehler da war.
 // Kein Termin und kein Countdown. Kalorien und Phase bleiben, wie sie sind.
 import { glatt, abstand, fmt, iso, vonIso, langDatum } from './logik.js';
+import { zielgewicht } from './kalorien.js';
 
 export const AB = 18, ALT = 14; // Ab diesem Alter, und nach so vielen Tagen ohne Wiegen ist der letzte Wert zu alt
 const klemme = (x, a, b) => Math.min(b, Math.max(a, x)), r1 = x => Math.round(x * 10) / 10;
@@ -15,17 +16,18 @@ export function grenzen({ cm, alter }) {
 export const zuLeicht = (ziel, p) => ziel < grenzen(p).unten - 1e-9;
 // Wo die Phasen in kalorien.js vor dem Wunschgewicht enden können. Das steht gleich dabei, damit sich beides nie widerspricht.
 export function dazu(ziel, auf, p) {
-  const g = grenzen(p); return !auf && ziel < g.leicht ? `Unter ${fmt(Math.ceil(g.leicht))} kg plant die App kein Defizit mehr, weil du dann für deine Größe schon leicht bist.` : auf && ziel > g.schwer ? `Ab etwa ${fmt(g.schwer)} kg entscheidet dein Körperfett, ob der Aufbau weitergeht.` : '';
+  const g = grenzen(p), alt = p.alter >= 65, z = auf ? null : zielgewicht(p), ende = !z ? 0 : alt ? Math.floor(27 * (p.cm / 100) ** 2) : Math.round((z.von + z.bis) / 2);
+  return !auf && ziel < g.leicht ? `Unter ${fmt(Math.ceil(g.leicht))} kg plant die App kein Defizit mehr, weil du dann für deine Größe schon leicht bist.` : ziel < ende ? alt ? `Ab etwa ${fmt(ende)} kg rät die App vom Abnehmen ab, weil dabei leichter Muskeln verloren gehen.` : `Ab etwa ${fmt(ende)} kg entscheidet dein Körperfett, ob das Abnehmen weitergeht.` : auf && ziel > g.schwer ? `Ab etwa ${fmt(g.schwer)} kg entscheidet dein Körperfett, ob der Aufbau weitergeht.` : '';
 }
 // Passt das Wunschgewicht? nein ist der Grund, warum nicht, dazu ein ruhiger Hinweis. kg ist das Mittel von heute.
-export function pruefeZiel(ziel, { kg, cm, alter }) {
+export function pruefeZiel(ziel, { kg, cm, alter, g: mw }) {
   if (!(ziel >= 25 && ziel <= 300)) return { nein: 'Trag dein Wunschgewicht in Kilogramm ein.' };
   const g = grenzen({ cm, alter }), auf = ziel > kg;
   if (ziel < g.unten - 1e-9) return { nein: `Für deine Größe wäre das zu leicht. Nimm mindestens ${fmt(Math.ceil(g.unten - 1e-9))} kg.` };
   if (Math.abs(ziel - kg) < 1) return { nein: 'Das ist fast dein Gewicht von heute. Zum Halten brauchst du keine Etappen.' };
   if (!auf && kg < g.leicht) return { nein: 'Für deine Größe bist du schon leicht. Abnehmen plant die App darum nicht.' };
   if (auf && ziel > g.oben) return { nein: `Zum Zunehmen plant die App bei deiner Größe höchstens ${fmt(g.oben)} kg.` };
-  return { dazu: dazu(ziel, auf, { cm, alter }) };
+  return { dazu: dazu(ziel, auf, { cm, alter, g: mw }) };
 }
 
 /* ---------- Den Weg einteilen ---------- */

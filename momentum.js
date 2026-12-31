@@ -60,11 +60,12 @@ function reihe(ws, u, von, bis, gewichte, P) {
   const p = [];
   for (const w of ws) {
     if (!w.ende || w.start0 || w.phase === 'deload' || w.phase === 'einstieg' || w.datum < von || w.datum > bis) continue;
-    const e = uebIn(w, u.id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length || e.schon) continue;
+    const e = uebIn(w, u.id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
     const kg = MITKOERPER.includes(u.art) ? koerpergewichtAm(gewichte, w.datum) : null, v = u.art === 'zeit' ? Math.max(...s.map(x => x.w)) : u.art === 'cardio' ? 0 : mittel(s.map(x => e1rm(last(u, x.kg, kg), x.w + (x.rir || 0))));
-    if (v > 0) p.push({ x: abstand(von, w.datum) - freiVor(P, von, w.datum), v, d: w.datum });
+    if (v > 0) p.push({ x: abstand(von, w.datum) - freiVor(P, von, w.datum), v, d: w.datum, schon: !!e.schon });
   }
-  return p.sort((a, b) => a.x - b.x);
+  // Müde Trainings zählen nur, wenn sie mindestens so stark waren wie das davor. Sie drücken den Trend nie
+  let vor = null; return p.sort((a, b) => a.x - b.x).filter(y => (!y.schon || vor != null && y.v >= vor) && ((vor = y.v), true));
 }
 export function steigung(p) { // Prozent pro Woche
   if (p.length < 2 || p[p.length - 1].x - p[0].x < 6) return null;
@@ -89,12 +90,14 @@ export function progressionStand({ ws, plan, map, mehr = {}, gewichte = [], datu
 /* ---------- Körpergewicht: Trend gegen das Ziel ---------- */
 // Zielkorridor in Prozent pro Woche
 export const KORRIDOR = { reko: [-0.25, 0.25], halten: [-0.25, 0.25], aufbau: [0.15, 0.5], abnehmen: [-0.8, -0.3] };
-export function gewichtStand({ gewichte: alle, modus = 'reko', datum, zyklus, baby }) {
+// seit: Beginn der Phase. Was die Waage davor zeigte, gehört zum alten Ziel, und in der ersten Woche ändert sich vor allem Wasser. Beides zählt nicht.
+export function gewichtStand({ gewichte: roh, modus = 'reko', datum, zyklus, baby, seit }) {
   if (baby) return { wert: null, n: 0, proWoche: null, korridor: KORRIDOR.halten, baby }; // In Schwangerschaft und Stillzeit ist jede Richtung in Ordnung
   // Was die Waage in der Pause zeigt, zählt nicht. Nach einer Woche oder mehr beginnt der Trend neu.
+  const alle = seit ? roh.filter(x => x.d >= plus(seit, 7)) : roh, frisch = !!seit && abstand(seit, datum) < 28;
   const P = zyklus?.pausen, ab = (P || []).findLast(x => x.bis < datum && abstand(x.von, x.bis) >= 6)?.ab, gewichte = P?.length ? alle.filter(x => !frei(P, x.d) && !(ab && x.d < ab)) : alle;
   const g = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 27).map(x => ({ x: abstand(plus(datum, -27), x.d), v: x.kg })).sort((a, b) => a.x - b.x), neu = gewichte.filter(x => x.d <= datum && abstand(x.d, datum) <= 13).length;
-  if (g.length < 4 || g[g.length - 1].x - g[0].x < 9) return { wert: null, n: neu, proWoche: null, korridor: KORRIDOR[modus] };
+  if (g.length < 4 || g[g.length - 1].x - g[0].x < 9) return { wert: null, n: neu, proWoche: null, korridor: KORRIDOR[modus], frisch };
   const s = steigung(g), [a, b] = KORRIDOR[modus] || KORRIDOR.reko, daneben = s < a ? a - s : s > b ? s - b : 0;
   return { wert: Math.round(klemme(100 - daneben / 0.8 * 100, 0, 100)), n: neu, proWoche: s, korridor: [a, b], richtung: s < a ? 'tief' : s > b ? 'hoch' : 'ok' };
 }
@@ -107,7 +110,7 @@ export function momentum(ctx) {
   const v = volumenStand(ctx), p = progressionStand({ ...ctx, ...ctx.getrennt }), g = ctx.jung ? gewichtJung(ctx) : gewichtStand(ctx), t = [[v.wert, 0.4], [p.wert, 0.4], [g.wert, 0.2]].filter(([x]) => x != null), s = t.reduce((a, [, w]) => a + w, 0);
   return { wert: t.length ? Math.round(t.reduce((a, [x, w]) => a + x * w, 0) / s) : null, volumen: v, progression: p, gewicht: g };
 }
-export const momentumReihe = (ctx, n = 8) => Array.from({ length: n }, (_, i) => { const d = plus(ctx.datum, -7 * (n - 1 - i)); const m = momentum({ ...ctx, datum: d }); return { d, v: m.volumen.wert == null ? null : m.wert }; });
+export const momentumReihe = (ctx, n = 8) => Array.from({ length: n }, (_, i) => { const d = plus(ctx.datum, -7 * (n - 1 - i)); const m = momentum({ ...ctx, datum: d, ...ctx.damals?.(d) }); return { d, v: m.volumen.wert == null ? null : m.wert }; });
 
 /* ---------- Begründungen in ganzen Sätzen ---------- */
 // ruhig: leichte Woche, Schwangerschaft oder Stillzeit. Dann kein Rat zu mehr Sätzen.
@@ -115,7 +118,7 @@ export function erklaere(m, { modus = 'reko', ruhig = false } = {}) {
   const l = [], v = m.volumen, p = m.progression, g = m.gewicht;
   for (const x of v.gruppen) if (x.wert != null) {
     const f = Math.max(0, x.soll - x.ist);
-    l.push({ teil: 'volumen', k: x.k, titel: x.name, wert: x.wert, zahl: `${fmt(x.ist, 1)} von ${fmt(x.soll, 1)}`, text: x.wert >= 95 ? 'Alles geschafft.' : `Es ${f === 1 ? 'fehlt' : 'fehlen'} ${satz(f)}.` });
+    l.push({ teil: 'volumen', k: x.k, titel: x.name, wert: x.wert, zahl: `${fmt(x.ist, 1)} von ${fmt(x.soll, 1)}`, text: x.ist >= x.soll - 0.01 ? 'Alles geschafft.' : x.wert >= 95 ? 'Fast alles geschafft.' : `Es ${f === 1 ? 'fehlt' : 'fehlen'} ${satz(f)}.` });
   }
   if (v.fehlt.length) l.push({ teil: 'volumen', k: 'fehlt', titel: 'Ausgelassen', wert: null, text: v.fehlt.map(f => `${f.name} am ${TAGE[wtag(f.datum)]}`).join(', ') + '.' });
   if (p.wert == null) l.push({ teil: 'progression', k: 'p0', titel: 'Progression', wert: null, text: 'Dafür brauchst du mindestens zwei Übungen mit Einträgen aus zwei Wochen.' });
@@ -124,7 +127,7 @@ export function erklaere(m, { modus = 'reko', ruhig = false } = {}) {
     l.push({ teil: 'progression', k: 'p', titel: 'Kraft', wert: p.wert, zahl: `${p.proWoche >= 0 ? '+' : ''}${fmt(p.proWoche, 1)} % pro Woche`, text: modus === 'abnehmen' ? p.proWoche < -0.3 ? 'Deine Kraft geht zurück. Iss genug Eiweiß und nimm nicht zu schnell ab.' : `${p.proWoche > 0.1 ? 'Du wirst sogar stärker' : 'Kraft gehalten'}. Beim Abnehmen ist das ein Erfolg.` : `${auf.length} von ${p.uebungen.length} Übungen steigen${p.uebungen[0]?.proWoche > 0.1 ? `, am stärksten ${p.uebungen[0].name}` : ''}.` });
     for (const x of [...ab, ...steht].filter((x, i, a) => a.indexOf(x) === i).slice(0, 3)) l.push({ teil: 'progression', k: x.id, titel: x.name, wert: x.wert, zahl: `${fmt(x.proWoche, 1)} %`, text: g.baby ? 'In Schwangerschaft und Stillzeit ist das normal.' : x.proWoche < -0.3 ? 'Wird gerade schwächer. Prüf Schlaf, Essen und Technik.' : ruhig ? 'Steht seit drei Wochen still. Jetzt erholst du dich erst einmal.' : g.aus ? 'Steht seit drei Wochen still. Probier eine andere Übung.' : 'Steht seit drei Wochen still. Tausch die Übung oder gönn dir einen Satz mehr.' });
   }
-  if (g.wert == null) l.push({ teil: 'gewicht', k: 'g0', titel: 'Körpergewicht', wert: null, text: g.baby ? 'In Schwangerschaft und Stillzeit zählt dein Gewicht hier nicht.' : 'Noch zu wenig Daten: Wieg dich mindestens dreimal pro Woche morgens.' });
+  if (g.wert == null) l.push({ teil: 'gewicht', k: 'g0', titel: 'Körpergewicht', wert: null, text: g.baby ? 'In Schwangerschaft und Stillzeit zählt dein Gewicht hier nicht.' : g.frisch ? 'Nach einem neuen Ziel ändert sich zuerst das Wasser im Körper. Deinen Trend siehst du hier nach gut zwei Wochen.' : 'Noch zu wenig Daten: Wieg dich mindestens dreimal pro Woche morgens.' });
   else l.push({ teil: 'gewicht', k: 'g', titel: 'Körpergewicht', wert: g.wert, zahl: `${g.proWoche >= 0 ? '+' : ''}${fmt(g.proWoche, 2)} % pro Woche`, text: g.richtung === 'ok' ? 'Passt genau zu deinem Ziel.' : modus === 'aufbau' ? (g.richtung === 'tief' ? 'Du nimmst zu langsam zu.' : 'Du nimmst zu schnell zu.') : modus === 'abnehmen' ? (g.richtung === 'hoch' ? 'Du nimmst zu langsam ab.' : 'Du nimmst zu schnell ab.') : g.richtung === 'hoch' ? 'Dein Gewicht steigt etwas zu schnell.' : 'Dein Gewicht sinkt, obwohl es gleich bleiben soll.' });
-  return g.aus ? l.filter(x => x.teil !== 'gewicht') : g.jung ? l.map(x => x.k === 'g0' ? { ...x, text: 'Noch zu wenig Daten. Einmal pro Woche wiegen reicht.' } : x.k === 'g' && g.richtung === 'tief' && modus !== 'aufbau' ? { ...x, text: 'Dein Gewicht sinkt. Iss etwas mehr, du wächst noch.' } : x) : l;
+  return g.aus ? l.filter(x => x.teil !== 'gewicht') : g.jung ? l.map(x => x.k === 'g0' && !g.frisch ? { ...x, text: 'Noch zu wenig Daten. Einmal pro Woche wiegen reicht.' } : x.k === 'g' && g.richtung === 'tief' && modus !== 'aufbau' ? { ...x, text: 'Dein Gewicht sinkt. Iss etwas mehr, du wächst noch.' } : x) : l;
 }

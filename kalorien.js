@@ -31,7 +31,7 @@ export function verbrauch({ tage, gewichte, start, startSd = 250, heute, fenster
   // Tippfehler wie 27 statt 72 kg oder 9.000 statt 900 kcal zählen nicht. Echte Schwankungen sind viel kleiner.
   const voll = t.filter(x => x.kcal >= Math.max(800, med * 0.5) && !(t.length > 2 && x.kcal > med * 2.5)), g0 = gewichte.filter(x => x.d >= plus(ab, -3) && x.d <= heute).sort((a, b) => a.d < b.d ? -1 : 1);
   const mitte = g0.length > 2 ? [...g0].sort((a, b) => a.kg - b.kg)[Math.floor(g0.length / 2)].kg : 0, g = mitte ? g0.filter(x => Math.abs(x.kg / mitte - 1) <= 0.08) : g0;
-  const aus = { kcal: start || null, sd: startSd, einnahme: voll.length ? mittel(voll.map(x => x.kcal)) : null, tage: voll.length, wiegen: g.length, woche: g.filter(x => abstand(x.d, heute) < 8).length, kgWoche: null, gemessen: null };
+  const aus = { kcal: start || null, sd: startSd, einnahme: voll.length ? mittel(voll.map(x => x.kcal)) : null, gegessen: voll.length ? mittel(voll.map(x => x.ess ?? x.kcal)) : null, tage: voll.length, wiegen: g.length, woche: g.filter(x => abstand(x.d, heute) < 8).length, kgWoche: null, gemessen: null };
   if (voll.length >= 7 && g.length >= 3 && abstand(g[0].d, g[g.length - 1].d) >= 7) {
     const m = aus.einnahme, isst = new Map(voll.map(a => [abstand(ab, a.d), a.kcal])), p = g.map(a => ({ x: abstand(ab, a.d), kg: a.kg })), w = wechsel.map(d => abstand(ab, d)).filter(x => x > -7 && x <= fenster).sort((a, b) => a - b);
     // Was an einzelnen Tagen mehr oder weniger gegessen wurde, steckt schon im Gewicht und wird herausgerechnet
@@ -60,6 +60,25 @@ export function phasenDazu(e, m, heute) {
   const l = phasenVon(e), erst = !e.modus || !e.ziel && !e.modusSeit; if (erst) return mitWasser(m) ? [...l, { d: heute, m }] : l;
   return [...!l.length && mitWasser(e.modus) && e.modusSeit ? [{ d: e.modusSeit, m: e.modus }] : l, { d: heute, m }].slice(-60);
 }
+
+/* ---------- Welches Ziel galt wann? ---------- */
+// e.ziele: [{ ab, kcal, e, k, f, modus }], nach Datum. Jeder Eintrag gilt ab seinem Tag bis zum nächsten, vor dem ersten gilt der erste.
+const ZIELE_MAX = 200, ZIELWERTE = ['kcal', 'e', 'k', 'f'], gleichesZiel = (a, b) => !!a && a.modus === b.modus && ZIELWERTE.every(k => a[k] === b[k]), alsZiel = (ab, z, modus) => ({ ab, ...Object.fromEntries(ZIELWERTE.map(k => [k, z[k]])), ...(MODI[modus] ? { modus } : {}) });
+export const zielePruefe = l => [...new Map((Array.isArray(l) ? l : []).filter(x => x && TAG.test(x.ab) && x.kcal > 0 && x.kcal <= 9999 && ZIELWERTE.every(k => Number.isFinite(x[k]) && x[k] >= 0)).map(x => [x.ab, alsZiel(x.ab, x, x.modus)])).values()].sort((a, b) => a.ab < b.ab ? -1 : 1).slice(-ZIELE_MAX);
+// Daten von früher ohne Liste: Das Ziel von jetzt gilt ab zielSeit. Aus den Check-ins sind auch ältere Kalorien bekannt, der Unterschied geht wie beim Check-in in die Kohlenhydrate.
+export function zieleAlt(e, check) {
+  const z = e?.ziel; if (!(z?.kcal > 0)) return []; const p = phasenVon(e), modusAm = d => p.findLast(x => x?.d <= d)?.m || (p.length === 1 ? e.vorher : p.length ? '' : e.modus), m = new Map([[TAG.test(e.zielSeit) ? e.zielSeit : '2000-01-01', z]]);
+  for (const c of Array.isArray(check?.liste) ? check.liste : []) if (TAG.test(c?.d) && c.kcal > 0 && c.d !== e.zielSeit) m.set(c.d, { ...z, kcal: c.kcal, k: Math.max(0, z.k + r5((c.kcal - z.kcal) / 4)) });
+  const l = [...m].sort((a, b) => a[0] < b[0] ? -1 : 1).map(([d, x]) => alsZiel(d, x, modusAm(d))); if (l[0].ab === '2000-01-01' && l.length > 1) l.shift(); l[l.length - 1] = alsZiel(l.at(-1).ab, z, e.modus); return zielePruefe(l);
+}
+// Neues Ziel dazu. Mehrere Änderungen am selben Tag überschreiben sich, und wer zum Ziel davor zurückgeht, hinterlässt keinen Eintrag.
+export function zieleDazu(l, z, modus, heute) {
+  const neu = alsZiel(heute, z, modus); if (gleichesZiel(l.at(-1), neu)) return l;
+  const vor = l.filter(x => x.ab < heute); return gleichesZiel(vor.at(-1), neu) ? vor : zielePruefe([...vor, neu]);
+}
+export const zielDamals = (l, d) => l?.findLast(x => x.ab <= d) || l?.[0] || null;
+// Zusammenführen: a gewinnt, aus b kommt nur, was davor liegt
+export const zieleZusammen = (a, b) => zielePruefe([...b.filter(x => !a.length || x.ab < a[0].ab), ...a]);
 
 /* ---------- Halbe Tage und fehlende Wochentage ---------- */
 // ok: Antworten auf „Hast du alles eingetragen?“ je Tag. 0 heißt ja. Sonst steht dort die Grenze in kcal: Solange der Tag darunter liegt, zählt er nicht beim Verbrauch.
@@ -116,20 +135,22 @@ export function neuesZiel({ v, modus, kg, cm, alter, altes, person, frei = false
   // Der gelernte Verbrauch fällt leicht zu klein aus, weil beim Eintragen etwas fehlt. Hier korrigiert ihn monatelang kein Check-in, darum gilt mindestens die Formel.
   if (istBaby(person)) return { ...makros(r10(Math.max(v.kcal, formel(person) || 0)), cm > 0 ? Math.min(kg, 30 * (cm / 100) ** 2) : kg, 'halten', 1.2), modus: 'halten', jung: alter < 18, leicht: false };
   const jung = modus === 'abnehmen' ? !(alter >= 18) : alter > 0 && alter < 18, bmi = cm > 0 ? kg / (cm / 100) ** 2 : 0, leicht = bmi > 0 && bmi < (alter >= 65 ? 23 : 20), m = (jung || leicht) && modus === 'abnehmen' ? 'halten' : modus; const basis = (m === 'abnehmen' || m === 'reko' && alter >= 18 && !leicht) && !(alter >= 65) && v.sd > GRENZE_SD ? v.kcal * (1 - PUFFER) : v.kcal; let soll = basis * (1 + faktor(m, alter, person?.geuebt));
-  const grund = person ? umsatzTeile(person)?.grund : null, unten = Math.max(grund ? grund * (m !== 'abnehmen' || bmi < 23 ? 1.2 : bmi < 27 ? 1.1 : 1.05) : 1200, m === 'abnehmen' ? Math.min(v.kcal, mindestens(person)) : 0); soll = Math.max(soll, unten); // Nie nahe an den Grundumsatz
+  // Wer beim Eintragen viel vergisst, bei dem fällt der gelernte Verbrauch zu klein aus. Darum gelten 1.200 und 1.500 kcal auch dann. Nur wer schon nach der Formel weniger verbraucht, darf darunter liegen.
+  const fest = person && alter >= 18 ? Math.floor(Math.min(person.g === 'w' ? 1200 : 1500, formel(person) || 0) / 10) * 10 : 0, grund = person ? umsatzTeile(person)?.grund : null, unten = Math.max(grund ? grund * (m !== 'abnehmen' ? 1.2 : 1.2 - 0.1 * klemme((bmi - 23) * 2, 0, 1) - 0.05 * klemme((bmi - 27) * 2, 0, 1)) : 1200, m === 'abnehmen' ? Math.min(v.kcal, mindestens(person)) : 0, fest); soll = Math.max(soll, unten); // Nie nahe an den Grundumsatz
   if (m === 'abnehmen') soll = Math.max(soll, basis - MINUS_MAX); // Mehr Defizit kostet im Schnitt Muskeln (Murphy und Koehler 2022). Steht vor der Dämpfung, damit das Ziel nie um mehr als 150 kcal springt.
+  const boden = m === 'abnehmen' && alter < 65 && basis * (1 + faktor(m, alter)) < unten * 0.95; // Die Untergrenze verhindert ein kleineres Ziel. Das steht dann im Check-in.
   const grenze = v.sicher === 'niedrig' ? 100 : 150;
   if (altes?.kcal && !frei) soll = Math.max(unten, klemme(altes.kcal + (soll - altes.kcal) * 0.8, altes.kcal - grenze, altes.kcal + grenze));
   // Ab 65 ohne starkes Übergewicht rät die App vom Abnehmen ab. Wer es trotzdem will, bekommt im Check-in nie noch weniger vorgeschlagen.
   const ab65 = alter >= 65 && m === 'abnehmen' && bmi > 0 && bmi < 27 && altes?.kcal > 0 && !frei; if (ab65) soll = Math.max(soll, altes.kcal);
   // Wer wächst, nimmt zu und vergisst beim Eintragen viel. Beides sieht für die App wie ein kleiner Verbrauch aus. Darum senkt der Check-in unter 18 nie, und ein neu gerechnetes Ziel liegt nie unter der Formel.
   const kind = alter > 0 && alter < 18; if (kind) soll = Math.max(soll, frei || !altes?.kcal ? person && formel(person) || 0 : Math.max(altes.kcal, person ? mindestens(person) : 0));
-  soll = r10(soll); if (altes?.kcal && !frei && Math.abs(soll - altes.kcal) < 40) return { kcal: altes.kcal, e: altes.e, k: altes.k, f: altes.f, modus: m, jung, leicht, kind, ab65 };
+  soll = r10(soll); if (altes?.kcal && !frei && Math.abs(soll - altes.kcal) < 40 && altes.kcal >= fest) return { kcal: altes.kcal, e: altes.e, k: altes.k, f: altes.f, modus: m, jung, leicht, kind, ab65, boden };
   const kgE = bmi > 25 ? 25 * (cm / 100) ** 2 : kg; // Körperfett braucht kein Eiweiß: Für Eiweiß und Fett zählt nur das Gewicht bis BMI 25, sonst bleibt beim Abnehmen kaum Platz für anderes
   // Unter 18 gilt das Eiweiß aus jung.js, und was dazukommt, sind Kohlenhydrate
   if (kind) return { ...(altes?.kcal && !frei && m === modus ? { kcal: soll, e: altes.e, f: altes.f, k: r5((soll - altes.e * 4 - altes.f * 9) / 4) } : makros(soll, kgE, m, eiweiss(kg, cm) / kgE)), modus: m, jung, leicht, kind };
   const jeKg = alter >= 65 ? AB65_EIWEISS : MODI[m].eiweiss;
-  return { ...(altes?.kcal && !frei && m === modus ? wieBisher(altes, soll, kgE, m, jeKg) : makros(soll, kgE, m, jeKg)), modus: m, jung, leicht };
+  return { ...(altes?.kcal && !frei && m === modus ? wieBisher(altes, soll, kgE, m, jeKg) : makros(soll, kgE, m, jeKg)), modus: m, jung, leicht, boden };
 }
 
 // Was die App in Schwangerschaft und Stillzeit anders macht
@@ -190,14 +211,14 @@ export function empfehleModus({ modus, kg, cm, alter, g = 'm', kfa: k, bauch, wo
   const kfa = k?.v || null, G = grenzen(g, alter, kg < z.von), q = (cm / 100) ** 2, bmi = kg / q, leicht = bmi < (alter >= 65 ? 23 : 20), alt = alter >= 65, cutGeht = bmi >= (alt ? 30 : 21), statt = alt && !leicht ? AB65 : 'Zum Abnehmen bist du zu leicht, darum erst mal Rekomposition.', mitte = Math.round((z.von + z.bis) / 2), oben = Math.floor((alter >= 65 ? 28 : 25) * q), halb = (G.aufbauAb + G.aufbauBis) / 2;
   const F = kfa ? `Dein Körperfett liegt ${k.grob ? 'geschätzt ' : k.mittel ? 'im Mittel der letzten Werte ' : ''}bei ${fmt(kfa, 1)} %. ` : '', messen = !kfa ? ' Mit deinem Körperfett entscheidet die App genauer als nur mit dem Gewicht.' : k.tage > 60 ? ' Schätz dein Körperfett mal wieder neu, der letzte Wert ist über zwei Monate alt.' : '';
   const bei = (p, w) => kfa ? `bei etwa ${p} % Körperfett` : `bei etwa ${w} kg`, erreicht = `Du hast dein Wunschgewicht von ${fmt(wunsch, 1)} kg erreicht`;
-  if (kg < z.normVon) return { modus: 'aufbau', text: 'Für deine Größe bist du sehr leicht. Zunehmen steht jetzt vorn. Hast du ungewollt abgenommen oder fällt dir das Essen schwer, geh damit bitte zum Arzt.' };
+  if (kg < z.normVon + (modus === 'aufbau' ? 1 : 0)) return { modus: 'aufbau', text: 'Für deine Größe bist du sehr leicht. Zunehmen steht jetzt vorn. Hast du ungewollt abgenommen oder fällt dir das Essen schwer, geh damit bitte zum Arzt.' };
   if (modus === 'abnehmen') {
     if (leicht) return { modus: kfa && kfa <= G.aufbauAb ? 'aufbau' : 'reko', text: 'Du bist für deine Größe schon leicht. Ein Defizit kostet dich jetzt vor allem Muskeln.' };
     if (alt && bmi < 27) return { modus: 'reko', text: `${F}${AB65}` };
     if (geschafft < 0) return { modus: 'halten', text: `${F}${erreicht}, jetzt passt Halten. Willst du weiter abnehmen, trag ein neues ein.` };
     // Messwerte schwanken, darum endet eine Phase in den ersten Wochen nur bei deutlichem Abstand
-    if (kfa ? kfa <= G.cutBis - (wochen < 4 ? 2 : 0) : kg <= mitte - (wochen < 4 ? 2 : 0)) return { modus: 'halten', text: `${F}Das Abnehmen ist geschafft. Jetzt zwei Wochen halten, danach kann der nächste Aufbau starten.` };
-    if (wochen >= 12) return { modus: 'halten', text: 'Du bist seit zwölf Wochen im Defizit. Mach zwei Wochen Pause zum Durchatmen, danach geht das Abnehmen weiter.' };
+    if (kfa ? kfa <= G.cutBis - (wochen < 4 ? 2 : 0) : kg <= mitte - (wochen < 4 ? 2 : 0)) return { modus: 'halten', text: wochen < 1 ? `${F}Du bist schon schlank genug, weiter abnehmen bringt dir jetzt wenig. Halten passt besser.` : `${F}Das Abnehmen ist geschafft. Jetzt zwei Wochen halten, danach kann der nächste Aufbau starten.` };
+    if (wochen >= 12) return { modus: 'halten', text: `Du bist seit ${wochen} Wochen im Defizit. Mach zwei Wochen Pause zum Durchatmen, danach geht das Abnehmen weiter.` };
     // Liegt das eigene Wunschgewicht davor, endet das Abnehmen dort
     const eigen = wunsch > 0 && wunsch < kg && (kfa && !alt || wunsch > (alt ? 27 * q : mitte)), ziel = eigen ? `bei deinem Wunschgewicht von ${fmt(wunsch, 1)} kg${kfa && !alt ? ` oder bei etwa ${G.cutBis} % Körperfett` : ''}` : alt ? `bei etwa ${Math.floor(27 * q)} kg` : bei(G.cutBis, mitte); return { modus, text: `${F}Das Abnehmen läuft, Schluss ist ${ziel}.${messen}`, weiter: [alt ? 'Rekomposition' : 'Halten', ziel] };
   }
@@ -250,17 +271,18 @@ export const QUELLEN = [
 
 /* ---------- Wöchentlicher Check-in ---------- */
 export function checkinFaellig(e, heute, erster) { // e: { letzter, tag }
-  const ab = e?.letzter || erster; return !!ab && abstand(ab, heute) >= 7;
+  const ab = [e?.letzter, erster].filter(Boolean).sort().at(-1); return !!ab && abstand(ab, heute) >= 7; // erster: Tag des letzten neuen Ziels. Auch danach vergeht erst eine Woche.
 }
 export function checkinText(v, modus, altes, neu) {
   const l = [];
-  if (v.einnahme) l.push(`Du hast im Schnitt ${fmt(v.einnahme)} kcal gegessen, gerechnet aus ${v.tage === 1 ? 'einem Tag' : `${v.tage} Tagen`}.`);
+  if (v.einnahme) l.push(`Du hast im Schnitt ${fmt(v.gegessen ?? v.einnahme)} kcal gegessen, gerechnet aus ${v.tage === 1 ? 'einem Tag' : `${v.tage} Tagen`}.`);
   if (v.kgWoche != null) l.push(Math.abs(v.kgWoche) < 0.05 ? 'Dein Gewicht ist stabil.' : `Dein Gewicht ${v.kgWoche > 0 ? 'steigt' : 'sinkt'} um ${fmt(Math.abs(v.kgWoche), 1)} kg pro Woche.`);
   else l.push(neu?.kind ? 'Für den Gewichtstrend braucht die App noch Einträge. Einmal pro Woche wiegen reicht.' : v.woche >= 3 ? 'Für den Gewichtstrend braucht die App noch ein paar Tage. Nach einem neuen Ziel, einer Pause oder dem Start mit Kreatin ändert sich zuerst das Wasser im Körper.' : 'Für den Gewichtstrend fehlen noch Einträge. Wieg dich mindestens dreimal pro Woche.');
   if (v.kcal) l.push(`Dein Verbrauch liegt bei etwa ${fmt(r10(v.kcal))} kcal${v.sicher === 'gut' ? '' : v.sicher === 'mittel' ? ', noch etwas unsicher' : ', das ist noch grob geschätzt'}.`);
   if (neu && altes) { const d = neu.kcal - altes.kcal; l.push(d ? `Darum ${d > 0 ? 'mehr' : 'weniger'}: ${fmt(Math.abs(d))} kcal ${d > 0 ? 'rauf' : 'runter'} für ${MODI[modus].name}.` : `Dein Ziel passt weiter zu ${MODI[modus].name}.`); }
   if (neu?.kind && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App unter 18 nicht vor, denn dein Körper wächst noch.');
   if (neu?.ab65 && altes && v.kcal && v.kcal * (1 + faktor(modus, 65)) < neu.kcal * 0.95) l.push('Weniger schlägt die App ab 65 nicht vor, solange du kein starkes Übergewicht hast.');
+  if (neu?.boden && altes && v.kgWoche > -0.2) l.push('Weniger schlägt die App nicht vor, sonst fehlt deinem Körper Energie. Nimmst du trotzdem nicht ab, fehlt beim Eintragen wahrscheinlich etwas.');
   return l;
 }
 // Ganz am Anfang gibt es noch keine laufende Phase. Wer für seine Größe eher leicht ist, baut dann besser gleich auf, statt mit Rekomposition zu warten.

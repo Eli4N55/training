@@ -1,6 +1,7 @@
 // Auswärts essen: häufige Gerichte mit üblichen Portionen, der Text für Claude und die ehrliche Spanne beim Schätzen.
 import { norm, naehr, addiere, MEHR } from './logik.js';
 import { EIN_BLOCK, block } from './coach.js';
+import { inEinheit } from './naehrwerte.js';
 
 // VORGABE: So viel Prozent kann eine Schätzung danebenliegen, wenn nichts anderes bekannt ist. OFFIZIELL: Werte einer Kette, die Claude auswendig kennt.
 // NAH: Weicht die Tabelle weiter ab, gilt erst mal Claudes Wert, denn im Restaurant kann die Soße fetter sein als in der Tabelle.
@@ -67,15 +68,15 @@ export const DAZU = ['Pommes', 'Cola oder Limo', 'Apfelschorle', 'Bier'].map(n =
 
 // Mehrere Zutaten zu einem Eintrag, damit das Tagebuch kurz bleibt. Fehlt eine Angabe bei mehr als einem Zehntel der Kalorien, bleibt sie unbekannt.
 export function alsEins(n, l, ca, q = l.every(x => x.q === 'bls') ? 'bls' : 'claude') {
-  const g = l.reduce((a, x) => a + x.g, 0), s = addiere(l.map(x => naehr(x.p, x.g))), je = v => Math.round(v / g * 1e4) / 100, p = { kcal: je(s.kcal), e: je(s.e), k: je(s.k), f: je(s.f) };
+  const g = Math.max(1, Math.round(l.reduce((a, x) => a + x.g, 0))), s = addiere(l.map(x => naehr(x.p, x.g))), je = v => Math.round(v / g * 1e4) / 100, p = { kcal: je(s.kcal), e: je(s.e), k: je(s.k), f: je(s.f) };
   for (const k of MEHR) if (s.ohne[k] <= s.kcal * 0.1) p[k] = je(s[k]);
-  return { n, marke: '', q, ref: '', eh: 'g', g: Math.round(g), p, ...(ca ? { ca } : {}) };
+  return { n, marke: '', q, ref: '', eh: 'g', g, p, ...(ca ? { ca } : {}) };
 }
 // Ein Gericht in der gewählten Größe als Eintrag fürs Tagebuch. map: Code zu Lebensmittel
 export function alsEintrag(g, stufe, map) {
   const f = (g.st[stufe] || g.st[g.std]).f, l = g.teile.map(x => ({ c: x.c, g: x.g * f, p: map.get(x.c).p, q: 'bls' }));
   if (l.length > 1) return alsEins(g.n, l, g.ca);
-  const { kcal, e, k, f: fett, ...mehr } = l[0].p; return { n: g.n, marke: '', q: 'bls', ref: l[0].c, eh: g.eh, g: Math.round(l[0].g), p: { kcal: kcal || 0, e: e || 0, k: k || 0, f: fett || 0, ...Object.fromEntries(Object.entries(mehr).filter(([, v]) => v != null)) }, ...(g.ca ? { ca: g.ca } : {}) };
+  const { kcal, e, k, f: fett, ...mehr } = g.eh === 'ml' ? inEinheit({ ...map.get(l[0].c), einheit: 'g' }, 'ml').p : l[0].p; return { n: g.n, marke: '', q: 'bls', ref: l[0].c, eh: g.eh, g: Math.round(l[0].g), p: { kcal: kcal || 0, e: e || 0, k: k || 0, f: fett || 0, ...Object.fromEntries(Object.entries(mehr).filter(([, v]) => v != null)) }, ...(g.ca ? { ca: g.ca } : {}) };
 }
 export const woraus = (g, stufe) => g.teile.length > 1 ? g.teile.map(x => `${x.n} ${Math.round(x.g * g.st[stufe].f / 5) * 5} g`).join(', ') : '';
 

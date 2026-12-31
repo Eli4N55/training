@@ -68,6 +68,10 @@ export const sortiert = ws => [...ws].filter(w => w.ende).sort((a, b) => a.datum
 // Eine Übung mit allen Sätzen aus einem Training. Sie kann zweimal darin stehen: gewechselt, einen Satz mit der anderen gemacht und wieder zurück.
 export const uebIn = (w, id) => { const l = w.ueb.filter(x => x.id === id); return l.length > 1 ? { ...l[0], saetze: l.flatMap(x => x.saetze) } : l[0]; };
 
+// Der Vergleich rechnet die Reserve mit. Angezeigt wird trotzdem kein Satz, wenn im selben Training ein anderer mit mindestens gleichem Gewicht und gleich vielen Wiederholungen da ist.
+export const stark = (u, a, b) => a.w >= b.w && (u.art === 'hilfe' ? (a.kg || 0) <= (b.kg || 0) : (a.kg || 0) >= (b.kg || 0));
+export const staerkster = (u, l, satz) => l.reduce((a, s) => s.ok && s.w > 0 && (!a || stark(u, s, a)) ? s : a, satz);
+
 export function verlauf(ws, u, gewichte = []) {
   const p = [];
   for (const w of sortiert(ws.filter(w => w.ueb.some(x => x.id === u.id)))) {
@@ -75,10 +79,13 @@ export function verlauf(ws, u, gewichte = []) {
     const kg = MITKOERPER.includes(u.art) ? koerpergewichtAm(gewichte, w.datum) : null;
     let best = null, satz = null;
     for (const s of e.saetze) { const r = satzWert(u, s, kg); if (r && (!best || r.v > best.v)) { best = r; satz = s; } }
-    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz, saetze: e.saetze.filter(s => s.ok), start: !!w.start0, leicht: w.phase === 'deload' || w.phase === 'einstieg' || !!e.schon, ...(w.phase === 'einstieg' ? { ein: true } : {}) });
+    if (best) p.push({ d: w.datum, v: best.v, e: best.e, satz: staerkster(u, e.saetze, satz), saetze: e.saetze.filter(s => s.ok), start: !!w.start0, leicht: w.phase === 'deload' || w.phase === 'einstieg' || !!e.schon, ...(w.phase === 'einstieg' ? { ein: true } : w.phase !== 'deload' && e.schon ? { schon: true } : {}) });
   }
   const e = p.length ? p[p.length - 1].e : 'kg';
-  return p.filter(x => x.e === e);
+  const l = p.filter(x => x.e === e); let v = null;
+  // Müde oder mit Muskelkater und trotzdem mindestens so stark wie davor: Dann zählt das Training ganz normal, auch im Momentum und im Rückblick
+  for (const x of l) { if (x.schon && v != null && x.v >= v) x.leicht = false; if (!x.leicht) v = x.v; }
+  return l;
 }
 
 export function aenderung(punkte) {
@@ -484,7 +491,7 @@ export function leseZutaten(l) {
     // Freiwillige Werte nur übernehmen, wenn sie möglich sind
     for (const [k, v, max] of [['b', z.ballaststoffe_100, 100], ['z', z.zucker_100, p.k], ['s', z.salz_100, 100], ['gf', z.gesaettigt_100, p.f]]) { const x = bereich(v, 0, max); if (x != null) p[k] = x; }
     // et: Werte vom Etikett oder von der Kette gelten vor der Tabelle, of: von der Kette, un: Claude ist sich nicht sicher
-    r.push({ n, g: Math.round(g), p: da ? p : null, ...(z.etikett === true || z.offiziell === true ? { et: true } : {}), ...(z.offiziell === true ? { of: true } : {}), ...(z.unsicher === true ? { un: true } : {}) });
+    r.push({ n, g: g < 20 ? Math.round(g * 10) / 10 : Math.round(g), p: da ? p : null, ...(z.etikett === true || z.offiziell === true ? { et: true } : {}), ...(z.offiziell === true ? { of: true } : {}), ...(z.unsicher === true ? { un: true } : {}) });
   }
   return r;
 }

@@ -54,7 +54,7 @@ export function zeichne(d) {
     d.best.slice(0, BESTMAX).concat(d.best.length > BESTMAX ? [`und ${d.best.length - BESTMAX} weitere`] : []).forEach((t, i) => schreib(t, RAND + 32, m.gold + 112 + i * 54, 34, HELL, { dick: 500, max: BREIT - 64 }));
   }
   d.ueb.slice(0, UEBMAX).forEach(([name, t], i) => {
-    const y = m.liste + i * 66 + 44, b = schreib(t, B - RAND, y, 34, LEISE, { dick: 500, an: 'right', max: BREIT * 0.6 }); schreib(name, RAND, y, 36, HELL, { dick: 500, max: BREIT - b - 28 });
+    const y = m.liste + i * 66 + 44; let tp = 34; schrift(tp, 500); while (tp > 20 && c.measureText(t).width > BREIT * 0.6) schrift(--tp, 500); const b = schreib(t, B - RAND, y, tp, LEISE, { dick: 500, an: 'right', max: BREIT * 0.6 }); schreib(name, RAND, y, 36, HELL, { dick: 500, max: BREIT - b - 28 });
     if (i < m.ueb - 1) { c.fillStyle = '#262b2f'; c.fillRect(RAND, y + 20, BREIT, 2); }
   });
   if (d.ueb.length > UEBMAX) schreib(`und ${d.ueb.length - UEBMAX} weitere`, RAND, m.liste + UEBMAX * 66 + 44, 34, LEISE, { dick: 500 });

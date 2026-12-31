@@ -171,7 +171,7 @@ export function erstelle({ ziele = [], tage, stufe = 'neu', ort = 'studio', aus 
         let stand = [[T[i].ueb, 0]]; for (let tief = 0; tief < 3; tief++) {
           const neu = []; for (const [l, c] of stand) l.forEach((p, j) => { if (p.ss || istKlein(p)) return; if (p.s > 2 && je !== 2) neu.push([l.map((x, q) => q === j ? { ...x, s: x.s - 1 } : x), c + (p.f ? 3 : 1)]); 
             // Zwei Übungen für denselben Muskel am selben Tag: Eine mit bis zu vier Sätzen reicht. Große Übungen bleiben immer.
-            const k = K.find(k => anteil(U(p.id), k) === 1), q = p.f || GROSS.has(p.id) || je === 2 ? -1 : l.findIndex((x, q) => q < j && !x.ss && !x.f && K.find(k => anteil(U(x.id), k) === 1) === k); if (k && q >= 0) { const s = Math.max(l[q].s, Math.min(4, l[q].s + p.s)); neu.push([l.filter(x => x !== p).map((x, i) => i === q ? { ...x, s } : x), c + 0.4]); } });
+            const k = K.find(k => anteil(U(p.id), k) === 1), q = p.f || GROSS.has(p.id) || je === 2 ? -1 : l.findIndex((x, q) => q < j && !x.ss && !x.f && K.find(k => anteil(U(x.id), k) === 1) === k); if (k && q >= 0) { const s = Math.max(l[q].s, Math.min(jung ? R.je : 4, l[q].s + p.s)); neu.push([l.filter(x => x !== p).map((x, i) => i === q ? { ...x, s } : x), c + 0.4]); } });
           stand = neu.filter(([l]) => { const w = saetzeJeTeil(T.map((t, j) => j === i ? { ueb: l } : t), map); return K.every((k, q) => w[k] >= mind[q]); });
           for (const [l, c] of stand) if (c < wert) { const x = mit(l, ids[0], 2); if (passtRein(x, T[i].ueb)) { best = [i, x]; wert = c; } }
         }

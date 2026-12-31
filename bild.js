@@ -104,11 +104,11 @@ export function mini(p, farbe) {
 }
 // Säulen für Kalorien pro Tag mit Ziellinie
 export function saeulen(id, t, { b = 360, h = 170, ziel }) {
-  const o = 14, u = 24, r = 46, max = Math.max(ziel || 0, ...t.map(x => x.v)) * 1.12 || 1, Y = v => o + (1 - v / max) * (h - o - u), w = (b - r) / t.length, sb = Math.min(20, w - 3);
+  const o = 14, u = 24, r = 46, max = Math.max(ziel || 0, ...t.map(x => Math.max(x.v, ziel && x.g || 0))) * 1.12 || 1, Y = v => o + (1 - v / max) * (h - o - u), w = (b - r) / t.length, sb = Math.min(20, w - 3);
   daten.set(id, { pt: t.map((q, i) => ({ x: i * w + w / 2, y: Y(q.v), q: { d: q.d, v: q.v, t: q.v ? '' : 'nichts eingetragen' } })), einheit: 'kcal', stellen: 0, b, h });
   return `<div class="diagramm" data-diagramm="${id}"><svg width="${b}" height="${h}" viewBox="0 0 ${b} ${h}" role="img" aria-label="Kalorien der letzten ${t.length} Tage"><line x1="0" x2="${b - r}" y1="${h - u}" y2="${h - u}" class="gitter"/>
     ${t.map((q, i) => q.v ? `<path d="M${(i * w + (w - sb) / 2).toFixed(1)} ${h - u}V${(Y(q.v) + 4).toFixed(1)}q0-4 4-4h${(sb - 8).toFixed(1)}q4 0 4 4V${h - u}z" fill="${!ziel ? 'var(--eg)' : Math.abs(q.v - (q.z || ziel)) <= (q.z || ziel) * 0.1 ? 'var(--eg)' : 'var(--eg2)'}"/>` : '').join('')}
-    ${ziel ? `<line x1="0" x2="${b - r}" y1="${Y(ziel).toFixed(1)}" y2="${Y(ziel).toFixed(1)}" class="ziellinie"/><text x="${b - r + 6}" y="${(Y(ziel) + 4).toFixed(1)}" class="achse">${L.fmt(ziel)}</text><text x="${b - r + 6}" y="${(Y(ziel) + 18).toFixed(1)}" class="achse">Ziel</text>` : ''}
+    ${ziel ? `<path d="M0 ${Y(t[0].g || ziel).toFixed(1)}${t.map((q, i) => `${i && q.g !== t[i - 1].g ? `V${Y(q.g || ziel).toFixed(1)}` : ''}H${((i + 1) * w).toFixed(1)}`).join('')}" fill="none" class="ziellinie"/><text x="${b - r + 6}" y="${(Y(ziel) + 4).toFixed(1)}" class="achse">${L.fmt(ziel)}</text><text x="${b - r + 6}" y="${(Y(ziel) + 18).toFixed(1)}" class="achse">Ziel</text>` : ''}
     <g class="faden" hidden><line y1="${o - 6}" y2="${h - u}" class="fadenlinie"/><circle r="5" fill="var(--text)" stroke="#000" stroke-width="2"/></g>
     ${t.map((q, i) => i % Math.ceil(t.length / 7) === 0 ? `<text x="${(i * w + w / 2).toFixed(1)}" y="${h - 6}" class="achse" text-anchor="middle">${L.KURZ[L.wtag(q.d)]}</text>` : '').join('')}</svg><p class="ablesen" aria-live="polite"></p></div>`;
 }
@@ -131,6 +131,6 @@ export function ablesen(el, clientX) {
   const g = el.querySelector('.faden'); g.removeAttribute('hidden');
   g.querySelector('line').setAttribute('x1', n.x); g.querySelector('line').setAttribute('x2', n.x);
   g.querySelector('circle').setAttribute('cx', n.x); g.querySelector('circle').setAttribute('cy', n.y);
-  const p = el.querySelector('.ablesen'), wert = document.createElement('b'); wert.textContent = `${L.fmt(n.q.v, d.stellen)} ${d.einheit}`;
+  const p = el.querySelector('.ablesen'), wert = document.createElement('b'); wert.textContent = `${L.fmt(n.q.m ?? n.q.v, d.stellen)} ${d.einheit}`;
   p.replaceChildren(wert, ` ${L.KURZ[L.wtag(n.q.d)]}, ${L.tagMonat(n.q.d)}${n.q.t ? `, ${n.q.t}` : ''}`);
 }
