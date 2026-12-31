@@ -238,7 +238,7 @@ export function nachregeln(saetze, j, T, g) {
   saetze.forEach((y, i) => {
     if (i <= j || y.ok || y.hand || y.folgt || y.kg !== x.kg) return;
     if (leichter) { y.kg0 = y.kg; y.kg = leichter.kg; y.w = leichter.w; n++; return; }
-    const ziel = Math.max(1, Math.min(y.plan ?? y.w, t - T) + Math.max(0, r - T - 1)); if (ziel !== y.w) { y.w = ziel; n++; }
+    let ziel = Math.max(1, Math.min(y.plan ?? y.w, t - T) + Math.max(0, r - T - 1)); if (g?.ruhig) ziel = Math.min(ziel, x.w); /* müde oder mit Muskelkater: nie mehr als im Satz davor */ if (ziel !== y.w) { y.w = ziel; n++; }
   });
   return n;
 }

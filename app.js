@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '3.2.4';
+const VERSION = '3.2.5';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -206,6 +206,7 @@ function mitBefinden(u, v, v0, n, p) {
     const y = v0.saetze[Math.min(i, v0.saetze.length - 1)]; if (x.kg == null || y.kg == null) return;
     if (n > 0 && last(x) > last(y)) { x.kg = y.kg; x.w = Math.min(y.w - n, T.wdhBei(u, v.basis, y.kg, i, v.rir, kgJetzt(), p)); } else if (x.kg === y.kg && (n > 0 ? x.w >= y.w : x.w <= y.w)) x.w = y.w - n;
     x.w = Math.min(Math.max(T.DECKEL, p.bis), Math.max(1, x.w));
+    const vor = v.saetze[i - 1]; if (n > 0 && vor?.kg === x.kg) x.w = Math.min(x.w, vor.w); // Müde wird es von Satz zu Satz nicht mehr
   });
 }
 // Und der Satz dazu: was heute gilt und was es sonst gewesen wäre
@@ -729,6 +730,7 @@ function kgSetzen(e, j, kg) {
   e.saetze.forEach((y, i) => {
     if (i < j || i > j && y.ok) return; const war = i > j ? y.kg : alt; if (i === j || war === alt || war == null) y.kg = kg; if (y.ok || y.kg !== kg || y.hand || y.folgt && x.hand || !e.basis) return; delete y.folgt;
     y.v0 ??= { kg: war, w: y.plan ?? y.w }; y.w = y.plan = kg === y.v0.kg ? y.v0.w : T.wdhBei(u, e.basis, kg, i, y.rir ?? zielRir(e), kgJetzt(), e);
+    const vor = e.saetze[i - 1]; if (vor?.kg === kg && vor.w > 0 && y.w > vor.w && (y.rir ?? 0) === (vor.rir ?? 0)) y.w = y.plan = vor.w; // Mit neuem Gewicht nie von Satz zu Satz mehr
   });
 }
 
@@ -2796,7 +2798,7 @@ function werteZeigen(n, tippt) {
   });
 }
 // Geschaffte Sätze zählen mit den Zahlen, die jetzt dort stehen: Die offenen danach richten sich neu, als wären sie gleich so eingetragen worden
-const nachgeregelt = e => { const u = U(e.id); if (ohneRir(u)) return 0; T.gewichtZurueck(e.saetze); return e.saetze.reduce((k, x, i) => x.ok && x.w > 0 && x.kg != null ? T.nachregeln(e.saetze, i, e.saetze.find((y, h) => h > i && !y.ok)?.rir ?? zielRir(e), { u, g: S.gew[e.id], koerper: kgJetzt(), von: e.von, bis: e.bis }) : k, 0); };
+const nachgeregelt = e => { const u = U(e.id); if (ohneRir(u)) return 0; T.gewichtZurueck(e.saetze); return e.saetze.reduce((k, x, i) => x.ok && x.w > 0 && x.kg != null ? T.nachregeln(e.saetze, i, e.saetze.find((y, h) => h > i && !y.ok)?.rir ?? zielRir(e), { u, g: S.gew[e.id], koerper: kgJetzt(), von: e.von, bis: e.bis, ruhig: e.schon }) : k, 0); };
 function satzGeaendert(n, j, tippt) {
   nachgeregelt(S.aktiv.ueb[n]); werteZeigen(n, tippt); scheibenNeu(n, j); aktivBald();
 }
