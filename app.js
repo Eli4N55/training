@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.15.1';
+const VERSION = '3.0.0';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -43,13 +43,13 @@ const tonnen = (kg, x = '') => { const t = fmt(kg / 1000, 1); return kg >= 50 ? 
 // Dunkel, hell oder wie das iPhone. Die Wahl liegt auch im localStorage, damit es beim Öffnen nicht erst schwarz aufblitzt.
 const hellSys = matchMedia('(prefers-color-scheme: light)');
 function lichtAn(w) {
-  const hell = w === 'hell' || w === 'auto' && hellSys.matches, d = document.documentElement.dataset; if (hell) d.licht = 'hell'; else delete d.licht; $('meta[name=theme-color]').content = hell ? '#ffffff' : '#000000';
+  const hell = w === 'hell' || w === 'auto' && hellSys.matches, d = document.documentElement.dataset; if (hell) d.licht = 'hell'; else delete d.licht; $('meta[name=theme-color]').content = hell ? '#f2f2f7' : '#000000';
   try { localStorage.setItem('licht', w); } catch { /* dann eben ohne */ }
 }
 try { lichtAn(localStorage.getItem('licht') || 'dunkel'); } catch { /* dunkel */ }
 hellSys.addEventListener('change', () => lichtAn(S.einst.licht || 'dunkel'));
 const LEER = () => ({
-  einst: { farbe: 'bunt', ton: true, wach: false, ziel: null, modus: null, auto: true, person: null, sicherung: null, weg: {}, zeit: 0, ss: false }, // zeit: Minuten je Training, 0 heißt egal
+  einst: { farbe: 'blau', ton: true, wach: false, ziel: null, modus: null, auto: true, person: null, sicherung: null, weg: {}, zeit: 0, ss: false }, // zeit: Minuten je Training, 0 heißt egal
   etappe: null, // Wunschgewicht mit Etappen, siehe etappen.js
   plan: null, versch: {}, kg: [], eigen: [], off: {}, mahl: [], eplan: null, ueig: [], unotiz: {}, uaus: [], aktiv: null, merk: {},
   suppl: SU.leer(), pausen: [], gut: {}, halb: {}, // halb: Antworten auf „Hast du alles eingetragen?“, siehe kalorien.js
@@ -108,6 +108,7 @@ function uebernimm(m) {
   if (!S.plan) { S.plan = { seit: iso(), tage: START_PLAN.tage.map(t => ({ ...t, ueb: t.ueb.map(([id, s]) => { const u = U(id); return { id, s, von: u.von, bis: u.bis, p: u.pause }; }) })) }; sichere('plan'); }
   // Bis Version 2.1.0 waren die Satzpausen kürzer
   if (!(S.einst.v >= 3)) { S.plan = pausenNeu(S.plan); S.einst.v = 3; if (m.size) { sichere('plan'); sichere('einst'); } }
+  if (!(S.einst.v >= 4)) { if (S.einst.farbe === 'bunt') S.einst.farbe = 'blau'; S.einst.v = 4; if (m.size) sichere('einst'); } // Im neuen Aussehen ist Blau der Anfang, Bunt kann man wieder wählen
   S.gut = JU.pruefe(S.gut); S.halb = K.halbPruefe(S.halb, iso()); alterAnwenden(!!m.size);
   document.documentElement.dataset.farbe = S.einst.farbe; lichtAn(S.einst.licht || 'dunkel');
 }
@@ -227,7 +228,9 @@ function vorgabe(u, l) {
 }
 const RICHTUNG = { mehr: 'auf', variante: 'auf', leichter: 'ab', stufe: 'auf', limit: 'auf', wdh: 'auf', weniger: 'ab', deload: 'ab' };
 // 3D-Vorschaubild, wird erst gezeichnet, wenn es zu sehen ist
-const fbild = (id0, k = 'fbild', ton = '', id = vorbild(id0)) => String(id).startsWith('ei-') ? (k === 'fbild' ? `<span class="fbild leer">${sym('hantel')}</span>` : '') : `<img class="${k}" data-figur="${id}" data-ton="${ton}" style="--f:${B.FIGURTON[regionVon(U(id))]}" alt="" src="${bildCache.get(`${id}|${k}|${ton}`) || LEERBILD}">`;
+// Der arbeitende Muskel leuchtet am Oberkörper in der gewählten Farbe, bei Blau, Bunt und Schwarz-Weiß im gewohnten Blau
+const WAHLTON = { gruen: '#3ed285', gelb: '#ffd23f', rot: '#ff6f66' }, wahlTon = u => regionVon(u) === 'o' && WAHLTON[S.einst.farbe] || '', figurTon = u => wahlTon(u) || B.FIGURTON[regionVon(u)];
+const fbild = (id0, k = 'fbild', ton0 = '', id = vorbild(id0), ton = ton0 || (String(id).startsWith('ei-') ? '' : wahlTon(U(id)))) => String(id).startsWith('ei-') ? (k === 'fbild' ? `<span class="fbild leer">${sym('hantel')}</span>` : '') : `<img class="${k}" data-figur="${id}" data-ton="${ton}" style="--f:${B.regionFarbe(regionVon(U(id)))}" alt="" src="${bildCache.get(`${id}|${k}|${ton}`) || LEERBILD}">`;
 const LEERBILD = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', bildCache = new Map(); let figurModul = null, beobachter = null, film = null;
 const figuren = () => figurModul ||= import('./figur.js').catch(e => { figurModul = null; throw e; });
 function figurBilder() {
@@ -249,7 +252,7 @@ function filmStopp() { film?.stopp(); film = null; }
 async function filmStart(id0) {
   const id = vorbild(id0);
   const c = $('.buehne canvas'); if (!c || c.dataset.an) return; c.dataset.an = 1; const u = U(id), E = erklaerung(id);
-  try { const F = await figuren(); if (!c.isConnected) return; filmStopp(); film = F.abspielen(c, id, u, B.FIGURTON[regionVon(u)], { beiTeil: (t, rund) => { const w = $('.buehne .wort'); if (w && E) w.textContent = rund ? E.hin : [E.hin, 'Kurz halten', E.zurueck, 'Kurz halten'][t]; }, beiEnde: () => { const k = $('[data-a=film-an]'); if (k) k.innerHTML = sym('spielen', 's'); } }); } catch (e) { console.warn(e); film = null; }
+  try { const F = await figuren(); if (!c.isConnected) return; filmStopp(); film = F.abspielen(c, id, u, figurTon(u), { beiTeil: (t, rund) => { const w = $('.buehne .wort'); if (w && E) w.textContent = rund ? E.hin : [E.hin, 'Kurz halten', E.zurueck, 'Kurz halten'][t]; }, beiEnde: () => { const k = $('[data-a=film-an]'); if (k) k.innerHTML = sym('spielen', 's'); } }); } catch (e) { console.warn(e); film = null; }
   if (!film) c.closest('.buehne').outerHTML = koerperKlein(u); else $('[data-a=film-an]').innerHTML = sym(film.spielt() ? 'pause' : 'spielen', 's');
 }
 const koerperKlein = u => { const v = Object.fromEntries([...u.prim.map(m => [m, 6]), ...u.sek.map(m => [m, 1.5])]); return `<div class="koerper">${KB.koerperBild(v, {}, figurArt())}</div>`; }, figurArt = () => ({ w: S.einst.person?.g === 'w' });
@@ -285,14 +288,14 @@ function heute() {
       <div class="paar">${dran.t.alt > L.wtag(h) ? `<button class="knopf zwei kl" data-a="legen" data-id="${dran.id}" data-w="${dran.t.alt}">Auf ${L.TAGE[dran.t.alt]} legen</button>` : `<button class="knopf zwei kl" data-a="verschieben" data-id="${dran.id}" data-mo="${L.montag(h)}">Verschieben</button>`}${auszeitKnopf(h)}</div>`) + uebVor(dran, h);
   } else k = held(fertig ? 'fertig' : 'ruhe', null, `${an && !fertig ? phasenMarke(ph.art, ph.nr) : ''}<h1>${fertig ? 'Training geschafft' : 'Heute ist Ruhetag'}</h1><p class="leise">${fertig ? `${esc(fertig.name)}, ${mehrzahl(satzZahl(fertig), 'Satz', 'Sätze')}. ` : ''}${next ? '' : 'Diese Woche ist nichts mehr geplant.'}</p>`, `${next ? naechsteZeile(next, h) : ''}${kannWeiter(fertig) ? `<button class="knopf zwei kl" style="width:100%;margin-bottom:10px" data-a="training-weiter" data-id="${fertig.id}">Weiter trainieren</button>` : ''}<div class="paar"><button class="knopf zwei kl" data-a="wahltraining">${fertig ? 'Noch ein Training' : 'Trotzdem trainieren'}</button>${auszeitKnopf(h)}</div>`);
   const naechste = !S.aktiv && pz?.bis && !dran && next ? `<section class="tafel naechst">${naechsteZeile(next, h)}</section>` : '', tl = S.einst.tipps === false ? [] : tipps(h), schritte = einrichten(), eilig = ['jung', 'planer', 'ziel'].includes(schritte[0]?.[0]);
-  return `<div class="kopf"><p class="tag">${L.langDatum(h)}</p><button class="rund" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button></div>${supplTafel(h, true)}
+  return `<div class="kopf kopfheute"><div><p class="datumklein">${L.langDatum(h)}</p><h1>Heute</h1></div><button class="rund voll" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button></div>${supplTafel(h, true)}
     ${wocheOben(h)}${rbKarte()}
     ${karte ? '' : zyklusFrage(ph) + einstiegTafel(ph)}${S.aktiv || !karte ? k : ''}${karte}${karte && gleich(g, next) ? '' : naechste}
     ${pinFrage()}${offen.length && !S.aktiv && !gleich(g, offen[0]) ? `<div class="hinweis warn" style="margin-top:12px">${esc(offen[0].t.name)} vom ${L.TAGE[L.wtag(offen[0].datum)]} ist noch offen.<div class="paar"><button class="knopf zwei kl" data-a="nachholen" data-id="${offen[0].id}">Heute nachholen</button><button class="knopf leer kl" data-a="auslassen" data-id="${offen[0].id}" data-mo="${L.montag(h)}">Auslassen</button></div></div>` : ''}
     <div class="unten">${momentumKurz()}${alterTafel(h)}${eilig ? schritteTafel(schritte) : ''}${essenKurz(h, tl)}${supplTafel(h)}${tippTafel(tl)}<div class="stand">${serienTafel(h)}</div><div class="eintr">${gewichtKurz(h)}${aktivKurz(h)}</div>${etAngebot()}${eilig ? '' : schritteTafel(schritte)}</div>${sicherungHinweis()}`;
 }
 const naechsteZeile = (x, h) => { const n = L.abstand(h, x.datum), u = x.t.ueb[0]; return `<button class="nzeile" data-a="naechst" data-id="${esc(x.id)}" data-w="${L.montag(x.datum)}">${u ? fbild(u.id) : `<i class="punkt" style="background:${B.regionFarbe(x.t.region)}"></i>`}<span><small>Als Nächstes: </small><b>${escN(x.t.name)}</b> ${n < 1 ? 'heute' : n === 1 ? 'morgen' : `am ${n > 6 ? L.tagMonat(x.datum) : L.TAGE[L.wtag(x.datum)]}`}</span>${sym('weiter', 's')}</button>`; };
-const held = (art, id, text, unten) => `<section class="held ${{ r: 'g' }[art] || art}">${B.scheibeGross()}${id ? fbild(id, 'heldbild', art === 'g' || art === 'r' ? '#1c5fff' : '#ffd23f') : ''}<div class="heldtext">${text.replace(/(<h1>(?:[^<]* )?)([^\s<>]{1,12} [^\s<>]{1,2})(?=( [a-zäöü]+)?<\/h1>)/, '$1<span class="ganz">$2</span>').replace(/\d+ (?:Übung|S[aä]tz)[a-zäöü]*/g, '<span class="ganz">$&</span>')}</div>${unten}</section>`; // „Unterkörper A“ und „21 Sätze“ brechen nicht mittendrin um
+const held = (art, id, text, unten) => `<section class="held ${{ r: 'g' }[art] || art}">${id ? fbild(id, 'heldbild', '') : ''}<div class="heldtext">${text.replace(/(<h1>(?:[^<]* )?)([^\s<>]{1,12} [^\s<>]{1,2})(?=( [a-zäöü]+)?<\/h1>)/, '$1<span class="ganz">$2</span>').replace(/\d+ (?:Übung|S[aä]tz)[a-zäöü]*/g, '<span class="ganz">$&</span>')}</div>${unten}</section>`; // „Unterkörper A“ und „21 Sätze“ brechen nicht mittendrin um
 
 /* ---------- Hantel: Woche und Training wählen ---------- */
 // V.wahl = { mo, id, d, a }: gezeigte Woche und gewählte Scheibe. Gilt nur an dem Tag, an dem getippt wurde, und nur bis ein Training beginnt oder endet.
@@ -364,7 +367,7 @@ const monatPlus = (m, r) => { const [j, k] = m.split('-').map(Number); return is
 function monatOben(h) {
   const x = gewaehlt(h), m = V.hm, [j, k] = m.split('-').map(Number), an = x?.d || V.htag || h, g = monatsGitter(m, an, 'htag');
   return `<div class="ziehbar" data-zieh="h"><div class="zeile"><h2>${L.MONATE[k - 1]} ${j}</h2>${V.wahl || V.htag ? '<button class="knopf zwei kl" data-a="hheute">Heute</button>' : ''}<button class="rund" data-a="hmonat" data-w="-1" aria-label="Voriger Monat">${sym('zurueck')}</button><button class="rund" data-a="hmonat" data-w="1" aria-label="Nächster Monat">${sym('weiter')}</button></div>
-    <div class="monat">${L.KURZ.map(t => `<span>${t}</span>`).join('')}${g.z.join('')}</div>${stufen('hstufe', 'm', [['w', 'Woche'], ['m', 'Monat']])}</div>${V.htag ? tagDetail(V.htag) : ''}${wahlJetzt(h) && !x && !S.aktiv || V.htag ? '<h2 class="wheute tag">Heute</h2>' : ''}`;
+    <div class="monat">${L.KURZ.map(t => `<span>${t}</span>`).join('')}${g.z.join('')}</div>${stufen('hstufe', 'm', [['w', 'Woche'], ['m', 'Monat']])}</div>${V.htag ? tagDetail(V.htag) : ''}${wahlJetzt(h) && !x && !S.aktiv || V.htag ? '<h2 class="wheute tag">Für heute</h2>' : ''}`;
 }
 function wocheOben(h) {
   if (V.hm) return monatOben(h);
@@ -372,8 +375,9 @@ function wocheOben(h) {
   const pfeil = (w, t, geht) => `<button class="rund" data-a="hwoche" data-w="${w}" aria-label="${t}" aria-describedby="wstand" ${geht ? '' : 'disabled'}>${sym(w < 0 ? 'zurueck' : 'weiter')}</button>`;
   // Am Ruhetag ist die Hantel nur halb so hoch, dann steht das Wichtige weiter oben. Beim Blättern bleibt sie so, damit nichts springt.
   const ruhe = !S.aktiv && !alleW().some(w => w.ende && !w.start0 && w.datum === h) && !wochenstand(diese).some(t => t.datum === h && !t.aus && !t.w);
-  return `<div class="ziehbar${ruhe ? ' flach' : ''}" data-zieh="h">${B.wochenhantel(l.map(x => ({ id: esc(x.id), kurz: L.KURZ[L.wtag(x.d)], region: x.region, lage: x.lage, an: x.id === v?.id, name: esc(`${mo === diese ? L.TAGE[L.wtag(x.d)] : L.langDatum(x.d)}, ${x.name}, ${LAGE[x.lage]}`) })))}
-    <div class="wzeile"><p id="wstand" class="${v ? 'gewaehlt' : ''}" tabindex="-1">${wochenText(l, mo, h, !!v)}</p>${v ? '<button class="knopf zwei kl" data-a="hheute">Heute</button>' : ''}${pfeil(-1, 'Woche zurück', mo > L.montag(ersterTag(h)))}${pfeil(1, 'Woche vor', mo < L.plus(diese, 364))}</div>${stufen('hstufe', 'w', [['w', 'Woche'], ['m', 'Monat']])}</div>${mo !== diese && !gewaehlt(h) && !S.aktiv ? '<h2 class="wheute tag">Heute</h2>' : ''}`;
+  const fert = l.filter(x => x.lage === 'fertig').length;
+  return `<div class="ziehbar wochekarte" data-zieh="h"><div class="hkopf"><p id="wstand" tabindex="-1"><b>${mo === diese ? 'Diese Woche' : `${L.tagMonat(mo)} bis ${L.tagMonat(L.plus(mo, 6))}`}</b><small>${mo > diese ? `${l.length} geplant` : `${fert} von ${l.length} Trainings`}</small></p>${v ? '<button class="knopf zwei kl" data-a="hheute">Heute</button>' : ''}${pfeil(-1, 'Woche zurück', mo > L.montag(ersterTag(h)))}${pfeil(1, 'Woche vor', mo < L.plus(diese, 364))}</div>
+    ${B.wochenhantel(l.map(x => ({ id: esc(x.id), kurz: L.KURZ[L.wtag(x.d)], region: x.region, lage: x.lage, an: x.id === v?.id, name: esc(`${mo === diese ? L.TAGE[L.wtag(x.d)] : L.langDatum(x.d)}, ${x.name}, ${LAGE[x.lage]}`) })))}${stufen('hstufe', 'w', [['w', 'Woche'], ['m', 'Monat']])}</div>${mo !== diese && !gewaehlt(h) && !S.aktiv ? '<h2 class="wheute tag">Für heute</h2>' : ''}`;
 }
 // Minuten, Sätze und Tonnen als Zahl und Wort. Unter 50 kg fehlt das Gewicht, nachgetragene Trainings haben keine Dauer.
 // Es zeigt nur das Training, kein Körpergewicht und kein Essen. Die Figur ist für alle gleich.
@@ -1132,7 +1136,7 @@ const liste = l => `<ul class="liste">${l.join('')}</ul>`, zeileKnopf = (a, t, u
 const BL = {
   rueck: p => rbBlatt(p),
   einstellungen() {
-    const e = S.einst, F = { bunt: '', kreide: '#f2efe6', blau: '#6ba3ff', gelb: '#ffc933', rot: '#ff6f66', gruen: '#3ed285' }, N = { bunt: 'Bunt, jeder Bereich hat seine Farbe', kreide: 'Weiß', blau: 'Blau', gelb: 'Gelb', rot: 'Rot', gruen: 'Grün' }, ph = phaseAm(iso());
+    const e = S.einst, F = { blau: '#0a84ff', gruen: '#30a14e', gelb: '#ffcc00', rot: '#e5392f', kreide: '', bunt: '' }, N = { bunt: 'Bunt, jeder Bereich hat seine Farbe', kreide: 'Schwarz-Weiß', blau: 'Blau', gelb: 'Gelb', rot: 'Rot', gruen: 'Grün' }, ph = phaseAm(iso());
     const an = (k, text, klein, wahr) => `<label class="schalter"><span>${text}${klein ? `<br><small class="leise">${klein}</small>` : ''}</span><input type="checkbox" data-i="${k}" ${wahr ? 'checked' : ''}></label>`, gruppe = (t, ...x) => `<section class="block"><h2>${t}</h2>${x.join('')}</section>`;
     return { t: 'Einstellungen', r: `<div class="einst">${versionZeile()}${gruppe('Essen und Körper', liste([
       ...(jugend() ? [zeileKnopf('blatt', 'Für dich und deine Eltern', `Was die App unter ${jugend() === 2 ? 16 : 18} anders macht`, 'data-w="jung"')] : []),
@@ -1152,7 +1156,7 @@ const BL = {
       an('abfrage', 'Vorher nach Befinden fragen', 'Muskelkater und Müdigkeit passen das Training an', e.abfrage !== false),
       an('ton', `Ton ${G.VIBRIERT ? 'und Vibrieren ' : ''}am Ende der Pause`, 'Auch bei der Uhr für Plank, nur bei offener App', e.ton),
       an('wach', 'Bildschirm anlassen', 'Braucht mehr Akku', e.wach))}
-    ${gruppe('Aussehen', `${segment('licht', e.licht || 'dunkel', [['dunkel', 'Dunkel'], ['hell', 'Hell'], ['auto', 'Wie iPhone']])}<p class="leise klein" style="margin:-8px 0 16px">Dunkel spart am meisten Akku.</p><div class="farben">${Object.entries(F).map(([k, c]) => `<button data-a="farbe" data-w="${k}" class="${k}" style="--c:${c}" aria-pressed="${e.farbe === k}" aria-label="${N[k]}"></button>`).join('')}</div>`,
+    ${gruppe('Aussehen', `${segment('licht', e.licht || 'dunkel', [['dunkel', 'Dunkel'], ['hell', 'Hell'], ['auto', 'Wie iPhone']])}<p class="leise klein" style="margin:-8px 0 16px">Dunkel spart am meisten Akku.</p><div class="farben">${Object.entries(F).map(([k, c]) => `<button data-a="farbe" data-w="${k}" class="${k}" style="--c:${c}" aria-pressed="${e.farbe === k}" aria-label="${N[k]}"></button>`).join('')}</div><p class="leise klein farbname">${N[e.farbe] || N.blau}</p>`,
       an('flammen', 'Flammen zeigen', 'Wie oft du am Stück dabei warst', e.flammen !== false),
       an('tipps', 'Empfehlungen zeigen', '', e.tipps !== false))}
     ${gruppe('Deine Daten', `<p class="leise">Alle Einträge liegen nur auf diesem Gerät. ${e.sicherung ? `Letzte Sicherung <b class="wann">${punkt(L.relativ(e.sicherung))}</b>` : 'Es gibt noch keine Sicherung.'}</p><div class="stapel"><button class="knopf" data-a="sichern">Sicherung speichern</button><label class="knopf zwei">Sicherung einspielen<input type="file" data-i="einspielen" accept=".json,application/json" hidden></label></div>`, liste([
@@ -1286,7 +1290,7 @@ const BL = {
     return { t: p.titel || 'Übung wählen', immer: ersatzLauf, r: `${ersatzTeil(p)}${tauscht(p) && p.emp?.length && !p.alles ? '' : `<div class="stapel"><label class="suche">${sym('lupe')}<input type="search" data-i="wsuche" value="${esc(p.q || '')}" placeholder="Gerät oder Muskel suchen" autocomplete="off" aria-label="Gerät oder Muskel suchen"></label>${gruppenChips('wgruppe', p.g || '')}${p.m ? `<div class="chips um">${chip('wmuskel', '', `Nur ${MUSKELN[p.m][0]}`, true)}</div>` : ''}</div><div id="wliste" style="margin-top:8px">${waehleListe(p)}</div><button class="knopf zwei" style="margin-top:14px" data-a="blatt" data-w="uebneu">Eigenes Gerät anlegen</button>`}` };
   },
   geraet({ id }) {
-    const u = U(id), l = L.letztes(ortW(id), id), eigen = S.ueig.some(x => x.id === id), aus = S.uaus.includes(id), E = erklaerung(vorbild(id), baby() || S.einst.person?.alter >= 60), g = S.gew[id] || {}, f = B.FIGURTON[regionVon(u)], frei = ohneRir(u), punkteL = (l, art) => l.map(x => `<li>${esc(x)}</li>`).join('');
+    const u = U(id), l = L.letztes(ortW(id), id), eigen = S.ueig.some(x => x.id === id), aus = S.uaus.includes(id), E = erklaerung(vorbild(id), baby() || S.einst.person?.alter >= 60), g = S.gew[id] || {}, f = figurTon(u), frei = ohneRir(u), punkteL = (l, art) => l.map(x => `<li>${esc(x)}</li>`).join('');
     return { t: u.name, r: `${E ? `<div class="buehne" style="--f:${f}"><canvas aria-label="3D-Animation: ${esc(u.name)}"></canvas><p class="wort" aria-hidden="true"></p><div class="film"><button data-a="film-seite" aria-label="Figur umdrehen">${sym('drehen', 's')}</button><button data-a="film-langsam" aria-pressed="false">Langsam</button><button data-a="film-an" aria-label="Animation anhalten oder abspielen">${sym('pause', 's')}</button></div></div>` : koerperKlein(u)}
       ${u.prim.length ? `<p class="legende" style="--f:${f}"><span><i></i>${muskelText(u)}</span>${u.sek.length ? `<span class="leise"><i style="opacity:.45"></i>hilft mit: ${u.sek.map(m => MUSKELN[m][0]).join(', ')}</span>` : ''}</p>` : ''}
       ${u.hinweis ? `<p style="margin-top:14px"><b>${esc(u.hinweis)}</b></p>` : ''}

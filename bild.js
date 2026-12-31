@@ -33,7 +33,8 @@ let flNr = 0; export const flamme = () => { const id = `fl${++flNr}`; return `<s
 export const symbol = (n, k = '') => `<svg class="sym ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
 // Oberkörper blau, Beine violett, Rumpf und ganzer Körper gelb. Rot ist frei für ein Minus. Dieselben Töne stehen in FIGURTON, in TON (koerper.js) und bei .held und data-bereich (style.css).
-const REGION = { o: 'var(--blau)', u: 'var(--violett)', r: 'var(--gelb)', g: 'var(--gelb)' };
+// Die Töne --ro, --ru und --rg richten sich nach der Farbe, die in den Einstellungen gewählt ist (style.css).
+const REGION = { o: 'var(--ro)', u: 'var(--ru)', r: 'var(--rg)', g: 'var(--rg)' };
 export const regionFarbe = r => REGION[r] || 'var(--stahl)';
 // Kräftige Töne für die 3D-Figur, passend zu den Scheibenfarben
 export const FIGURTON = { o: '#4f9dff', u: '#b07cff', r: '#ffc933', g: '#ffc933' };
@@ -61,7 +62,7 @@ export const scheibeGross = () => '<svg class="scheibegross" viewBox="0 0 300 30
 // l = [{ id, kurz, name, region, lage, an }], Texte kommen fertig maskiert an. Die Lage ist zugleich die Klasse für das Aussehen.
 export function wochenhantel(l) {
   const hoch = [94, 94, 81, 69, 59, 51, 44], alle = l.some(t => t.lage === 'fertig') && l.every(t => ['fertig', 'aus', 'frei'].includes(t.lage));
-  return `<div class="wochenhantel${l.length > 7 ? ' viele' : ''}" style="--n:${l.length}"><span class="griff"></span><div role="group" aria-label="Trainings der Woche">${l.map((t, i) => `<button data-a="scheibe" data-id="${t.id}" class="${t.lage}" style="--h:${hoch[Math.min(i, 6)]}%;--f:${regionFarbe(t.region)}${['g', 'r'].includes(t.region) ? ';--s:#000' : ''}" aria-pressed="${!!t.an}" aria-label="${t.name}"><i>${t.kurz}</i></button>`).join('')}${alle ? '<span class="klemme"></span>' : ''}</div></div>`;
+  return `<div class="wochenhantel${l.length > 7 ? ' viele' : ''}" style="--n:${l.length}"><span class="griff"></span><div role="group" aria-label="Trainings der Woche">${l.map((t, i) => `<button data-a="scheibe" data-id="${t.id}" class="${t.lage}" style="--h:${hoch[Math.min(i, 6)]}%;--f:${regionFarbe(t.region)}${{ o: ';--s:var(--so)', g: ';--s:var(--sg)', r: ';--s:var(--sg)' }[t.region] || ''}" aria-pressed="${!!t.an}" aria-label="${t.name}"><i>${t.kurz}</i></button>`).join('')}${alle ? '<span class="klemme"></span>' : ''}</div></div>`;
 }
 
 const SCH = { 25: ['var(--rot)', 30], 20: ['var(--blau)', 30], 15: ['var(--gelb)', 25], 10: ['var(--gruen)', 21], 5: ['var(--text)', 16], 2.5: ['#6a7075', 13], 1.25: ['#a4a9ad', 10] };
