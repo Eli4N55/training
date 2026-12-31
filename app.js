@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '3.1.0';
+const VERSION = '3.2.0';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -108,7 +108,8 @@ function uebernimm(m) {
   if (!S.plan) { S.plan = { seit: iso(), tage: START_PLAN.tage.map(t => ({ ...t, ueb: t.ueb.map(([id, s]) => { const u = U(id); return { id, s, von: u.von, bis: u.bis, p: u.pause }; }) })) }; sichere('plan'); }
   // Bis Version 2.1.0 waren die Satzpausen kürzer
   if (!(S.einst.v >= 3)) { S.plan = pausenNeu(S.plan); S.einst.v = 3; if (m.size) { sichere('plan'); sichere('einst'); } }
-  if (!(S.einst.v >= 4)) { if (S.einst.farbe === 'bunt') S.einst.farbe = 'blau'; S.einst.v = 4; if (m.size) sichere('einst'); } // Im neuen Aussehen ist Blau der Anfang, Bunt kann man wieder wählen
+  if (!(S.einst.v >= 4)) { if (S.einst.farbe === 'bunt') S.einst.farbe = 'blau'; S.einst.v = 4; if (m.size) sichere('einst'); }
+  if (!(S.einst.v >= 5)) { S.einst.farbe = { gelb: 'orange', bunt: 'blau' }[S.einst.farbe] || S.einst.farbe; S.einst.v = 5; if (m.size) sichere('einst'); } // Seit 3.2.0 gibt es acht Farben, jede in Abstufungen
   S.gut = JU.pruefe(S.gut); S.halb = K.halbPruefe(S.halb, iso()); alterAnwenden(!!m.size);
   document.documentElement.dataset.farbe = S.einst.farbe; lichtAn(S.einst.licht || 'dunkel');
 }
@@ -228,8 +229,8 @@ function vorgabe(u, l) {
 }
 const RICHTUNG = { mehr: 'auf', variante: 'auf', leichter: 'ab', stufe: 'auf', limit: 'auf', wdh: 'auf', weniger: 'ab', deload: 'ab' };
 // 3D-Vorschaubild, wird erst gezeichnet, wenn es zu sehen ist
-// Der arbeitende Muskel leuchtet am Oberkörper in der gewählten Farbe, bei Blau, Bunt und Schwarz-Weiß im gewohnten Blau
-const WAHLTON = { gruen: '#3ed285', gelb: '#ffd23f', rot: '#ff6f66' }, wahlTon = u => regionVon(u) === 'o' && WAHLTON[S.einst.farbe] || '', figurTon = u => wahlTon(u) || B.FIGURTON[regionVon(u)];
+// Der arbeitende Muskel leuchtet in der gewählten Farbe. Bei Schwarz-Weiß ist er weiß, im hellen Modus schwarz
+const WAHLTON = { blau: '#4f9dff', tuerkis: '#2fd0d6', gruen: '#3ed285', orange: '#ff9a3d', rot: '#ff6259', pink: '#ff6fae', lila: '#b07cff', kreide: '#ffffff' }, wahlTon = () => S.einst.farbe === 'kreide' && document.documentElement.dataset.licht === 'hell' ? '#1c1c1e' : WAHLTON[S.einst.farbe] || WAHLTON.blau, figurTon = u => wahlTon(u) || B.FIGURTON[regionVon(u)];
 const fbild = (id0, k = 'fbild', ton0 = '', id = vorbild(id0), ton = ton0 || (String(id).startsWith('ei-') ? '' : wahlTon(U(id)))) => String(id).startsWith('ei-') ? (k === 'fbild' ? `<span class="fbild leer">${sym('hantel')}</span>` : '') : `<img class="${k}" data-figur="${id}" data-ton="${ton}" style="--f:${B.regionFarbe(regionVon(U(id)))}" alt="" src="${bildCache.get(`${id}|${k}|${ton}`) || LEERBILD}">`;
 const LEERBILD = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', bildCache = new Map(); let figurModul = null, beobachter = null, film = null;
 const figuren = () => figurModul ||= import('./figur.js').catch(e => { figurModul = null; throw e; });
@@ -280,7 +281,7 @@ function heute() {
   const h = iso(), st = wochenstand(L.montag(h)), dran = st.find(t => t.datum === h && !t.aus && !t.w), fertig = alleW().find(w => w.ende && !w.start0 && w.datum === h), ph = phaseAm(h), an = S.zyk.an && S.zyk.start || ph.art === 'einstieg', pz = PS.am(S.pausen, h);
   const erster = alleW().reduce((a, w) => w.ende && !w.start0 && w.datum < a ? w.datum : a, '9999'), offen = ph.b ? [] : st.filter(t => t.datum < h && t.datum >= erster && !t.aus && !t.w), next = naechstes(dran ? L.plus(h, 1) : h), g = gewaehlt(h), karte = tagKarte(g, h, dran);
   let k;
-  if (S.aktiv) k = held(S.aktiv.region, S.aktiv.ueb[Math.max(0, V.offen)]?.id, `<h1>${esc(S.aktiv.name)} ${S.aktiv.bearb ? 'bearbeiten' : 'läuft'}</h1><p class="leise">${aktivStand()}</p>`, `<button class="knopf" data-a="fortsetzen">Weiter ${S.aktiv.bearb ? 'bearbeiten' : 'trainieren'}</button>${S.aktiv.bearb ? '' : `<button class="knopf zwei" style="margin-top:10px" data-a="verwerfen">${S.aktiv.wieder ? 'Änderungen verwerfen' : 'Training löschen'}</button>`}`);
+  if (S.aktiv) k = held(S.aktiv.region, S.aktiv.ueb[Math.max(0, V.offen)]?.id, `<h1>${esc(S.aktiv.name)} ${S.aktiv.bearb ? 'bearbeiten' : 'läuft'}</h1><p class="leise">${aktivStand()}</p><p class="gzeile leise"><b id="gesamt" role="timer" aria-label="Gesamtzeit">${gesamtText()}</b><span id="lauf">${laufText()}</span></p>`, `<button class="knopf" data-a="fortsetzen">Weiter ${S.aktiv.bearb ? 'bearbeiten' : 'trainieren'}</button>${S.aktiv.bearb ? '' : `<button class="knopf zwei" style="margin-top:10px" data-a="verwerfen">${S.aktiv.wieder ? 'Änderungen verwerfen' : 'Training löschen'}</button>`}`);
   else if (pz) k = auszeitHeld(pz, h, fertig);
   else if (dran) {
     const v = dran.t.ueb.map(p => ({ p, u: U(p.id), v: vorschlagFuer(p, dran.id, h) })), sz = v.reduce((a, x) => a + x.v.saetze.length, 0);
@@ -398,11 +399,12 @@ function wocheOben(h) {
 // Es zeigt nur das Training, kein Körpergewicht und kein Essen. Die Figur ist für alle gleich.
 async function teilVorschau(p) {
   const w = S.w.get(p.id), nr = V.teilNr = (V.teilNr || 0) + 1; if (!w) return; if (V.teil) URL.revokeObjectURL(V.teil.url); V.teil = null; $('[data-a=teil-los]').disabled = true;
-  await document.fonts?.ready; const l = TB.zeichne({ art: p.art, titel: w.name, tag: `${L.langDatum(w.datum)} ${w.datum.slice(0, 4)}`, koerper: KB.wege(), ...KB.fuerFreunde(KB.trainiert(w, UM)), werte: werteVomTraining(w), best: rekorde(w), ueb: w.ueb.filter(e => e.saetze.some(s => s.ok)).map(e => [U(e.id).name, `${mehrzahl(e.saetze.filter(s => s.ok).length, 'Satz', 'Sätze')}, ${besterSatz(w, e)}`]) });
+  await document.fonts?.ready; const l = TB.zeichne({ art: p.art, titel: w.name, tag: `${L.langDatum(w.datum)} ${w.datum.slice(0, 4)}`, dauer: w.nach || w.alt ? '' : dauer(w), farbe: S.einst.farbe === 'kreide' ? '#f2f2f7' : WAHLTON[S.einst.farbe] || WAHLTON.blau, koerper: KB.wege(), ...KB.fuerFreunde(KB.trainiert(w, UM)), werte: werteVomTraining(w), best: rekorde(w), ueb: w.ueb.filter(e => e.saetze.some(s => s.ok)).map(e => [U(e.id).name, `${mehrzahl(e.saetze.filter(s => s.ok).length, 'Satz', 'Sätze')}, ${besterSatz(w, e)}`]) });
   const b = l && await new Promise(ok => l.toBlob(ok, 'image/png')), z = $('.teilbild'); if (nr !== V.teilNr || !z) return; if (!b) return toast('Das Bild ließ sich nicht zeichnen.');
   V.teil = { url: URL.createObjectURL(b), datei: new File([b], `training-${w.datum}.png`, { type: 'image/png' }) }; z.src = V.teil.url; z.hidden = false; $('[data-a=teil-los]').disabled = false;
 }
-const werteVomTraining = w => { const min = Math.max(1, Math.round((w.ende - w.start) / 6e4)), n = satzZahl(w), kg = L.tonnage(w, UM), t = fmt(kg / 1000, 1); return [!w.nach && !w.alt && [fmt(min), min === 1 ? 'Minute' : 'Minuten'], [fmt(n), n === 1 ? 'Satz' : 'Sätze'], kg >= 50 && [t, t === '1' ? 'Tonne' : 'Tonnen']].filter(Boolean); };
+const werteReihe = l => `<div class="ewerte">${l.map(([z, t]) => `<p><b>${z}</b><span>${t}</span></p>`).join('')}</div>`;
+const werteVomTraining = w => { const min = Math.max(1, Math.round((w.ende - w.start) / 6e4)), n = satzZahl(w), kg = L.tonnage(w, UM), t = fmt(kg / 1000, 1); return [!w.nach && !w.alt && (min < 60 ? [fmt(min), min === 1 ? 'Minute' : 'Minuten'] : [`${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`, 'Stunden']), [fmt(n), n === 1 ? 'Satz' : 'Sätze'], kg >= 50 && [t, t === '1' ? 'Tonne' : 'Tonnen']].filter(Boolean); };
 const besterSatz = (w, e) => { const u = U(e.id), s = L.verlauf([w], u, S.kg)[0]?.satz || e.saetze.find(x => x.ok); return s ? satzText(u, s) : ''; };
 // Die große Karte zur gewählten Scheibe. Für das laufende Training und das, was heute dran ist, gibt es sie schon.
 function tagKarte(x, h, dran) {
@@ -565,7 +567,7 @@ function planAnsicht() {
   return `<div class="kopf"><h1>Plan</h1>${V.plan !== 'geraete' && S.plan.tage.length ? `<button class="knopf zwei kl auto" data-a="schieben">${sym('tausch', 's')}Verschieben</button>` : ''}</div>${segment('planteil', V.plan, [['kalender', 'Kalender'], ['wochenplan', 'Training'], ['geraete', 'Geräte']])}${{ kalender, wochenplan, geraete }[V.plan]()}`;
 }
 const modusName = m => m === 'aufbau' ? 'Aufbau (Kalorien)' : K.MODI[m]?.name || '';
-const PHASENFARBE = { normal: 'var(--gelb2)', over: 'var(--orange2)', peak: 'var(--rot2)', deload: 'var(--gruen2)', einstieg: 'var(--blau2)', pause: 'var(--leise)' };
+const PHASENFARBE = { normal: 'var(--ru)', over: 'var(--orange2)', peak: 'var(--ac2)', deload: 'var(--leise)', einstieg: 'var(--leise)', pause: 'var(--leise)' };
 const pausenName = b => b.krank ? 'Krank' : PS.ARTEN[b.teile.at(-1).art].name;
 // Was gilt in der Woche überwiegend?
 const wochenPhase = mo => { if (!S.pausen.length) return phaseAm(mo); const l = [0, 1, 2, 3, 4, 5, 6].map(i => phaseAm(L.plus(mo, i))), p = l.filter(x => x.art === 'pause'); return p.length > 3 ? p[0] : l.find(x => x.art === 'einstieg') || l.find(x => x.art !== 'pause'); };
@@ -681,7 +683,7 @@ async function starte(tagId, datum = iso(), form, kurz) {
 function trainingAnsicht() {
   if (fokusAn()) return fokusAnsicht(S.aktiv, V.offen);
   const a = S.aktiv, g = a.ueb.reduce((x, e) => x + e.saetze.length, 0);
-  return `<div class="kopf"><div><h1>${escN(a.name)}</h1><p class="leise" id="stand">${a.nach || a.bearb ? `<b class="wann">${L.langDatum(a.datum)}.</b> ` : ''}${aktivStand()}</p><p class="leise" id="lauf">${laufText()}</p></div>${a.bearb ? '' : `<button class="rund voll loeschen" data-a="verwerfen" aria-label="${a.wieder ? 'Änderungen verwerfen' : 'Training löschen'}">${sym('tonne')}</button>`}<button class="rund voll" data-a="pausieren" aria-label="Zur Übersicht">${sym('runter')}</button></div>
+  return `<div class="kopf"><div><h1>${escN(a.name)}</h1><p class="leise" id="stand">${a.nach || a.bearb ? `<b class="wann">${L.langDatum(a.datum)}.</b> ` : ''}${aktivStand()}</p><p class="leise gzeile"><b id="gesamt" role="timer" aria-label="Gesamtzeit">${gesamtText()}</b><span id="lauf">${laufText()}</span></p></div>${a.bearb ? '' : `<button class="rund voll loeschen" data-a="verwerfen" aria-label="${a.wieder ? 'Änderungen verwerfen' : 'Training löschen'}">${sym('tonne')}</button>`}<button class="rund voll" data-a="pausieren" aria-label="Zur Übersicht">${sym('runter')}</button></div>
     <div class="fort" aria-hidden="true"><i style="width:${g ? satzZahl(a) / g * 100 : 0}%"></i></div>
     <div class="phasen">${orteAn() ? ortKnopf(ortJetzt(), 'data-w="laeuft"') : ''}${a.phase && !a.bearb ? `<button class="phasenzeile" data-a="blatt" data-w="zyklus">${S.zyk.an && S.zyk.start && a.phase !== 'pause' ? phasenMarke(a.phase) : ''}<span>${akku(a.rir)}${reserveText(a.rir)}</span>${sym('weiter', 's')}</button>` : ''}${a.form && !a.bearb ? `<button class="phasenzeile form" data-a="form-auf" aria-label="Befinden: ${esc(BF.kurz(a.form))}">${sym('figur', 's')}<span>${esc(BF.kurz(a.form).replace(', kein Muskelkater', ''))}</span>${sym('weiter', 's')}</button>` : ''}</div>
     ${jugend() === 2 && !a.nach && !a.bearb ? `<p class="leise klein jungsatz">${JU.RUHIG.zuerst} ${JU.RUHIG.dabei}</p>` : ''}<div class="uebungen">${besetztTipp(a)}${uebungsListe(a.ueb, live(a) ? '' : wischTipp(a))}</div>
@@ -887,7 +889,7 @@ function naehrSchnitt() {
   return `<h3 style="margin-top:24px">Weitere Nährwerte im Schnitt</h3>${L.MEHR.some(k => !s.ohne[k]) ? `${NW.felder(s, richtAm(''))}<p class="leise klein" style="margin-top:14px">Es zählen nur Tage, an denen fast alle Angaben da sind.</p>` : '<p class="leise" style="margin-top:8px">Für Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren braucht die App drei Tage, an denen fast alle Angaben da sind.</p>'}`;
 }
 const essW = (d, h) => { const o = ohneKcal(); return L.essWoche(d, h, t => S.f.get(t)?.length ? o ? 1 : tagesSumme(t).kcal : null, t => o ? 0 : zielAm(t)?.kcal); };
-const essHilfe = '<p class="leise klein">Grün: höchstens 10&nbsp;% vom Ziel entfernt. Gelb: weiter&nbsp;weg.</p>', ESTUFEN = [['w', 'Woche'], ['m', 'Monat'], ['j', 'Jahr']];
+const essHilfe = '<p class="leise klein">Kräftig: höchstens 10&nbsp;% vom Ziel entfernt. Blass: weiter&nbsp;weg.</p>', ESTUFEN = [['w', 'Woche'], ['m', 'Monat'], ['j', 'Jahr']];
 const essMitte = l => { const v = l.filter(x => x.kcal > 0), m = k => v.reduce((a, x) => a + x[k], 0) / v.length; return v.length ? { n: v.length, kcal: m('kcal'), ziel: v.every(x => x.ziel) ? m('ziel') : 0, gut: v.filter(x => x.art === 'gut').length } : null; };
 function essMonatTage(m, h) { const l = []; let d = L.montag(`${m}-01`); while (d.slice(0, 7) <= m) { l.push(essW(d, h)); d = L.plus(d, 7); } return l; }
 function essKopf(t, k, wort, vor) { return `<div class="wkopf"><p><b>${t}</b>${k ? `<small>${k}</small>` : ''}</p><button class="rund" data-a="emonat" data-w="-1" aria-label="${wort} zurück">${sym('zurueck')}</button><button class="rund" data-a="emonat" data-w="1" aria-label="${wort} vor" ${vor ? '' : 'disabled'}>${sym('weiter')}</button></div>`; }
@@ -1121,7 +1123,7 @@ function vEssen() {
   const h = iso(), t = Array.from({ length: 14 }, (_, i) => { const d = L.plus(h, i - 13); return { d, ...tagesSumme(d) }; }), z = S.einst.ziel, da = t.filter(x => x.kcal > 0), voll = da.filter(x => x.d !== h), mit = voll.length ? voll : da, m = k => mit.reduce((a, x) => a + x[k], 0) / (mit.length || 1);
   if (!mit.length) return `${verbrauchTafel()}<section class="tafel"><p>In den letzten 14 Tagen ist nichts eingetragen.</p></section>`;
   if (ohneKcal()) return `<h2>Letzte 14 Tage</h2><div class="balken" style="margin-top:14px">${balken('Eiweiß im Schnitt', m('e'), jungEiweiss(), 'var(--blau)')}</div>${mitListe('naehrschnitt', naehrSchnitt)}`;
-  return `${verbrauchTafel()}<h2>Letzte 14 Tage</h2><p style="margin-top:8px"><span class="gross">${fmt(m('kcal'))}</span> <span class="leise">kcal pro Tag im Schnitt aus ${mehrzahl(mit.length, 'Tag', 'Tagen')}${voll.length && da.length > voll.length ? ', ohne heute' : ''}</span></p>${B.saeulen('kcal', t.map(x => ({ d: x.d, v: x.kcal, z: zielAm(x.d)?.kcal })), { b: breite(), ziel: z?.kcal })}${z ? '<p class="leise klein">Grün: höchstens 10 % vom Ziel entfernt.</p>' : ''}
+  return `${verbrauchTafel()}<h2>Letzte 14 Tage</h2><p style="margin-top:8px"><span class="gross">${fmt(m('kcal'))}</span> <span class="leise">kcal pro Tag im Schnitt aus ${mehrzahl(mit.length, 'Tag', 'Tagen')}${voll.length && da.length > voll.length ? ', ohne heute' : ''}</span></p>${B.saeulen('kcal', t.map(x => ({ d: x.d, v: x.kcal, z: zielAm(x.d)?.kcal })), { b: breite(), ziel: z?.kcal })}${z ? '<p class="leise klein">Kräftig: höchstens 10 % vom Ziel entfernt.</p>' : ''}
     <div class="balken" style="margin-top:18px">${balken('Eiweiß im Schnitt', m('e'), z?.e, 'var(--blau)')}${balken('Kohlenhydrate im Schnitt', m('k'), z?.k, 'var(--gelb)')}${balken('Fett im Schnitt', m('f'), z?.f, 'var(--rot)')}</div>${mitListe('naehrschnitt', naehrSchnitt)}`;
 }
 
@@ -1151,7 +1153,7 @@ const liste = l => `<ul class="liste">${l.join('')}</ul>`, zeileKnopf = (a, t, u
 const BL = {
   rueck: p => rbBlatt(p),
   einstellungen() {
-    const e = S.einst, F = { blau: '#0a84ff', gruen: '#30a14e', gelb: '#ffcc00', rot: '#e5392f', kreide: '', bunt: '' }, N = { bunt: 'Bunt, jeder Bereich hat seine Farbe', kreide: 'Schwarz-Weiß', blau: 'Blau', gelb: 'Gelb', rot: 'Rot', gruen: 'Grün' }, ph = phaseAm(iso());
+    const e = S.einst, F = { blau: '#0a84ff', tuerkis: '#12a5ad', gruen: '#30a14e', orange: '#ff8a1f', rot: '#e5392f', pink: '#e8438a', lila: '#8f55e8', kreide: '' }, N = { blau: 'Blau', tuerkis: 'Türkis', gruen: 'Grün', orange: 'Orange', rot: 'Rot', pink: 'Pink', lila: 'Lila', kreide: 'Schwarz-Weiß' }, ph = phaseAm(iso());
     const an = (k, text, klein, wahr) => `<label class="schalter"><span>${text}${klein ? `<br><small class="leise">${klein}</small>` : ''}</span><input type="checkbox" data-i="${k}" ${wahr ? 'checked' : ''}></label>`, gruppe = (t, ...x) => `<section class="block"><h2>${t}</h2>${x.join('')}</section>`;
     return { t: 'Einstellungen', r: `<div class="einst">${versionZeile()}${gruppe('Essen und Körper', liste([
       ...(jugend() ? [zeileKnopf('blatt', 'Für dich und deine Eltern', `Was die App unter ${jugend() === 2 ? 16 : 18} anders macht`, 'data-w="jung"')] : []),
@@ -1336,7 +1338,7 @@ const BL = {
   training({ id }) {
     const w = S.w.get(id); if (!w) return { t: 'Training', r: '' };
     const to = L.tonnage(w, UM), rk = rekorde(w);
-    return { t: w.name, r: `${flammeNeu()}<p class="tag">${L.langDatum(w.datum)}</p><p class="leise">${w.nach || w.alt ? '' : `${dauer(w)}, `}${mehrzahl(satzZahl(w), 'Satz', 'Sätze')}${tonnen(to)}.</p>${orteAn() ? `<p style="margin-top:12px">${ortKnopf(O.vonW(w, S.einst.orte), `data-id="${esc(id)}"`)}</p>` : ''}${w.phase && w.phase !== 'pause' ? `<p style="margin-top:12px">${phasenMarke(w.phase)}</p>` : ''}${w.form ? `<p class="leise" style="margin-top:10px">Vorher: ${esc(BF.kurz(w.form))}</p>` : ''}
+    return { t: w.name, r: `${flammeNeu()}<p class="tag">${L.langDatum(w.datum)}</p>${werteReihe(werteVomTraining(w))}${orteAn() ? `<p style="margin-top:12px">${ortKnopf(O.vonW(w, S.einst.orte), `data-id="${esc(id)}"`)}</p>` : ''}${w.phase && w.phase !== 'pause' ? `<p style="margin-top:12px">${phasenMarke(w.phase)}</p>` : ''}${w.form ? `<p class="leise" style="margin-top:10px">Vorher: ${esc(BF.kurz(w.form))}</p>` : ''}
       ${rk.length ? `<div class="hinweis" style="margin-top:14px"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<ul class="liste block">${w.ueb.filter(e => e.saetze.some(s => s.ok)).map((e, i, l) => { const u = U(e.id), n = naechsteVorgabe(w, e.id); return `<li class="${ssKlasse(l, i)}"><button class="r" data-a="tauf" aria-expanded="false">${fbild(e.id)}<span class="t">${ssMarke(l, i)}${esc(u.name)}<span>${e.saetze.filter(s => s.ok).map(s => satzText(u, s)).join(', ')}${ohneRir(u) ? '' : (z => z.length ? ` <span class="ganz">${akku(z.reduce((x, y) => x + y, 0) / z.length)}${AB.reserveWort(Math.round(z.reduce((x, y) => x + y, 0) / z.length))}</span>` : '')(e.saetze.filter(s => s.ok).map(s => satzRir(e, s)).filter(x => x != null))}</span>${n ? `<span>Nächstes Mal: <b style="color:var(--text)">${n}</b></span>` : ''}</span>${sym('runter', 's')}</button><div class="tinhalt" hidden>${e.saetze.filter(s => s.ok).map((s, j) => `<p><span>Satz ${j + 1}</span><b>${satzMit(u, s)}</b><span class="ganz">${ohneRir(u) ? '' : `${akku(satzRir(e, s))}${AB.reserveWort(satzRir(e, s))} in Reserve`}</span></p>`).join('')}<div class="chips um"><button class="chip" data-a="bearbeiten" data-id="${id}" data-n="${w.ueb.indexOf(e)}">Ändern oder wechseln</button><button class="chip" data-a="geraet" data-id="${e.id}">Ausführung</button></div></div></li>`; }).join('')}</ul>${w.ohne?.length ? `<p class="leise klein" style="margin-top:12px">Ohne Werte aus der alten App: ${w.ohne.map(x => esc(U(x.id).name)).join(', ')}.</p>` : ''}
       <div class="stapel block">${V.blatt.at(-1)?.typ === 'training' ? `<button class="knopf zwei" data-a="bild-teilen" data-id="${id}">Als Bild teilen</button>` : ''}${kannWeiter(w) && !S.aktiv ? `<button class="knopf" data-a="training-weiter" data-id="${id}">Weiter trainieren</button>` : ''}<button class="knopf zwei" data-a="bearbeiten" data-id="${id}">Bearbeiten</button><button class="knopf weg" data-a="training-weg" data-id="${id}">Training löschen</button></div>` };
   },
@@ -1361,7 +1363,7 @@ const BL = {
   },
   fertig() {
     const w = S.aktiv, n = satzZahl(w), g = w.ueb.reduce((a, e) => a + e.saetze.length, 0), rk = rekorde(w), to = L.tonnage(w, UM);
-    return { t: w.bearb ? 'Änderungen speichern' : 'Training beenden', r: `<p><span class="gross">${n}</span> <span class="leise">von ${g} Sätzen${tonnen(to, ' bewegt')}${w.nach || w.bearb ? '' : `, ${dauer({ start: w.start, ende: endeVon(w) })}`}</span></p>${n < g ? '<p class="leise" style="margin-top:12px">Offene Sätze werden nicht gespeichert.</p>' : ''}${rk.length ? `<div class="hinweis block"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<button class="knopf weg" style="margin-top:28px" data-a="verwerfen">${w.bearb || w.wieder ? 'Änderungen verwerfen' : 'Training löschen'}</button>`, f: `<div class="stapel"><button class="knopf" data-a="speichern-training" ${n ? '' : 'disabled'}>Training speichern</button><button class="knopf zwei" data-a="zu">Weiter ${w.bearb ? 'bearbeiten' : 'trainieren'}</button></div>` };
+    return { t: w.bearb ? 'Änderungen speichern' : 'Training beenden', r: `${werteReihe([...(w.nach || w.bearb ? [] : [[gesamtText(w) || werteVomTraining({ ...w, ende: endeVon(w) })[0][0], 'Gesamtzeit']]), [`${n}<small> von ${g}</small>`, 'Sätze'], ...(to >= 50 ? [[fmt(to / 1000, 1), 'Tonnen']] : [])])}${n < g ? '<p class="leise" style="margin-top:12px">Offene Sätze werden nicht gespeichert.</p>' : ''}${rk.length ? `<div class="hinweis block"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<button class="knopf weg" style="margin-top:28px" data-a="verwerfen">${w.bearb || w.wieder ? 'Änderungen verwerfen' : 'Training löschen'}</button>`, f: `<div class="stapel"><button class="knopf" data-a="speichern-training" ${n ? '' : 'disabled'}>Training speichern</button><button class="knopf zwei" data-a="zu">Weiter ${w.bearb ? 'bearbeiten' : 'trainieren'}</button></div>` };
   },
   kraft({ id }) {
     const u = U(id), ab = L.plus(iso(), -SPANNEN[V.spanne][1]), alle = (g => L.verlauf(g.ws, u, S.kg))(O.getrennt(alleW(), UM, S.einst.orte)).filter(x => x.d >= ab), p = alle.filter(x => !x.leicht), a = L.aenderung(p), e = p.at(-1)?.e || 'kg';
@@ -2524,16 +2526,23 @@ const dauerVon = l => D.minuten(mitMinuten(l), U, tempoJetzt()), dauerText = (l,
 
 /* ---------- Uhr im Kopf ---------- */
 // Wie lange schon und wie lange noch. Nach 45 Minuten ohne Satz hat wohl jemand das Beenden vergessen, dann steht hier nichts. Ist noch Cardio offen, zählt dessen Zeit dazu.
+const uhrRuht = a => { const jetzt = Date.now(), lang = Math.max(0, ...(a?.ueb || []).flatMap(e => U(e.id).art === 'cardio' ? e.saetze.map(s => s.ok ? 0 : s.w || 0) : [])); return !a || a.nach || a.bearb || jetzt < a.start || jetzt - Math.max(a.start, a.letzt || 0) > 27e5 + lang * 6e4; };
 function laufText(a = S.aktiv) {
-  const jetzt = Date.now(), lang = () => Math.max(0, ...a.ueb.flatMap(e => U(e.id).art === 'cardio' ? e.saetze.map(s => s.ok ? 0 : s.w || 0) : [])); if (!a || a.nach || a.bearb || jetzt < a.start || jetzt - Math.max(a.start, a.letzt || 0) > 27e5 + lang() * 6e4) return '';
-  const offen = D.offenSek(a.ueb, U), noch = offen ? D.runden((offen + (satzZahl(a) ? 0 : D.SEK.start)) * tempoJetzt() + Math.max(0, (V.timer?.ende || 0) - jetzt) / 1000) : 0;
-  return jetzt - a.start < 3e4 ? noch ? `Dauert etwa ${noch} Min.` : '' : `Seit ${dauer({ start: a.start, ende: jetzt })}${noch ? `, noch etwa ${noch}` : ''}`;
+  if (uhrRuht(a)) return '';
+  const offen = D.offenSek(a.ueb, U), noch = offen ? D.runden((offen + (satzZahl(a) ? 0 : D.SEK.start)) * tempoJetzt() + Math.max(0, (V.timer?.ende || 0) - Date.now()) / 1000) : 0;
+  return noch ? `noch etwa ${noch} Min.` : '';
 }
-// Höchstens einmal pro Minute und nur, solange das Training offen und zu sehen ist. Sonst läuft nichts.
+// Die Gesamtzeit seit dem Start: 12:34, ab einer Stunde 1:02:34
+function gesamtText(a = S.aktiv) {
+  if (uhrRuht(a)) return ''; const n = Math.floor((Date.now() - a.start) / 1000), z = x => String(x).padStart(2, '0'), h = Math.floor(n / 3600);
+  return h ? `${h}:${z(Math.floor(n / 60) % 60)}:${z(n % 60)}` : `${Math.floor(n / 60)}:${z(n % 60)}`;
+}
+// Einmal pro Sekunde und nur, solange die Zeit wirklich zu sehen ist. Sonst läuft nichts.
 let laufTakt;
 function laufUhr() {
-  clearTimeout(laufTakt); const el = $('#lauf'), a = S.aktiv; if (!el || !a || document.hidden) return;
-  const t = laufText(a); if (el.textContent !== t) el.textContent = t; if (t) laufTakt = setTimeout(laufUhr, 60050 - (Date.now() - a.start + 3e4) % 6e4);
+  clearTimeout(laufTakt); const el = $('#gesamt'), l = $('#lauf'), a = S.aktiv; if (!el || !a || document.hidden) return;
+  const t = gesamtText(a); if (el.textContent !== t) el.textContent = t; if (l && (!t || t.endsWith(':00'))) { const x = laufText(a); if (l.textContent !== x) l.textContent = x; }
+  if (t) laufTakt = setTimeout(laufUhr, 1005 - (Date.now() - a.start) % 1000);
 }
 document.addEventListener('visibilitychange', laufUhr);
 
@@ -2774,7 +2783,7 @@ function fokusAnsicht(a, i) {
   const l = a.ueb, e = l[i], u = U(e.id), A0 = ARTEN[u.art], p = SS.partner(l, i); if (satzAuf(e) < 0) V.satz = { l: e.saetze, j: e.saetze.length - 1 };
   const j = satzAuf(e), x = e.saetze[j], v = T.bezug(ortW(e.id), e.id, a.tag, a.datum, a.id), zuletzt = v && !v.start && L.letztes(ortW(e.id), e.id, a.id)?.datum === v.datum, g = l.reduce((k, y) => k + y.saetze.length, 0);
   const teil = y => y.saetze.filter(s => s.ok).length / y.saetze.length * 100, stange = u.art === 'seite' || A0.stange;
-  return `<div class="ftop"><div><b>${esc(a.name)}</b><small>${satzZahl(a)} von ${g} Sätzen<span id="lauf">${laufText()}</span></small></div><button data-a="ueb-zu" aria-label="Alle Übungen zeigen">Liste${sym('runter', 's')}</button></div>
+  return `<div class="ftop"><div><b>${esc(a.name)}</b><small>${satzZahl(a)} von ${g} Sätzen</small></div><p class="gzeit"><b id="gesamt" role="timer" aria-label="Gesamtzeit">${gesamtText()}</b><small id="lauf">${laufText()}</small></p><button data-a="ueb-zu" aria-label="Alle Übungen zeigen">Liste${sym('runter', 's')}</button></div>
     <div class="fuebs">${l.map((y, n) => `<button data-a="ueb-los" data-n="${n}" ${n === i ? 'aria-current="step"' : ''} aria-label="Übung ${n + 1} von ${l.length}: ${esc(U(y.id).name)}${AB.offen(y) ? '' : ', fertig'}"><i><i style="width:${teil(y)}%"></i></i></button>`).join('')}</div>
     <div class="fokus"><div class="uebung fkopf"><div class="zeile"><div><button data-a="oeffnen" data-n="${i}" aria-expanded="true"><h2>${esc(u.name)}</h2></button><p class="leise klein fziel">${GRUPPEN[u.gruppe]}${u.art === 'cardio' ? '' : `, Ziel ${e.von} bis ${e.bis} ${A0.wdh || 'Wdh.'}`}</p><p class="leise klein fvor">${v ? `${v.start ? 'Startwert' : zuletzt ? 'Letztes Mal' : `Zum Vergleich ${L.relativ(v.datum)}`}: <b class="wann">${v.saetze.map(s => `<span class="ganz">${satzText(u, s)}</span>`).join(', ')}</b>` : esc(u.hinweis)}</p></div><button class="filmknopf" data-a="geraet" data-id="${e.id}" aria-label="Ausführung von ${esc(u.name)} ansehen">${fbild(e.id)}<i>${sym('spielen')}</i></button><div class="fmehr"><button class="rund" data-a="ueb-menue" data-n="${i}" aria-label="Mehr zu ${esc(u.name)}">${sym('punkte')}</button><button class="rund voll" data-a="ueb-tausch" data-n="${i}" aria-label="Übung wechseln">${sym('tausch')}</button></div></div></div>
     <div class="finfo">${p < 0 ? '' : ssKopf(l, i)}${uhrRest(l)}${p < 0 ? '' : ssRest(l, p)}${e.saetze.map((y, k) => uhrZeile(u, e, i, k)).join('')}

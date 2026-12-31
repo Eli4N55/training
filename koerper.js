@@ -139,7 +139,8 @@ const GEMEINT = { sv: 'Schultern', ss: 'Schultern', sh: 'Schultern', la: 'Rücke
 export function fuerFreunde(t) { const da = t.haupt.length ? t.haupt : t.hilft, l = Object.keys(MUSKELN).flatMap(k => da.filter(x => x.k === k)); return { rot: l.map(x => x.k), namen: l.length ? [...new Set(l.map(x => GEMEINT[x.k] || x.name))] : t.cardio }; }
 
 /* ---------- Farben ---------- */
-export const TON = { o: ['#26467a', '#2d68cc', '#4a90ff', '#83c8ff'], r: ['#57450f', '#94711a', '#dba31e', '#ffde66'], u: ['#47307a', '#6d45c2', '#9f68ff', '#d3adff'] };
+const STUFEN = ['var(--m1)', 'var(--m2)', 'var(--m3)', 'var(--m4)'];
+export const TON = { o: STUFEN, r: STUFEN, u: STUFEN };
 // Für die Erklärung unter der Figur: je Körperteil ein Streifen von dunkel (wenig) bis hell (Plan geschafft)
 export const FARBSTUFEN = Object.fromEntries(Object.entries(TON).map(([r, t]) => [r, `linear-gradient(90deg, ${t.map((f, i) => `${f} ${i * 25}% ${i * 25 + 25}%`).join(', ')})`]));
 const GRUND = 'var(--kgrund, #171b1e)', RAND = 'var(--krand, #3a4146)', RUHE = 'var(--kruhe, #2a3035)', NEBEN = 'var(--kneben, #20252a)';

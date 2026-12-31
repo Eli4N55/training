@@ -29,16 +29,16 @@ const P = {
   waage: 'M5.5 5h13A1.5 1.5 0 0 1 20 6.5v11a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5v-11A1.5 1.5 0 0 1 5.5 5zM8 10.5a5.5 5.5 0 0 1 8 0l-2 2a2.8 2.8 0 0 0-4 0zM12 11l1-2',
 };
 // Die brennende Flamme, von Rot nach Gelb und innen hell. Erloschen bleibt sie ein Umriss wie jedes andere Symbol.
-let flNr = 0; export const flamme = () => { const id = `fl${++flNr}`; return `<svg class="sym brennt" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop stop-color="#ff5f4d"/><stop offset=".55" stop-color="#ff8a3d"/><stop offset="1" stop-color="#ffb03a"/></linearGradient></defs><path d="${P.flamme}" fill="url(#${id})" stroke="none"/><path d="M12.3 13c.3 1.6-2.2 2.5-2.2 4.7 0 1.3 1 2.3 2.2 2.3s2.2-1 2.2-2.3c0-1.9-1.8-2.9-2.2-4.7z" fill="#ffe27a" stroke="none"/></svg>`; };
+let flNr = 0; export const flamme = () => { const id = `fl${++flNr}`; return `<svg class="sym brennt" viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="${id}" x2="0" y2="1"><stop style="stop-color:var(--fl1)"/><stop offset=".55" style="stop-color:var(--fl2)"/><stop offset="1" style="stop-color:var(--fl3)"/></linearGradient></defs><path d="${P.flamme}" fill="url(#${id})" stroke="none"/><path d="M12.3 13c.3 1.6-2.2 2.5-2.2 4.7 0 1.3 1 2.3 2.2 2.3s2.2-1 2.2-2.3c0-1.9-1.8-2.9-2.2-4.7z" style="fill:var(--fl4)" stroke="none"/></svg>`; };
 export const symbol = (n, k = '') => `<svg class="sym ${k}" viewBox="0 0 24 24" aria-hidden="true"><path d="${P[n]}"/></svg>`;
 
-// Oberkörper blau, Beine violett, Rumpf und ganzer Körper gelb. Rot ist frei für ein Minus. Dieselben Töne stehen in FIGURTON, in TON (koerper.js) und bei .held und data-bereich (style.css).
+// Alles eine Farbe in Abstufungen: Oberkörper kräftig, Unterkörper hell, Rumpf und ganzer Körper dunkel. Rot ist frei für Warnungen und ein Minus.
 // Die Töne --ro, --ru und --rg richten sich nach der Farbe, die in den Einstellungen gewählt ist (style.css).
 const REGION = { o: 'var(--ro)', u: 'var(--ru)', r: 'var(--rg)', g: 'var(--rg)' };
 export const regionFarbe = r => REGION[r] || 'var(--stahl)';
 // Kräftige Töne für die 3D-Figur, passend zu den Scheibenfarben
 export const FIGURTON = { o: '#4f9dff', u: '#b07cff', r: '#ffc933', g: '#ffc933' };
-export const AMPEL = { gruen: 'var(--gruen2)', gelb: 'var(--gelb2)', rot: 'var(--rot2)', grau: 'var(--stahl)' };
+export const AMPEL = { gruen: 'var(--gruen2)', gelb: 'var(--gelb2)', rot: 'var(--schwach)', grau: 'var(--stahl)' };
 
 /* ---------- Ring, Netz, Hantelscheibe ---------- */
 export function ring(w, { g = 76, s = 8, f = 'var(--akzent)', mitte = '' } = {}) {
@@ -62,7 +62,7 @@ export const scheibeGross = () => '<svg class="scheibegross" viewBox="0 0 300 30
 // l = [{ id, kurz, name, region, lage, an }], Texte kommen fertig maskiert an. Die Lage ist zugleich die Klasse für das Aussehen.
 export function wochenhantel(l) {
   const hoch = [94, 94, 81, 69, 59, 51, 44], alle = l.some(t => t.lage === 'fertig') && l.every(t => ['fertig', 'aus', 'frei'].includes(t.lage));
-  return `<div class="wochenhantel${l.length > 7 ? ' viele' : ''}" style="--n:${l.length}"><span class="griff"></span><div role="group" aria-label="Trainings der Woche">${l.map((t, i) => `<button data-a="scheibe" data-id="${t.id}" class="${t.lage}" style="--h:${hoch[Math.min(i, 6)]}%;--f:${regionFarbe(t.region)}${{ o: ';--s:var(--so)', g: ';--s:var(--sg)', r: ';--s:var(--sg)' }[t.region] || ''}" aria-pressed="${!!t.an}" aria-label="${t.name}"><i>${t.kurz}</i></button>`).join('')}${alle ? '<span class="klemme"></span>' : ''}</div></div>`;
+  return `<div class="wochenhantel${l.length > 7 ? ' viele' : ''}" style="--n:${l.length}"><span class="griff"></span><div role="group" aria-label="Trainings der Woche">${l.map((t, i) => `<button data-a="scheibe" data-id="${t.id}" class="${t.lage}" style="--h:${hoch[Math.min(i, 6)]}%;--f:${regionFarbe(t.region)}${{ o: ';--s:var(--so)', u: ';--s:var(--su)', g: ';--s:var(--sg)', r: ';--s:var(--sg)' }[t.region] || ''}" aria-pressed="${!!t.an}" aria-label="${t.name}"><i>${t.kurz}</i></button>`).join('')}${alle ? '<span class="klemme"></span>' : ''}</div></div>`;
 }
 
 const SCH = { 25: ['var(--rot)', 30], 20: ['var(--blau)', 30], 15: ['var(--gelb)', 25], 10: ['var(--gruen)', 21], 5: ['var(--text)', 16], 2.5: ['#6a7075', 13], 1.25: ['#a4a9ad', 10] };

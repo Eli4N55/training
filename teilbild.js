@@ -1,8 +1,8 @@
 // Training als Bild zum Teilen. Gezeichnet wird auf dem Gerät mit canvas, nichts davon geht ins Netz.
 // d = { art, titel, tag, koerper, rot: [Muskel], namen: [Text], werte: [[Zahl, Einheit]], best: [Text], ueb: [[Name, Text]] }, alles fertiger Text. Körpergewicht und Essen gehören hier nicht hinein.
-// art muskeln: nur Figur und Muskelnamen, keine einzige Zahl außer dem Datum. art zahlen: dazu Werte, Bestwerte und Übungen.
-const B = 1080, RAND = 72, BREIT = B - 2 * RAND, SCHRIFT = "Saira, 'SF Compact', -apple-system, system-ui, sans-serif", HOCH = 1350;
-const HELL = '#f2efe6', LEISE = '#a2a7a9', ROT = '#ff3b30';
+// art muskeln: nur Figur und Muskelnamen, keine Zahl außer Datum und Dauer. art zahlen: dazu Werte, Bestwerte und Übungen.
+const B = 1080, RAND = 72, BREIT = B - 2 * RAND, SCHRIFT = "-apple-system, system-ui, 'Inter Display', sans-serif", HOCH = 1350;
+const HELL = '#f2efe6', LEISE = '#a2a7a9', KONTUR = '#0e1113';
 export const UEBMAX = 12, BESTMAX = 3;
 // Höhe der einzelnen Teile. So wird das Bild nur so hoch, wie es sein muss, mindestens aber im Format 4:5.
 export function masse(d) {
@@ -24,14 +24,14 @@ export function zeilen(c, namen, max, viele = 2) {
 }
 function eckig(c, x, y, b, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + b, y, x + b, y + h, r); c.arcTo(x + b, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + b, y, r); c.closePath(); c.fill(); }
 // Eine Ansicht der Figur, mitte in x, oben in y, Höhe h. Trainierte Muskeln sind alle im selben Rot.
-function figur(c, t, rot, x, y, h) {
+function figur(c, t, rot, x, y, h, farbe) {
   const s = h / 1640, P = d => new Path2D(d), an = Object.entries(t.m).filter(([k]) => k && rot.includes(k)).map(([, d]) => P(d)), rand = P(t.rand);
   c.save(); c.translate(x, y); c.scale(s, s); c.lineJoin = c.lineCap = 'round';
   const strich = (p, f, b) => { c.strokeStyle = f; c.lineWidth = b; c.stroke(p); }, fuell = (p, f) => { c.fillStyle = f; c.fill(p); };
   strich(rand, '#474e54', 9); fuell(rand, '#1b2024'); strich(P(t.linien), '#474e54', 3);
   for (const d of Object.values(t.m)) { const p = P(d); fuell(p, '#30373c'); strich(p, '#0e1113', 4); }
-  c.save(); c.shadowColor = 'rgba(255,59,48,.75)'; c.shadowBlur = 34; for (const p of an) fuell(p, ROT); c.restore();
-  for (const p of an) { fuell(p, ROT); strich(p, '#5c0d09', 4); }
+  c.save(); c.shadowColor = `${farbe}bf`; c.shadowBlur = 34; for (const p of an) fuell(p, farbe); c.restore();
+  for (const p of an) { fuell(p, farbe); strich(p, KONTUR, 4); }
   strich(P(t.fasern), 'rgba(0,0,0,.2)', 3); fuell(P(t.licht), 'rgba(255,255,255,.1)'); fuell(P(t.schatten), 'rgba(0,0,0,.14)');
   c.restore();
 }
@@ -40,17 +40,17 @@ export function zeichne(d) {
   const schrift = (px, dick = 700) => { c.font = `${dick} ${px}px ${SCHRIFT}`; };
   const schreib = (t, x, y, px, f, { dick = 700, max = BREIT, an = 'left' } = {}) => { schrift(px, dick); c.fillStyle = f; c.textAlign = an; const s = passend(c, t, max); c.fillText(s, x, y); return c.measureText(s).width; };
   c.textBaseline = 'alphabetic'; c.fillStyle = '#0b0d0e'; c.fillRect(0, 0, B, m.h);
-  const mitte = m.figur + m.fh / 2, schein = c.createRadialGradient(B / 2, mitte, 0, B / 2, mitte, 720); schein.addColorStop(0, d.rot.length ? 'rgba(255,59,48,.2)' : 'rgba(120,135,145,.2)'); schein.addColorStop(1, 'rgba(11,13,14,0)'); c.fillStyle = schein; c.fillRect(0, 0, B, m.h);
+  const mitte = m.figur + m.fh / 2, schein = c.createRadialGradient(B / 2, mitte, 0, B / 2, mitte, 720); schein.addColorStop(0, d.rot.length ? `${d.farbe}30` : 'rgba(120,135,145,.2)'); schein.addColorStop(1, 'rgba(11,13,14,0)'); c.fillStyle = schein; c.fillRect(0, 0, B, m.h);
   let px = 88; schrift(px); while (px > 56 && c.measureText(d.titel).width > BREIT) schrift(px -= 4);
-  schreib(d.tag, B / 2, 104, 36, LEISE, { dick: 500, an: 'center' }); schreib(d.titel, B / 2, 200, px, HELL, { an: 'center' });
-  const weit = Math.min(250, m.fh * 0.29); figur(c, d.koerper.v, d.rot, B / 2 - weit, m.figur, m.fh); figur(c, d.koerper.h, d.rot, B / 2 + weit, m.figur, m.fh);
+  schreib(d.art === 'muskeln' && d.dauer ? `${d.tag}, ${d.dauer}` : d.tag, B / 2, 104, 36, LEISE, { dick: 500, an: 'center' }); schreib(d.titel, B / 2, 200, px, HELL, { an: 'center' });
+  const weit = Math.min(250, m.fh * 0.29); figur(c, d.koerper.v, d.rot, B / 2 - weit, m.figur, m.fh, d.farbe); figur(c, d.koerper.h, d.rot, B / 2 + weit, m.figur, m.fh, d.farbe);
   if (d.art === 'muskeln') {
     schrift(46); const z = zeilen(c, d.namen, BREIT), y = 1240 - (z.length - 1) * 30; z.forEach((t, i) => schreib(t, B / 2, y + i * 60, 46, HELL, { an: 'center' })); return l;
   }
   const n = d.werte.length, w = (BREIT - (n - 1) * 24) / n;
   d.werte.forEach(([z, e], i) => { const x = RAND + i * (w + 24); c.fillStyle = '#1b1f22'; eckig(c, x, m.kachel, w, 164, 28); schreib(z, x + w / 2, m.kachel + 90, 78, HELL, { an: 'center', max: w - 24 }); schreib(e, x + w / 2, m.kachel + 136, 34, LEISE, { dick: 500, an: 'center', max: w - 24 }); });
   if (m.best) {
-    c.fillStyle = '#2b2208'; eckig(c, RAND, m.gold, BREIT, 88 + m.best * 54, 28); schreib(d.best.length === 1 ? 'Neuer Bestwert' : `${d.best.length} neue Bestwerte`, RAND + 32, m.gold + 58, 40, '#ffc933', { max: BREIT - 64 });
+    c.fillStyle = '#1b1f22'; eckig(c, RAND, m.gold, BREIT, 88 + m.best * 54, 28); schreib(d.best.length === 1 ? 'Neuer Bestwert' : `${d.best.length} neue Bestwerte`, RAND + 32, m.gold + 58, 40, d.farbe, { max: BREIT - 64 });
     d.best.slice(0, BESTMAX).concat(d.best.length > BESTMAX ? [`und ${d.best.length - BESTMAX} weitere`] : []).forEach((t, i) => schreib(t, RAND + 32, m.gold + 112 + i * 54, 34, HELL, { dick: 500, max: BREIT - 64 }));
   }
   d.ueb.slice(0, UEBMAX).forEach(([name, t], i) => {
