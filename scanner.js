@@ -1,17 +1,17 @@
 // Barcode-Scan mit der Kamera. Die Kamera läuft nur, solange der Scanner offen ist.
-import { readBarcodes, prepareZXingModule } from './zxing-reader.js';
 import { eanOk } from './logik.js';
 
+// Das Lesemodul ist groß und kommt erst bei Bedarf. Die Kamera wartet nie darauf.
 let bereit;
 export function vorbereiten() {
-  return bereit ||= prepareZXingModule({
-    overrides: { locateFile: d => new URL(`./${d}`, import.meta.url).href },
-    fireImmediately: true,
+  return bereit ||= import('./zxing-reader.js').then(async m => {
+    await m.prepareZXingModule({ overrides: { locateFile: d => new URL(`./${d}`, import.meta.url).href }, fireImmediately: true }); return m;
   }).catch(e => { bereit = null; throw e; });
 }
 const OPT = { formats: ['EAN13', 'EAN8', 'UPCA'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 1 };
 
 async function lies(bild) {
+  const { readBarcodes } = await vorbereiten();
   for (const r of await readBarcodes(bild, OPT)) {
     const c = String(r.text || '').replace(/\D/g, '');
     if (r.isValid !== false && eanOk(c)) return c.length === 12 ? `0${c}` : c;
@@ -34,22 +34,22 @@ export async function ausFoto(datei) {
   } finally { URL.revokeObjectURL(url); }
 }
 
-export async function starte(video, { gefunden, zeitUm, licht }) {
+// Zuerst das Bild, dann der Rest: Zoom, Licht und Lesen kommen nebenbei dazu, sobald sie fertig sind.
+export async function starte(video, { gefunden, zeitUm, licht, da, fehler }) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('Keine Kamera'), { name: 'NotFoundError' });
-  const laden = vorbereiten();
-  const strom = await navigator.mediaDevices.getUserMedia({
+  const holen = navigator.mediaDevices.getUserMedia({
     audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
   });
+  const laden = vorbereiten(); laden.catch(() => {}); const strom = await holen;
   const spur = strom.getVideoTracks()[0]; let aus = false, uhr, lampe = false;
   const stopp = () => { if (aus) return; aus = true; clearTimeout(uhr); strom.getTracks().forEach(t => t.stop()); video.srcObject = null; };
-  try {
+  video.muted = true; video.setAttribute('playsinline', ''); video.addEventListener('playing', () => { if (!aus) da?.(); }, { once: true }); video.srcObject = strom; video.play().catch(() => {});
+  (async () => {
     const k = spur.getCapabilities?.() || {};
+    if (k.torch) licht?.(async () => { lampe = !lampe; await spur.applyConstraints({ advanced: [{ torch: lampe }] }).catch(() => {}); return lampe; });
     // Doppelter Zoom: So passt der Abstand zur Schärfe der Hauptkamera
     if (k.zoom?.max >= 2) await spur.applyConstraints({ advanced: [{ zoom: 2 }] }).catch(() => {});
-    if (k.torch) licht?.(async () => { lampe = !lampe; await spur.applyConstraints({ advanced: [{ torch: lampe }] }).catch(() => {}); return lampe; });
-    video.srcObject = strom; video.muted = true; video.setAttribute('playsinline', ''); await video.play().catch(() => {});
-    await laden;
-  } catch (e) { stopp(); throw e; }
+  })();
   const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
   const ende = Date.now() + 60000; let letzter = null;
   const runde = async () => {
@@ -70,6 +70,6 @@ export async function starte(video, { gefunden, zeitUm, licht }) {
     }
     if (!aus) uhr = setTimeout(runde, 110);
   };
-  runde();
+  laden.then(runde, e => { if (!aus) { stopp(); fehler?.(e); } });
   return stopp;
 }

@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '3.2.1';
+const VERSION = '3.2.2';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -1374,7 +1374,7 @@ const BL = {
     return { t: p.rez ? 'Zutat für dein Rezept' : `Zu ${MZ[p.mz]} hinzufügen`, r: `<label class="suche">${sym('lupe')}<input type="search" data-i="esuche" value="${esc(p.q || '')}" placeholder="Lebensmittel suchen" autocomplete="off" autocorrect="off" enterkeyhint="search" aria-label="Lebensmittel suchen"></label><div class="paar" style="margin:12px 0"><button class="knopf zwei kl" data-a="scannen" data-w="${p.mz}">${sym('scan', 's')}Barcode</button><button class="knopf zwei kl" data-a="eigenes">${sym('plus', 's')}Selbst anlegen</button></div>${p.rez ? '' : `<button class="knopf zwei kl awknopf" data-a="auswaerts" data-w="${p.mz}">${sym('besteck', 's')}Auswärts gegessen</button>`}<div id="treffer">${trefferListe(p)}</div>`, nach: () => { if (!BLS.size) essenLaden().then(() => { if (V.blatt.at(-1) === p) $('#treffer').innerHTML = trefferListe(p); }); } };
   },
   scanner(p) {
-    return { t: 'Barcode scannen', r: `<div class="kamera"><video playsinline muted aria-label="Kamerabild"></video></div><p id="kamerainfo" class="leise" style="margin:12px 0" aria-live="polite">Halte den Barcode etwa eine Handlänge vor die Kamera.</p><div class="paar"><button class="knopf zwei kl" data-a="licht" id="licht" hidden>${sym('licht', 's')}Licht</button><label class="knopf zwei kl">Foto nehmen<input type="file" accept="image/*" capture="environment" data-i="codefoto" hidden></label></div><form data-f="code" class="zeile" style="margin-top:14px;align-items:end">${feld('Oder Nummer eintippen', 'code', p.code, 'inputmode="numeric" autocomplete="off" maxlength="14"')}<button class="knopf zwei kl" style="min-height:50px">Suchen</button></form>`, nach: kameraStart };
+    return { t: 'Barcode scannen', r: `<div class="kamera"><video playsinline muted aria-label="Kamerabild"></video></div><p id="kamerainfo" class="leise" style="margin:12px 0" aria-live="polite">Die Kamera geht auf …</p><div class="paar"><button class="knopf zwei kl" data-a="licht" id="licht" hidden>${sym('licht', 's')}Licht</button><label class="knopf zwei kl">Foto nehmen<input type="file" accept="image/*" capture="environment" data-i="codefoto" hidden></label></div><form data-f="code" class="zeile" style="margin-top:14px;align-items:end">${feld('Oder Nummer eintippen', 'code', p.code, 'inputmode="numeric" autocomplete="off" maxlength="14"')}<button class="knopf zwei kl" style="min-height:50px">Suchen</button></form>`, nach: kameraStart };
   },
   menge() {
     const m = V.menge, x = m.x, eh = x.einheit || 'g', l = S.merk[schluessel(x)], o = [...new Map([[l?.g && NW.trinkbar(x) ? NW.mengeIn(l.g, l, eh) : l?.g, 'zuletzt'], [x.pg, x.pn || '1 Portion'], [x.ganz, 'ganze Packung'], [100, ''], [200, '']].filter(([g]) => g > 0)).entries()].slice(0, 5);
@@ -1513,7 +1513,7 @@ function zeichne(nachOben) {
   $('#leiste').hidden = !!lauf;
   if (!lauf) $('#leiste').innerHTML = `<div>${Object.entries(TABS).map(([n, [t, s]]) => `<button data-a="tab" data-w="${n}" ${n === V.tab ? 'aria-current="page"' : ''}>${sym(s)}${t}</button>`).join('')}</div>`;
   scrollTo(0, nachOben || k !== vorher ? 0 : y); vorher = k; const wo = [k, V.essen, V.plan, V.verlauf, V.etag, V.pwt, V.tag, V.monat, V.woche, V.offen].join(); if (wo !== woVorher) { woVorher = wo; toastAlt(); } pauseZeigen(); laufUhr(); figurBilder(); fokusPasst();
-  wischBereit(!!lauf || !!$('.uebung[data-v]')); $$('.ziehbar').forEach(ziehbar);
+  wischBereit(!!lauf || !!$('.uebung[data-v]')); $$('.ziehbar').forEach(ziehbar); if (!lauf && V.tab === 'essen') scanVorab();
   // Alle Blätter zu: Der Fokus geht zurück auf den Knopf, der das erste geöffnet hat. Sonst springen Vorlesen und Tastatur an den Seitenanfang.
   if (V.vor && !V.blatt.length) { const v = Object.entries(V.vor); V.vor = null; if (!$('#inhalt').contains(document.activeElement)) $$('#inhalt [data-a]').find(e => v.every(([k, x]) => e.dataset[k] === x))?.focus({ preventScroll: true }); }
 }
@@ -1582,19 +1582,27 @@ async function offNachholen(x) {
 function merkeOff(p) { S.off[p.code] = p; const k = Object.keys(S.off); if (k.length > 600) delete S.off[k[0]]; sichere('off'); }
 let kameraAus = null;
 function kameraStopp() { kameraAus?.(); kameraAus = null; }
+// Kamera und Lesemodul schon vorbereiten, während man noch auf der Essensseite ist. Die Kamera selbst geht erst beim Tippen an.
+let scanBereit = false;
+function scanVorab() { if (scanBereit) return; scanBereit = true; const los = () => import('./scanner.js').then(m => m.vorbereiten()).catch(() => { scanBereit = false; }); window.requestIdleCallback ? requestIdleCallback(los, { timeout: 2500 }) : setTimeout(los, 600); }
+function kameraFehler(e, p) {
+  console.warn(e); const x = $('#kamerainfo'); if (V.blatt.at(-1) !== p || !x) return;
+  $('.kamera')?.classList.add('zu');
+  x.textContent = e.name === 'NotAllowedError' ? `Die Kamera ist nicht erlaubt. ${!G.ANDROID ? 'Schließe die App ganz, öffne sie neu und tippe bei der Frage auf Erlauben.' : G.INSTALLIERT ? 'Halte das App-Symbol gedrückt, tippe auf App-Info, dann auf Berechtigungen, und erlaube die Kamera.' : 'Tippe auf das Zeichen links neben der Adresse, dann auf Berechtigungen, und erlaube die Kamera.'} Bis dahin geht „Foto nehmen“ oder die Nummer.` : 'Die Kamera lässt sich hier nicht öffnen. Nimm ein Foto vom Barcode oder tippe die Nummer ein.';
+}
 async function kameraStart(p) {
   kameraStopp(); const v = $('.kamera video'), info = t => { const e = $('#kamerainfo'); if (e) e.textContent = t; };
   try {
     const { starte: an } = await import('./scanner.js');
     const stopp = await an(v, {
+      da: () => { $('.kamera')?.classList.add('an'); info('Halte den Barcode etwa eine Handlänge vor die Kamera.'); }, fehler: e => { kameraAus = null; kameraFehler(e, p); },
       gefunden: c => { kameraAus = null; gescannt(c); },
       zeitUm: () => { kameraAus = null; const e = $('#kamerainfo'); if (e) e.innerHTML = 'Die Kamera ist aus, um Akku zu sparen. <button data-a="kamera" style="text-decoration:underline;min-height:44px">Weiter scannen</button>'; },
       licht: f => { const b = $('#licht'); if (b) { b.hidden = false; b.onclick = async () => b.setAttribute('aria-pressed', await f()); } },
     });
     if (V.blatt.at(-1) !== p) stopp(); else kameraAus = stopp;
   } catch (e) {
-    console.warn(e); if (V.blatt.at(-1) !== p) return;
-    info(e.name === 'NotAllowedError' ? `Die Kamera ist nicht erlaubt. ${!G.ANDROID ? 'Schließe die App ganz, öffne sie neu und tippe bei der Frage auf Erlauben.' : G.INSTALLIERT ? 'Halte das App-Symbol gedrückt, tippe auf App-Info, dann auf Berechtigungen, und erlaube die Kamera.' : 'Tippe auf das Zeichen links neben der Adresse, dann auf Berechtigungen, und erlaube die Kamera.'} Bis dahin geht „Foto nehmen“ oder die Nummer.` : 'Die Kamera lässt sich hier nicht öffnen. Nimm ein Foto vom Barcode oder tippe die Nummer ein.');
+    kameraFehler(e, p);
   }
 }
 function mengeAuf(x, mz, start) {
@@ -2494,6 +2502,7 @@ Object.assign(W, {
 let finger = false, erster = { t: -1e4 }; const kennung = el => JSON.stringify(el?.closest('[data-a]')?.dataset || 0);
 const daneben = e => finger && erster.finger && (e.type !== 'click' || e.detail > 0) && e.timeStamp - erster.t < 350 && Math.hypot(e.clientX - erster.x, e.clientY - erster.y) < 30 && (V.bild !== erster.bild || kennung(document.elementFromPoint(erster.x, erster.y)) !== erster.k);
 document.addEventListener('pointerdown', e => { finger = e.pointerType === 'touch'; }, true);
+document.addEventListener('pointerdown', e => { if (e.target.closest?.('[data-a=scannen]')) import('./scanner.js').then(m => m.vorbereiten()).catch(() => {}); }, { capture: true, passive: true });
 ['mousedown', 'click'].forEach(k => document.addEventListener(k, e => { if (daneben(e)) { e.preventDefault(); e.stopImmediatePropagation(); } else if (k === 'click') erster = { finger: finger && e.detail > 0, t: e.timeStamp, x: e.clientX, y: e.clientY, bild: V.bild, k: kennung(e.target) }; }, true));
 // Doppeltes Antippen trägt nicht doppelt ein und speichert nur einmal. Mit dem Finger löscht es auch nicht gleich noch das, was nachrückt, und klappt oder hakt nichts sofort wieder um.
 const EINMAL = ['mport-ok', 'rez-ok', 'rest-dazu', 'eplan-essen', 'mahl-dazu', 'imp-ok', 'wiegestern', 'menge-ok', 'speichern-training', 'pl-ok', 'nachholen', 'starten']; let tipp = ['', 0, ''];

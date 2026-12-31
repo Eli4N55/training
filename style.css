@@ -792,3 +792,5 @@ html[data-farbe] { --fl1: #ff5f3a; --fl2: #ff8a2b; --fl3: #ffb03a; --fl4: #ffe27
 .goldig { background: color-mix(in srgb, var(--stern) 14%, var(--tafel)); color: var(--text); } .goldig > .sym { color: var(--stern); }
 .hinweis.warn { box-shadow: inset 4px 0 0 var(--stern); } .monat .urlaub, .pbild.urlaub { --pf: #ffc02e; } .monat .krank, .pbild.krank { --pf: #ff6f66; }
 .goldig { background: var(--tafel); } [data-licht=hell] .held .phase.stand { background: #e0f4e5 !important; color: #1a7a34 !important; }
+/* Bis das Kamerabild da ist, zeigt ein ruhiger Kreis, dass es losgeht */
+.kamera video { opacity: 0; transition: opacity .18s; } .kamera.an video { opacity: 1; } .kamera:not(.an, .zu)::before { content: ''; position: absolute; left: 50%; top: 50%; width: 34px; height: 34px; margin: -17px; border-radius: 50%; border: 3px solid rgba(255, 255, 255, .25); border-top-color: #fff; animation: kamdreh .8s linear infinite; z-index: 1; } @keyframes kamdreh { to { transform: rotate(1turn); } } @media (prefers-reduced-motion: reduce) { .kamera:not(.an)::before { animation-duration: 2.4s; } }
