@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '3.2.5';
+const VERSION = '3.2.6';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -212,7 +212,7 @@ function mitBefinden(u, v, v0, n, p) {
 // Und der Satz dazu: was heute gilt und was es sonst gewesen wäre
 const statt = (u, v0, v) => { const a = v0.saetze[0], b = v.saetze[0], kg = v.art === 'weniger' && !(u.ohne && !b.kg) ? ` Nimm ${fmt(b.kg, 2)} kg${u.art === 'hilfe' ? ' Hilfe' : ''}${a.kg === b.kg ? '' : ` statt ${fmt(a.kg, 2)} kg`}.` : ''; return a.kg === b.kg ? a.w === b.w ? kg : `${kg} Darum ${b.w} statt ${a.w} Wiederholungen.` : v.rir > v0.rir && !kg ? ` Bleib bei ${fmt(b.kg, 2)} kg${u.art === 'hilfe' ? ' Hilfe' : ''}, die Steigerung kommt beim nächsten Mal.` : kg || ` ${v.text}`; };
 function vorschlagFuer(p, tag, datum = iso(), ohne, form) {
-  const u = U(p.id), ph = phaseFuer(datum, u), f = BF.anpassen(ph, u, form), weg = f.weg && p.s > 2 ? 1 : 0, ort = ortJetzt(), ws = ortW(p.id, ort); let ref = T.bezug(ws, p.id, tag, datum, ohne), erst = null;
+  const u = U(p.id), ph = phaseFuer(datum, u), f = BF.anpassen(ph, u, form), weg = f.weg && p.s > 2 ? 1 : 0, ort = ortJetzt(), ws = ortW(p.id, ort); let ref = T.bezug(ws, p.id, tag, datum, ohne, x => T.last(u, x.kg, kgJetzt()) * (1 + T.bisEnde(x) / 30)), erst = null;
   // Andere Maschine am anderen Standort: Beim ersten Mal vorsichtig aus dem anderen Studio geschätzt, danach zählt nur noch, was hier geschafft wurde
   if (ort && O.gebunden(u)) {
     const wann = O.zuletzt(alleW(), p.id, datum, ohne);
@@ -415,12 +415,17 @@ function wocheOben(h) {
 // Es zeigt nur das Training, kein Körpergewicht und kein Essen. Die Figur ist für alle gleich.
 async function teilVorschau(p) {
   const w = S.w.get(p.id), nr = V.teilNr = (V.teilNr || 0) + 1; if (!w) return; if (V.teil) URL.revokeObjectURL(V.teil.url); V.teil = null; $('[data-a=teil-los]').disabled = true;
-  await document.fonts?.ready; const l = TB.zeichne({ art: p.art, titel: w.name, tag: `${L.langDatum(w.datum)} ${w.datum.slice(0, 4)}`, dauer: w.nach || w.alt ? '' : dauer(w), farbe: S.einst.farbe === 'kreide' ? '#f2f2f7' : WAHLTON[S.einst.farbe] || WAHLTON.blau, koerper: KB.wege(), ...KB.fuerFreunde(KB.trainiert(w, UM)), werte: werteVomTraining(w), best: rekorde(w), ueb: w.ueb.filter(e => e.saetze.some(s => s.ok)).map(e => [U(e.id).name, `${mehrzahl(e.saetze.filter(s => s.ok).length, 'Satz', 'Sätze')}, ${besterSatz(w, e)}`]) });
+  await document.fonts?.ready; const l = TB.zeichne({ art: p.art, titel: w.name, tag: `${L.langDatum(w.datum)} ${w.datum.slice(0, 4)}`, dauer: w.nach || w.alt ? '' : dauer(w), farbe: S.einst.farbe === 'kreide' ? '#f2f2f7' : WAHLTON[S.einst.farbe] || WAHLTON.blau, koerper: KB.wege(), ...KB.fuerFreunde(KB.trainiert(w, UM)), werte: werteVomTraining(w), best: rekorde(w), ueb: w.ueb.filter(e => e.saetze.some(s => s.ok)).map(e => [U(e.id).name, alleSaetze(U(e.id), e.saetze.filter(s => s.ok))]) });
   const b = l && await new Promise(ok => l.toBlob(ok, 'image/png')), z = $('.teilbild'); if (nr !== V.teilNr || !z) return; if (!b) return toast('Das Bild ließ sich nicht zeichnen.');
   V.teil = { url: URL.createObjectURL(b), datei: new File([b], `training-${w.datum}.png`, { type: 'image/png' }) }; z.src = V.teil.url; z.hidden = false; $('[data-a=teil-los]').disabled = false;
 }
 const werteReihe = l => `<div class="ewerte">${l.map(([z, t]) => `<p><b>${z}</b><span>${t}</span></p>`).join('')}</div>`;
 const werteVomTraining = w => { const min = Math.max(1, Math.round((w.ende - w.start) / 6e4)), n = satzZahl(w), kg = L.tonnage(w, UM), t = fmt(kg / 1000, 1); return [!w.nach && !w.alt && (min < 60 ? [fmt(min), min === 1 ? 'Minute' : 'Minuten'] : [`${Math.floor(min / 60)}:${String(min % 60).padStart(2, '0')}`, 'Stunden']), [fmt(n), n === 1 ? 'Satz' : 'Sätze'], kg >= 50 && [t, t === '1' ? 'Tonne' : 'Tonnen']].filter(Boolean); };
+// Alle geschafften Sätze, so wie sie waren. Bei gleichem Gewicht steht es nur einmal, ein anderes kommt hinter einen Strich: „80 × 11 / 85 × 8, 8, 9“
+const alleSaetze = (u, l) => {
+  if (ohneRir(u)) return l.map(s => satzText(u, s)).join(', '); const g = []; for (const s of l) { const v = g.at(-1); if (v && v.kg === (s.kg || 0)) v.w.push(s.w); else g.push({ kg: s.kg || 0, w: [s.w] }); }
+  return g.map(x => u.art === 'zusatz' && !x.kg ? `${x.w.join(', ')} Wdh.` : `${fmt(x.kg, 2)} × ${x.w.join(', ')}`).join(' / ');
+};
 const besterSatz = (w, e) => { const u = U(e.id), s = L.verlauf([w], u, S.kg)[0]?.satz || e.saetze.find(x => x.ok); return s ? satzText(u, s) : ''; };
 // Die große Karte zur gewählten Scheibe. Für das laufende Training und das, was heute dran ist, gibt es sie schon.
 function tagKarte(x, h, dran) {

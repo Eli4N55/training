@@ -94,18 +94,20 @@ const WENIG = 5; // bei noch weniger Wiederholungen ist das leichtere Gewicht be
 // Gleicher Trainingstag zuerst (Reihenfolge und Müdigkeit sind dann ähnlich), sonst die letzte Einheit. Deload und Wiedereinstieg zählen nicht.
 // Mit Muskelkater oder müde trainierte Einheiten auch nicht, solange sie frisch sind.
 const FRISCH = 14, SCHON = 10;
-export function bezug(ws, id, tag, datum, ohne) {
+export function bezug(ws, id, tag, datum, ohne, wert) {
+  // Wer müde trotzdem mindestens so stark war wie beim Vergleich, bei dem zählt dieses Training auch
+  let matt = null; const spitze = r => Math.max(...r.saetze.map(wert)), oder = r => r && matt && wert && spitze(matt) >= spitze(r) ? matt : r;
   let egal = null, start = null, neu = null, ein = null; const mit = r => r && ein != null ? { ...r, ein } : r; // ein: vor wie vielen Tagen der Wiedereinstieg war
   const l = [...ws].filter(w => w.ende && w.id !== ohne && w.datum <= datum).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : (b.start || 0) - (a.start || 0));
   for (const w of l) {
     const e = uebIn(w, id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length) continue;
     const r = { datum: w.datum, saetze: s, tag: w.tag, id: w.id, start: !!w.start0, tage: abstand(w.datum, datum) };
     if (w.start0) { start ||= r; continue; }
-    neu ||= r; if (w.phase === 'einstieg') { ein ??= r.tage; continue; } if (w.phase === 'deload' || e.schon && abstand(w.datum, datum) <= SCHON) continue;
+    neu ||= r; if (w.phase === 'einstieg') { ein ??= r.tage; continue; } if (w.phase === 'deload' ) continue; if (e.schon && abstand(w.datum, datum) <= SCHON) { matt ||= r; continue; }
     egal ||= r;
-    if (tag && w.tag === tag) return mit(abstand(w.datum, datum) <= FRISCH ? r : egal);
+    if (tag && w.tag === tag) return mit(oder(abstand(w.datum, datum) <= FRISCH ? r : egal));
   }
-  return mit(egal) || neu || start;
+  return mit(oder(egal)) || neu || start;
 }
 
 // Seit wie vielen Wochen gibt es bei gleichem Gewicht keine Wiederholung mehr? Verglichen wird nur mit demselben Trainingstag. Unter zwei Wochen 0.
