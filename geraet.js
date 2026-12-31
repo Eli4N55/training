@@ -2,6 +2,7 @@
 const UA = navigator.userAgent, wurzel = document.documentElement;
 export const IOS = /iP(hone|ad|od)/.test(UA) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), ANDROID = /Android/.test(UA);
 export const INSTALLIERT = navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+if (IOS && INSTALLIERT) wurzel.dataset.iphone = ''; // siehe --oben in style.css
 
 /* ---------- Zurück ---------- */
 // Jeder Schritt in der App bekommt einen Eintrag im Verlauf des Browsers. So geht „Zurück“ erst durch die App und verlässt sie nur von der Startseite aus.
