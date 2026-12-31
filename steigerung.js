@@ -172,7 +172,7 @@ export function vorschlag({ u, p, ref, ph, g, koerper }) {
   }
   const vorsicht = ph.min > 1 || ph.mind > 1; // unter 16, schwanger oder in der Stillzeit bleibt es immer im Bereich
   const schon = ph.rir > ph.basis; // müde oder mit Muskelkater: Heute steigt nichts, kein Gewicht, keine Wiederholung und keine schwerere Übung
-  const r0 = tt.map(x => x - T), g1 = Math.abs(rirAlt - T) < 0.5 && !ref.start && !lang ? 1 : 0, oben = !lang && !schon && mittel(r0) >= p.bis - 0.34 && Math.min(...r0) >= p.bis - 1.05;
+  const r0 = tt.map(x => x - T), g1 = Math.abs(rirAlt - Math.max(T, ph.rir < ph.basis ? ph.basis : 0)) < 0.5 && !ref.start && !lang ? 1 : 0, oben = !lang && !schon && mittel(r0) >= p.bis - 0.34 && Math.min(...r0) >= p.bis - 1.05;
   // An einem schwachen Tag nie mehr Wiederholungen als letztes Mal mit diesem Gewicht, auch wenn da noch viel Luft war
   const hoechst = i => { const y = je(i); return schon && !ref.start && (y.kg || 0) === K ? y.w : Infinity; };
   const gleich = (max, plus = g1) => r0.map((x, i) => ({ kg: K, w: Math.round(klemme(Math.floor(x + 0.05) + plus, 1, Math.min(max, hoechst(i)))) }));

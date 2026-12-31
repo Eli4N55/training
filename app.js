@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '3.2.3';
+const VERSION = '3.2.4';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -199,8 +199,17 @@ const akku = r => r == null ? '' : `<i class="akku a${Math.max(0, Math.min(4, Ma
 const reserveZiel = r => r === 1 ? 'ist eine Wiederholung in Reserve' : `sind ${r || 'keine'} Wiederholungen in Reserve`, reserveText = r => r === 0 ? 'Keine Wiederholung in Reserve' : `${r} in Reserve lassen`, phasenMarke = (art, nr) => `<span class="phase ${art}">${nr && !['einstieg', 'pause'].includes(art) ? `Woche ${nr}, ` : ''}${T.PHASEN[art].kurz}</span>`;
 // Vorschlag für eine Übung aus dem Plan, passend zu Wochenphase, letzter Einheit und Gewichten am Gerät
 const phaseFuer = (d, u) => { const ph = phaseAm(d); return ph.art === 'peak' && !S.zyk.peakHand && T.freieStange(u) ? T.mindReserve(ph, 1) : ph; };
-// Müde oder mit Muskelkater: was heute gilt und was es sonst gewesen wäre
-const weniger = (u, a, b) => a.kg > b.kg === (u.art !== 'hilfe') && a.kg !== b.kg ? ` Bleib bei ${fmt(b.kg, 2)} kg${u.art === 'hilfe' ? ' Hilfe' : ''}, die Steigerung kommt beim nächsten Mal.` : a.kg === b.kg && a.w > b.w ? ` Darum ${b.w} statt ${a.w} Wiederholungen.` : ' Mehr als letztes Mal muss heute nicht sein.';
+// Weniger oder mehr Reserve muss man an den Zahlen sehen: v gilt heute, v0 wäre es sonst gewesen, n ist der Unterschied in der Reserve
+function mitBefinden(u, v, v0, n, p) {
+  if (ohneRir(u) || v0.art === 'neu' || v.art === 'neu') return; const last = x => T.last(u, x.kg, kgJetzt());
+  v.saetze.forEach((x, i) => {
+    const y = v0.saetze[Math.min(i, v0.saetze.length - 1)]; if (x.kg == null || y.kg == null) return;
+    if (n > 0 && last(x) > last(y)) { x.kg = y.kg; x.w = Math.min(y.w - n, T.wdhBei(u, v.basis, y.kg, i, v.rir, kgJetzt(), p)); } else if (x.kg === y.kg && (n > 0 ? x.w >= y.w : x.w <= y.w)) x.w = y.w - n;
+    x.w = Math.min(Math.max(T.DECKEL, p.bis), Math.max(1, x.w));
+  });
+}
+// Und der Satz dazu: was heute gilt und was es sonst gewesen wäre
+const statt = (u, v0, v) => { const a = v0.saetze[0], b = v.saetze[0], kg = v.art === 'weniger' && !(u.ohne && !b.kg) ? ` Nimm ${fmt(b.kg, 2)} kg${u.art === 'hilfe' ? ' Hilfe' : ''}${a.kg === b.kg ? '' : ` statt ${fmt(a.kg, 2)} kg`}.` : ''; return a.kg === b.kg ? a.w === b.w ? kg : `${kg} Darum ${b.w} statt ${a.w} Wiederholungen.` : v.rir > v0.rir && !kg ? ` Bleib bei ${fmt(b.kg, 2)} kg${u.art === 'hilfe' ? ' Hilfe' : ''}, die Steigerung kommt beim nächsten Mal.` : kg || ` ${v.text}`; };
 function vorschlagFuer(p, tag, datum = iso(), ohne, form) {
   const u = U(p.id), ph = phaseFuer(datum, u), f = BF.anpassen(ph, u, form), weg = f.weg && p.s > 2 ? 1 : 0, ort = ortJetzt(), ws = ortW(p.id, ort); let ref = T.bezug(ws, p.id, tag, datum, ohne), erst = null;
   // Andere Maschine am anderen Standort: Beim ersten Mal vorsichtig aus dem anderen Studio geschätzt, danach zählt nur noch, was hier geschafft wurde
@@ -209,7 +218,8 @@ function vorschlagFuer(p, tag, datum = iso(), ohne, form) {
     if (ref && !ref.start) { ref = { ...ref, tage: Math.min(ref.tage, wann ? L.abstand(wann, datum) : 999), plus: O.zuwachs(alleW(), u, ort, S.einst.orte, ref.datum, datum, kgJetzt()) }; }
     else if (!ref && !(S.gew[p.id]?.start > 0)) { erst = T.bezug(alleW(), p.id, null, datum, ohne); if (erst) { const x = S.gew[p.id]?.schritt || u.schritt || 2.5; ref = { ...erst, start: true, saetze: erst.saetze.map(y => ({ ...y, kg: u.art === 'hilfe' ? Math.ceil(y.kg * 1.15 / x) * x : Math.max(Math.min(y.kg, x), Math.floor(y.kg * 0.85 / x) * x) })) }; } }
   }
-  const rechne = rir => T.vorschlag({ u, p: weg ? { ...p, s: p.s - 1 } : p, ref, ph: { ...ph, rir, basis: ph.rir }, g: S.gew[p.id], koerper: kgJetzt() }), v = rechne(f.rir), warum = form ? BF.grund(f, ph, form, weg) : '';
+  const rechne = rir => T.vorschlag({ u, p: weg ? { ...p, s: p.s - 1 } : p, ref, ph: { ...ph, rir, basis: ph.rir }, g: S.gew[p.id], koerper: kgJetzt() }), v = rechne(f.rir), v0 = form && f.rir !== ph.rir ? rechne(ph.rir) : null, warum = form ? BF.grund(f, ph, form, weg) : '';
+  if (v0) mitBefinden(u, v, v0, f.rir - ph.rir, p);
   if (weg) v.weg = 1; // Den Satz hat die App gestrichen, er fehlt im Momentum nicht
   if (v.art === 'variante' && nochZuSchwer(u, datum)) { v.art = 'limit'; v.text = `${p.bis} Wiederholungen geschafft. Lass jetzt drei Sekunden lang ab, dann klappt bald auch die schwerere Übung.`; }
   // Zwei Wochen lang keine Wiederholung mehr bei gleichem Gewicht: Hinweis statt der üblichen Zeile. Nach der leichten Woche sind weniger gewollt, dann nicht.
@@ -218,12 +228,12 @@ function vorschlagFuer(p, tag, datum = iso(), ohne, form) {
     if (n) { v.steht = n; v.text = `Seit ${n} Wochen keine Steigerung. ${plus > 0 ? 'Mach heute eine Wiederholung mehr.' : plus === 0 ? 'Versuch im ersten Satz eine mehr.' : 'Achte auf Schlaf, Essen und Pausen.'}`; }
   }
   // Bei Muskelkater oder müde: erst der Grund, dann was sich ändert
-  if (warum) { if (f.rir > ph.rir) v.schon = true; v.text = `${warum}${!ref ? '' : v.art === 'weniger' ? ` Nimm ${fmt(v.saetze[0].kg, 2)} kg.` : v.schon && ['wdh', 'halten'].includes(v.art) ? weniger(u, rechne(ph.rir).saetze[0], v.saetze[0]) : ` ${v.text}`}`; if (v.schon && v.art === 'wdh') v.art = 'halten'; }
+  if (warum) { if (f.rir > ph.rir) v.schon = true; v.text = `${warum}${!ref ? '' : v0 && v.art !== 'neu' && v0.art !== 'neu' && !ohneRir(u) ? statt(u, v0, v) : ` ${v.text}`}`; if (v.schon && v.art === 'wdh') v.art = 'halten'; }
   if (v.art === 'neu' && !ohneRir(u) && p.bis > p.von) for (const x of v.saetze) x.wb = p.bis; // Ohne Verlauf kennt die App die Wiederholungen nicht, dann steht überall der Bereich statt einer Zahl
   if (erst) { v.art = 'neu'; v.geschaetzt = 1; v.text = `Erstes Mal in ${ortHeisst(ort)}: vorsichtig geschätzt. Pass das Gewicht an, wenn es nicht passt.`; }
-  if (p.hand) { // Vor dem Start selbst eingestellt: Gewicht und Sätze bleiben, die Wiederholungen gehen mit dem Befinden mit
-    const n = warum && !ohneRir(u) ? f.rir - ph.rir : 0; v.saetze = p.hand.map(x => ({ ...x, ...(n && x.w > 0 ? { w: Math.max(1, x.w - n) } : {}) })); v.art = 'halten'; delete v.weg; if (!(n > 0)) delete v.schon;
-    v.text = n ? `${BF.grund({ ...f, weg: 0 }, ph, form, 0)} Darum ${mehrzahl(Math.abs(n), 'Wiederholung', 'Wiederholungen')} ${n > 0 ? 'weniger' : 'mehr'}, als du eingestellt hast.` : 'So hast du es vor dem Start eingestellt.';
+  if (p.hand) { // Vor dem Start selbst eingestellt: Das Gewicht bleibt, der Rest geht mit dem Befinden mit
+    const n = warum && !ohneRir(u) ? f.rir - ph.rir : 0; v.saetze = p.hand.map(x => ({ ...x, ...(n && x.w > 0 ? { w: Math.max(1, x.w - n) } : {}) })); v.art = 'halten'; if (weg && v.saetze.length > 2) v.saetze.pop(); else delete v.weg; if (!(n > 0)) delete v.schon;
+    v.text = n ? `${BF.grund(f, ph, form, v.weg)} Darum ${Math.abs(n) === 1 ? 'eine Wiederholung' : `${Math.abs(n)} Wiederholungen`} ${n > 0 ? 'weniger' : 'mehr'}, als du eingestellt hast.` : `${warum ? `${warum} Sonst wie` : 'So hast'} ${warum ? 'du es eingestellt hast' : 'du es vor dem Start eingestellt'}.`;
   }
   return v;
 }
@@ -874,8 +884,8 @@ async function menschZeigen() {
 const kfaKnopf = (w, x = '') => S.einst.person?.alter < 18 || baby() ? '' : `<button class="knopf zwei kl auto" ${x} data-a="kfas-auf" data-w="${w}">Körperfett schätzen</button>`, kfaFehlt = () => S.einst.person?.alter >= 18 && !baby() && (!S.kfa.length || L.abstand(S.kfa.at(-1).d, iso()) > 60);
 // Was die Angaben für die Übungen heute bedeuten
 function formWirkung(ueb) {
-  const ph = phaseAm(iso()), f = V.form, l = ueb.map(e => ({ n: U(e.id).name, r: BF.anpassen(ph, U(e.id), f), s: e.s })).filter(x => x.r.rir !== ph.rir || x.r.weg && x.s > 2), stark = Object.values(f.k).some(x => x >= 9);
-  const g = new Map(); for (const x of l) { const t = `${x.r.rir === ph.rir ? '' : `${x.r.rir} statt ${ph.rir} in Reserve`}${x.r.weg && x.s > 2 ? `${x.r.rir === ph.rir ? 'Ein' : ', ein'} Satz weniger` : ''}`; g.set(t, [...(g.get(t) || []), x.n]); }
+  const ph = phaseAm(iso()), f = V.form, l = ueb.map(e => { const u = U(e.id), p = phaseFuer(iso(), u); return { n: u.name, r: BF.anpassen(p, u, f), s: e.s, rir: p.rir }; }).filter(x => x.r.rir !== x.rir || x.r.weg && x.s > 2), stark = Object.values(f.k).some(x => x >= 9);
+  const g = new Map(); for (const x of l) { const t = `${x.r.rir === x.rir ? '' : `${x.r.rir} statt ${x.rir} in Reserve`}${x.r.weg && x.s > 2 ? `${x.r.rir === x.rir ? 'Ein' : ', ein'} Satz weniger` : ''}`; g.set(t, [...(g.get(t) || []), x.n]); }
   return `<section class="tafel">${ph.art === 'deload' ? '<p>Diese Woche ist Deload, das Training ist schon leicht.</p>' : ph.art === 'einstieg' && !l.length ? '<p>Du steigst gerade sanft wieder ein, das Training ist schon angepasst.</p>' : l.length ? [...g].map(([t, n]) => `<p><b>${t}</b><br><span class="leise">${esc(n.length === ueb.length && n.length > 2 ? 'Bei allen Übungen' : n.join(', '))}</span></p>`).join('') : `<p>Training wie geplant, ${reserveText(ph.rir).replace(' lassen', '').replace('Keine', 'keine')}.</p>`}${stark ? '<p class="leise klein">Bei so starkem Muskelkater ist ein Tag Pause oft besser. Sticht es in Gelenk oder Sehne, lass die Übung weg.</p>' : ''}</section>`;
 }
 const aktRechnen = a => { if (ohneKcal()) return ''; const kg = kgJetzt() || 70, k = a.hand > 0 ? a.hand : a.min > 0 ? AK.verbrannt({ ...a, kg }) : 0, q = AK.quote(S.einst.modus, S.einst.person?.alter), l = aktAm(a.d), b = gut([...l, { kcal: k, q }]) - gut(l), mehr = b > k * q + 10; return k ? `<section class="tafel"><p><span class="gross">${fmt(k)}</span> <span class="leise">kcal zusätzlich verbrannt</span></p>${S.einst.ziel ? `<p style="margin-top:6px"><b>${fmt(b)} kcal</b> davon kannst du an dem Tag mehr essen, das sind ${mehr ? Math.round(b / k * 100) : q * 100} %.${mehr ? ' Das ist mehr als sonst, damit nach so viel Sport genug Energie für deinen Körper übrig bleibt.' : ''}</p>` : ''}<p class="leise klein" style="margin-top:8px">${jugend() ? 'Unter 18 zählt alles, denn dein Körper wächst noch.' : 'Nicht alles, weil Uhren und Formeln oft danebenliegen und der Körper einen Teil an anderer Stelle wieder spart.'}${kgJetzt() ? '' : ' Dein Gewicht fehlt noch, darum rechnet die App mit 70 kg.'}</p></section>` : ''; };
@@ -2159,11 +2169,17 @@ const persNeu = modus => ({ g: 'm', ...(S.einst.person || {}), kg: kgJetzt() ? M
 function gewNeu(id) { sichere('gew'); aktivNeu(id); }
 // Selbst geändert (eig: Gewicht, Reserve, Zahl der Sätze oder Bereich, hand: Wiederholungen)? Dann rechnet die App hier nichts mehr neu.
 const selbst = e => !!e.eig || e.saetze.some(s => s.ok || s.hand);
-// Angefangene Übung: Mit mehr Reserve gehen auch die offenen Sätze runter, mit weniger wieder rauf. Fertige und von Hand eingetragene bleiben.
-const mitReserve = (e, rir) => { const n = rir - e.rir; if (!n || ohneRir(U(e.id))) return { ...e, rir }; const x = w => w > 0 ? Math.max(1, w - n) : w; const text0 = e.text0 ?? e.text; return { ...e, rir, text0, text: rir > e.rir ? `Heute ${rir} in Reserve, darum in den offenen Sätzen weniger Wiederholungen.` : text0, saetze: e.saetze.map(s => s.ok || s.hand ? s : { ...s, w: x(s.w), plan: x(s.plan) }) }; };
+// Angefangene Übung: Mit mehr Reserve gehen auch die offenen Sätze runter, mit weniger wieder rauf, und bei „ein Satz weniger“ fällt der letzte offene weg. Fertige und von Hand eingetragene bleiben.
+function mitReserve(e, a) {
+  const u = U(e.id), ph = phaseFuer(a.datum, u), f = BF.anpassen(ph, u, a.form), n = ohneRir(u) ? 0 : f.rir - e.rir, x = w => w > 0 ? Math.max(1, w - n) : w, neu = { ...e, rir: f.rir, saetze: e.saetze.map(s => !n || s.ok || s.hand || s.wb || s.rir != null ? s : { ...s, w: x(s.w), plan: x(s.plan) }) }, l = neu.saetze, z = l.at(-1);
+  if (f.weg && !e.weg && e.s > 2 && l.length > 2 && z && !z.ok && !z.hand) { l.pop(); neu.weg = 1; } else if (!f.weg && e.weg) { delete neu.weg; if (z && l.length < e.s) l.push({ kg: z.kg, w: z.ok ? z.plan ?? z.w : z.w, plan: z.plan ?? z.w, ...(z.wb && !z.ok ? { wb: z.wb } : {}), ok: false }); }
+  if (f.rir > ph.rir) neu.schon = true; else delete neu.schon;
+  if (n || neu.weg !== e.weg) { neu.text0 = e.text0 ?? e.text; const warum = BF.grund(f, ph, a.form, neu.weg); neu.text = warum ? `${warum} Die offenen Sätze sind angepasst.` : e.text0 ? e.text0 : `Wie geplant, ${reserveText(f.rir).replace(' lassen', '').replace('Keine', 'keine')}.`; }
+  return neu;
+}
 function aktivNeu(id) {
   const a = S.aktiv; if (!a || a.bearb) return; const ph = phaseAm(a.datum); a.phase = ph.art; a.rir = ph.rir;
-  a.ueb = a.ueb.map(e => id && e.id !== id ? e : selbst(e) ? mitReserve(e, BF.anpassen(phaseFuer(a.datum, U(e.id)), U(e.id), a.form).rir) : { ...neueUebung(e.id, { id: e.id, s: e.s, von: e.von, bis: e.bis, p: e.p, ...SS.mit(e) }), ...(e.mitkg ? { mitkg: 1 } : {}), ...(e.fuer ? { fuer: e.fuer } : {}), ...(e.kt ? { kt: e.kt } : {}) }).map((e, i) => ktBleibt(a.ueb[i], e)); sichere('aktiv');
+  a.ueb = a.ueb.map(e => id && e.id !== id ? e : selbst(e) ? mitReserve(e, a) : { ...neueUebung(e.id, { id: e.id, s: e.s, von: e.von, bis: e.bis, p: e.p, ...SS.mit(e) }), ...(e.mitkg ? { mitkg: 1 } : {}), ...(e.fuer ? { fuer: e.fuer } : {}), ...(e.kt ? { kt: e.kt } : {}) }).map((e, i) => ktBleibt(a.ueb[i], e)); sichere('aktiv');
 }
 const zykSicht = () => baby() ? { ...S.zyk, rir: Object.fromEntries(Object.entries(S.zyk.rir).map(([k, v]) => [k, Math.max(3, v)])) } : sachtPeak() ? { ...S.zyk, rir: { ...S.zyk.rir, peak: Math.max(1, S.zyk.rir.peak) } } : S.zyk;
 function zykSpeichern() { sichere('zyk'); aktivNeu(); blatt(); zeichne(); }
