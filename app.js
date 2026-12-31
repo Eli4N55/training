@@ -31,7 +31,7 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 
-const VERSION = '2.15.0';
+const VERSION = '2.15.1';
 const { iso, fmt, zahl } = L;
 const $ = (s, w = document) => w.querySelector(s), $$ = (s, w = document) => [...w.querySelectorAll(s)];
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -481,7 +481,7 @@ const tagesSumme = d => L.addiere((S.f.get(d) || []).map(e => L.naehr(zaehlWerte
 /* ---------- Aktivitäten und Serien ---------- */
 const aktAm = d => AK.amTag(d, { akt: S.akt, ws: alleW(), kg: kgJetzt(), modus: S.einst.modus, alter: S.einst.person?.alter }), gut = l => l.length ? AK.gutschrift(l, K.sportFrei(S.einst.person && persVoll({ ...S.einst.person, kg: kgJetzt(), kfa: kfaJetzt()?.v }), S.einst.ziel?.kcal)) : 0, bonus = d => gut(aktAm(d));
 // Wer richtig krank ist, bekommt kein Defizit: Dann gilt der Verbrauch als Ziel, danach wieder das alte
-const krankGrund = d => { const z = S.einst.ziel; if (!z || S.einst.modus !== 'abnehmen' || !PS.am(S.pausen, d)?.schwer) return z; const v = startKcal({ ...S.einst.person, kg: kgJetzt() }) || z.kcal / 0.85; return AK.zielMit(z, Math.max(0, Math.round((v - z.kcal) / 10) * 10)); };
+const krankGrund = d => { const z = S.einst.ziel; if (!z || S.einst.modus !== 'abnehmen' || !PS.am(S.pausen, d)?.schwer) return z; const v = startKcal({ ...S.einst.person, kg: kgJetzt() }) || K.verbrauchAus(z.kcal, 'abnehmen', S.einst.person?.alter); return AK.zielMit(z, Math.max(0, Math.round((v - z.kcal) / 10) * 10)); };
 const zielAm = d => AK.zielMit(krankGrund(d), bonus(d));
 const aktZeile = a => `${AK.ARTEN[a.art][0]}, ${mehrzahl(a.min, 'Minute', 'Minuten')}`;
 const bonusText = d => { const l = aktAm(d), b = gut(l); return (krankGrund(d) !== S.einst.ziel ? `<p class="bonus">${sym('fieber', 's')}<span>${PS.REGELN.essen.schwer}</span></p>` : '') + (S.einst.ziel && b ? `<p class="bonus">${sym('berg', 's')}<span>${fmt(b)} kcal mehr durch ${esc(l.map(a => AK.ARTEN[a.art][0]).join(', '))}</span></p>` : ''); };
@@ -1411,7 +1411,7 @@ function naechsteVorgabe(w, id) {
   return mitOrt(orteDa() ? O.vonW(w, S.einst.orte) : null, () => vorgabe(U(id), vorschlagFuer(p, w.tag, L.plus(w.datum, 7)).saetze));
 }
 function zielRechnung(p) {
-  const v = verbrauchFuer(p); if (!v.kcal || !(p.kg > 25)) return null; const z = K.neuesZiel({ v, modus: p.modus, kg: p.kg, cm: p.cm, alter: p.alter, person: p.alter && p.cm || L.istBaby(p) ? p : null, frei: true }); return z && { ...z, v };
+  const v = verbrauchFuer(p); if (!v.kcal || !(p.kg > 25)) return null; const z = K.neuesZiel({ v, modus: p.modus, kg: p.kg, cm: p.cm, alter: p.alter, person: p.alter && p.cm || L.istBaby(p) ? persVoll(p) : null, frei: true }); return z && { ...z, v };
 }
 // Wechselt die Phase und merkt sich, was davor war
 function setzeModus(m) { if (m !== S.einst.modus) { S.einst.phasen = K.phasenDazu(S.einst, m, iso()); if (S.einst.modus) S.einst.vorher = S.einst.modus; S.einst.modusSeit = iso(); S.einst.nein = null; } S.einst.modusSeit ||= S.einst.zielSeit || iso(); S.einst.modus = m; }
@@ -1790,7 +1790,7 @@ const A = {
     // Schritte oder Trainings geändert: Der gelernte Verbrauch wandert mit
     const mit = S.verb?.kcal ? startKcal(p) - S.verb.kcal : 0; if (Math.abs(mit) > 1) { S.verb = { ...S.verb, kcal: S.verb.kcal + mit }; sichere('verb'); }
     // Ziel von Hand, zum Beispiel aus einer anderen App: Daraus lernt die App den Verbrauch
-    if (V.zielneu && (!S.verb || S.verb.hand) && Math.abs(neu.kcal - (frisch?.kcal || 0)) > 40) { S.verb = { kcal: neu.kcal / (1 + K.faktor(modus, p.kg / (p.cm / 100) ** 2, p.alter)), sd: 180, d: iso(), hand: true }; sichere('verb'); }
+    if (V.zielneu && (!S.verb || S.verb.hand) && Math.abs(neu.kcal - (frisch?.kcal || 0)) > 40) { S.verb = { kcal: K.verbrauchAus(neu.kcal, modus, p.alter, geuebt()), sd: 180, d: iso(), hand: true }; sichere('verb'); }
     if (!alt || modus !== S.einst.modus || MAKRO.some(k => neu[k] !== alt[k])) S.einst.zielSeit = iso();
     setzeModus(modus); delete person.alterD; S.einst.person = person; S.einst.ziel = neu; alterAnwenden(); if (p.kg > 25 && p.kg <= 300 && (!S.kg.length || Math.abs(p.kg - kgJetzt()) > 0.06)) { gewichtSetzen(iso(), p.kg); sichere('kg'); } if (kfa > 3 && kfa < 60 && (kfas || kfa !== S.kfa.at(-1)?.v)) kfaSetzen(iso(), kfa, kfas);
     if (S.eplan?.art === 'vorlage') S.eplan = null, sichere('eplan'); sichere('einst'); zu(); zeichne(); toast('Gespeichert');
@@ -2527,7 +2527,7 @@ const plSchritte = () => [0, ...(V.frisch && !ohneKcal({ alter: V.pl?.ich?.alter
 const plEmpf = () => { const i = V.pl.ich; return i.cm && i.kg && i.alter ? K.startModus({ ...i, g: i.g || 'm' }) : null; };
 // Womit die App anfängt zu rechnen, steht vor dem Bestätigen beim Plan
 function plStart(p) {
-  const i = p.ich; if (!plSchritte().includes('ziel') || !(i.alter && i.cm && i.kg)) return ''; const modus = p.modus || (JU.stufe(i.alter) ? 'reko' : plEmpf()?.modus) || 'reko', person = { ...i, g: i.g || 'm', schritte: Number(p.schritte) || undefined, sport: p.tage.length, geuebt: p.stufe === 'geuebt' }, kcal = K.formel(person), z = kcal && K.neuesZiel({ v: { kcal }, modus, kg: i.kg, cm: i.cm, alter: i.alter, person, frei: true });
+  const i = p.ich; if (!plSchritte().includes('ziel') || !(i.alter && i.cm && i.kg)) return ''; const modus = p.modus || (JU.stufe(i.alter) ? 'reko' : plEmpf()?.modus) || 'reko', person = { ...i, g: i.g || 'm', schritte: Number(p.schritte) || undefined, sport: p.tage.length, geuebt: p.stufe === 'geuebt' }, kcal = K.formel(person), z = kcal && K.neuesZiel({ v: { kcal, sd: 250 }, modus, kg: i.kg, cm: i.cm, alter: i.alter, person, frei: true });
   return z ? `<section class="tafel" style="margin-top:12px"><h2>Zum Start ${fmt(z.kcal)} kcal am Tag</h2><p class="leise" style="margin-top:6px">${fmt(z.e)} g Eiweiß. Dein Verbrauch liegt geschätzt bei ${fmt(Math.round(kcal / 10) * 10)} kcal. Das kann einige hundert daneben liegen. Trag Essen und Gewicht ein, dann wird es jede Woche genauer.</p></section>` : '';
 }
 function plZiel(p) {

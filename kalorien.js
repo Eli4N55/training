@@ -6,12 +6,20 @@ export const MODI = {
   reko: { name: 'Rekomposition', kurz: 'Gewicht halten, Muskeln aufbauen, Fett langsam senken', faktor: 0, eiweiss: 2.0 },
   aufbau: { name: 'Aufbau', kurz: 'Langsam zunehmen, etwa ein halbes bis anderthalb Kilo im Monat', faktor: 0.08, eiweiss: 1.8 },
   halten: { name: 'Halten', kurz: 'Gewicht und Form bleiben, wie sie sind', faktor: 0, eiweiss: 1.8 },
-  abnehmen: { name: 'Abnehmen', kurz: 'Cut: Fett verlieren und Muskeln behalten', faktor: -0.15, eiweiss: 2.2 },
+  abnehmen: { name: 'Abnehmen', kurz: 'Cut: Fett verlieren und Muskeln behalten', faktor: -0.2, eiweiss: 2.2 },
 };
 const mittel = l => l.reduce((a, b) => a + b, 0) / l.length, r10 = x => Math.round(x / 10) * 10, r5 = x => Math.round(x / 5) * 5, klemme = (x, a, b) => Math.min(b, Math.max(a, x));
 const KCAL_KG = 7700;
-// Mit mehr Reserven am Körper darf das Defizit größer sein. Ab 65 bleibt es klein, damit Muskeln und Kraft bleiben.
-export const faktor = (modus, bmi, alter) => modus === 'abnehmen' && bmi >= 27 && !(alter >= 65) ? -0.2 : MODI[modus].faktor;
+// Beim Abnehmen 20 %, aber nie mehr als MINUS_MAX. Das ergibt etwa ein halbes Prozent vom Körpergewicht pro Woche. Ab 65 bleibt es kleiner, damit Muskeln und Kraft bleiben.
+// Aufbau: Wer noch nicht lange trainiert, baut schneller auf und bekommt 10 % dazu, Geübte 8 % (Iraki 2019 und Helms 2023: 5 bis 20 %, mit mehr Erfahrung weniger). geuebt fehlt: 8 %.
+export const faktor = (modus, alter, geuebt) => modus === 'abnehmen' && alter >= 65 ? -0.15 : modus === 'aufbau' && geuebt === false && alter >= 18 && alter < 65 ? 0.1 : MODI[modus].faktor;
+export const MINUS_MAX = 500;
+// Umgekehrt: Welcher Verbrauch steckt hinter einem Ziel, das jemand von Hand einträgt?
+export const verbrauchAus = (kcal, modus, alter, geuebt) => modus === 'abnehmen' ? Math.min(kcal / (1 + faktor(modus, alter)), kcal + MINUS_MAX) : kcal / (1 + faktor(modus, alter, geuebt));
+// Solange der Verbrauch nur geschätzt ist, rechnet die App beim Abnehmen mit 5 % weniger. Die Formel liegt bei jedem etwas anders, und beim Eintragen wird fast immer etwas vergessen.
+// Ohne das wäre in einer Simulation etwa jeder Dritte, der beim Eintragen 12 % vergisst, in den ersten drei Wochen im Überschuss. Damit ist es jeder Siebte. Sobald genug gemessen ist, fällt der Abzug weg.
+// Bei Rekomposition gilt er auch, sonst nimmt am Anfang zu, wer etwas vergisst. Ein kleines Minus schadet dort nicht. Beim Aufbau gilt er nicht, da soll das Gewicht ja steigen.
+const GRENZE_SD = 200, PUFFER = 0.05;
 
 // Startwert, solange noch Daten fehlen: Formel aus Größe, Gewicht, Alter, Schritten und Trainings
 export const formel = p => p && umsatzTeile(p)?.umsatz || null;
@@ -107,11 +115,11 @@ export function neuesZiel({ v, modus, kg, cm, alter, altes, person, frei = false
   // In Schwangerschaft und Stillzeit immer der ganze Bedarf, und nie weniger, weil das Gewicht steigt
   // Der gelernte Verbrauch fällt leicht zu klein aus, weil beim Eintragen etwas fehlt. Hier korrigiert ihn monatelang kein Check-in, darum gilt mindestens die Formel.
   if (istBaby(person)) return { ...makros(r10(Math.max(v.kcal, formel(person) || 0)), cm > 0 ? Math.min(kg, 30 * (cm / 100) ** 2) : kg, 'halten', 1.2), modus: 'halten', jung: alter < 18, leicht: false };
-  const jung = modus === 'abnehmen' ? !(alter >= 18) : alter > 0 && alter < 18, bmi = cm > 0 ? kg / (cm / 100) ** 2 : 0, leicht = bmi > 0 && bmi < (alter >= 65 ? 23 : 20), m = (jung || leicht) && modus === 'abnehmen' ? 'halten' : modus; let soll = v.kcal * (1 + faktor(m, bmi, alter));
+  const jung = modus === 'abnehmen' ? !(alter >= 18) : alter > 0 && alter < 18, bmi = cm > 0 ? kg / (cm / 100) ** 2 : 0, leicht = bmi > 0 && bmi < (alter >= 65 ? 23 : 20), m = (jung || leicht) && modus === 'abnehmen' ? 'halten' : modus; const basis = (m === 'abnehmen' || m === 'reko' && alter >= 18 && !leicht) && !(alter >= 65) && v.sd > GRENZE_SD ? v.kcal * (1 - PUFFER) : v.kcal; let soll = basis * (1 + faktor(m, alter, person?.geuebt));
   const grund = person ? umsatzTeile(person)?.grund : null, unten = Math.max(grund ? grund * (m !== 'abnehmen' || bmi < 23 ? 1.2 : bmi < 27 ? 1.1 : 1.05) : 1200, m === 'abnehmen' ? Math.min(v.kcal, mindestens(person)) : 0); soll = Math.max(soll, unten); // Nie nahe an den Grundumsatz
-  if (m === 'abnehmen') soll = Math.max(soll, v.kcal - 500); // Mehr Defizit kostet im Schnitt Muskeln (Murphy und Koehler 2022). Steht vor der Dämpfung, damit das Ziel nie um mehr als 150 kcal springt.
+  if (m === 'abnehmen') soll = Math.max(soll, basis - MINUS_MAX); // Mehr Defizit kostet im Schnitt Muskeln (Murphy und Koehler 2022). Steht vor der Dämpfung, damit das Ziel nie um mehr als 150 kcal springt.
   const grenze = v.sicher === 'niedrig' ? 100 : 150;
-  if (altes?.kcal && !frei) soll = Math.max(unten, klemme(altes.kcal + (soll - altes.kcal) * 0.6, altes.kcal - grenze, altes.kcal + grenze));
+  if (altes?.kcal && !frei) soll = Math.max(unten, klemme(altes.kcal + (soll - altes.kcal) * 0.8, altes.kcal - grenze, altes.kcal + grenze));
   // Ab 65 ohne starkes Übergewicht rät die App vom Abnehmen ab. Wer es trotzdem will, bekommt im Check-in nie noch weniger vorgeschlagen.
   const ab65 = alter >= 65 && m === 'abnehmen' && bmi > 0 && bmi < 27 && altes?.kcal > 0 && !frei; if (ab65) soll = Math.max(soll, altes.kcal);
   // Wer wächst, nimmt zu und vergisst beim Eintragen viel. Beides sieht für die App wie ein kleiner Verbrauch aus. Darum senkt der Check-in unter 18 nie, und ein neu gerechnetes Ziel liegt nie unter der Formel.
@@ -229,7 +237,7 @@ export function achtung(p, z) {
 // Steht unter „Datenquellen“ in den Einstellungen
 export const QUELLEN = [
   ['Welches Ziel passt', 'Ist dein Körperfett bekannt, entscheidet es. Sonst zählt der Bauchumfang: Er soll unter der Hälfte der Körpergröße bleiben, bei Frauen, Männern und auch mit viel Muskeln (NICE-Leitlinie NG246). Der BMI allein ist gerade bei Männern und im mittleren Bereich ungenau (Romero-Corral und andere 2008, International Journal of Obesity). Fehlt der Bauchumfang, nimmt die App unter 40 höhere BMI-Grenzen von 27 oder 28 (Auswertung mit 2993 Erwachsenen, PMC4672357). Ab wann jemand leicht genug für einen Aufbau ist und nach wie vielen Wochen gewechselt wird, legt keine Studie fest. Auch die zwei Wochen Halten nach zwölf Wochen Abnehmen sind eine Praxisregel. Mit Pausen gingen in einer Studie mit Trainierten weder mehr Fett noch weniger Muskeln verloren als ohne (Peos und andere 2021, ICECAP). Das sind Richtwerte der App.'],
-  ['Überschuss und Defizit', 'Ein kleiner Überschuss reicht: Wer schneller zunahm, setzte vor allem mehr Fett an, nicht mehr Muskeln (Helms und andere 2023, Sports Medicine Open, nur 17 Personen). Das Defizit bleibt bei höchstens 500 kcal am Tag, darüber gehen im Schnitt Muskeln verloren (Murphy und Koehler 2022). Rekomposition klappt auch bei Trainierten (Barakat und andere 2020, Strength and Conditioning Journal).'],
+  ['Überschuss und Defizit', 'Beim Aufbau isst du 8 % über deinem Verbrauch, wer noch nicht lange trainiert 10 %. Ein kleiner Überschuss reicht: Wer schneller zunahm, setzte vor allem mehr Fett an, nicht mehr Muskeln (Helms und andere 2023, Sports Medicine Open, nur 17 Personen). Empfohlen sind 0,25 bis 0,5 % vom Körpergewicht pro Woche, mit viel Erfahrung eher weniger (Iraki und andere 2019, Sports). Wie groß der Überschuss genau sein muss, ist nicht bekannt (Slater und andere 2019, Frontiers in Nutrition). Beim Abnehmen isst du 20 % unter deinem Verbrauch, höchstens 500 kcal am Tag, darüber gehen im Schnitt Muskeln verloren (Murphy und Koehler 2022). Solange dein Verbrauch nur geschätzt ist, zieht die App beim Abnehmen und bei Rekomposition noch einmal 5 % ab, weil beim Eintragen fast immer etwas vergessen wird. Das ist eine eigene Regel, keine aus Studien. Empfohlen sind 0,5 bis 1 % vom Körpergewicht pro Woche (Helms und andere 2014, Journal of the International Society of Sports Nutrition). Rekomposition klappt auch bei Trainierten (Barakat und andere 2020, Strength and Conditioning Journal). Mit viel Eiweiß ging es in einer neueren Studie über zehn Wochen sowohl beim Halten der Kalorien als auch mit einem mäßigen Defizit (European Journal of Applied Physiology 2026).'],
   ['Kalorien zum Start', 'Grundumsatz nach Mifflin-St Jeor. Bei Sportlern schätzt diese Formel oft falsch, die von ten Haaf und Weijs (2014, PLoS One) passt dort besser (O’Neill und andere 2023, Sports Medicine). Für Geübte zwischen 18 und 40 mit mindestens drei Trainings nimmt die App die Mitte aus beiden. Das ist eine eigene Lösung, weil die Sportler in der Studie mehr trainiert haben als die meisten. Danach zählt dein echter Verlauf.'],
   ['Wiederholungen und leichte Wochen', 'Muskeln wachsen mit bis zu 8, 9 bis 15 oder mehr als 15 Wiederholungen ähnlich, für die Kraft sind schwerere Gewichte besser (Lopez und andere 2021, 28 Studien). Dass eine leichte Woche mehr Muskeln bringt, ist nicht belegt. In einer Studie mit einer ganzen Woche Pause wuchsen die Muskeln gleich gut, die Kraft stieg etwas weniger (Coleman und andere 2024, PeerJ). Der Deload hier ist darum keine Pause, sondern leichteres Training zum Erholen. Der Ablauf mit sechs Wochen ist eine bewährte Einteilung, aber keine feste Regel aus Studien.'],
   ['Unter 18', 'Kein Defizit und keine Bewertung von Größe und Gewicht. Fachleute raten Jugendlichen von Diäten ab, weil sie das Risiko für Essstörungen erhöhen (American Academy of Pediatrics 2016). Wer Sorgen wegen des Gewichts hat, geht am besten in die Arztpraxis.'],
@@ -252,7 +260,7 @@ export function checkinText(v, modus, altes, neu) {
   if (v.kcal) l.push(`Dein Verbrauch liegt bei etwa ${fmt(r10(v.kcal))} kcal${v.sicher === 'gut' ? '' : v.sicher === 'mittel' ? ', noch etwas unsicher' : ', das ist noch grob geschätzt'}.`);
   if (neu && altes) { const d = neu.kcal - altes.kcal; l.push(d ? `Darum ${d > 0 ? 'mehr' : 'weniger'}: ${fmt(Math.abs(d))} kcal ${d > 0 ? 'rauf' : 'runter'} für ${MODI[modus].name}.` : `Dein Ziel passt weiter zu ${MODI[modus].name}.`); }
   if (neu?.kind && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App unter 18 nicht vor, denn dein Körper wächst noch.');
-  if (neu?.ab65 && altes && v.kcal && v.kcal * (1 + MODI[modus].faktor) < neu.kcal * 0.95) l.push('Weniger schlägt die App ab 65 nicht vor, solange du kein starkes Übergewicht hast.');
+  if (neu?.ab65 && altes && v.kcal && v.kcal * (1 + faktor(modus, 65)) < neu.kcal * 0.95) l.push('Weniger schlägt die App ab 65 nicht vor, solange du kein starkes Übergewicht hast.');
   return l;
 }
 // Ganz am Anfang gibt es noch keine laufende Phase. Wer für seine Größe eher leicht ist, baut dann besser gleich auf, statt mit Rekomposition zu warten.
