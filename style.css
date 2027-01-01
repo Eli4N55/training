@@ -231,7 +231,7 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 .uruf { font: 700 clamp(30px, 10vw, 44px)/1.08 var(--z); text-align: center; min-height: 1.08em; }
 .ustopp { display: grid; align-content: center; justify-items: center; gap: 4px; width: 100%; max-width: 528px; min-height: 92px; border-radius: 20px; background: var(--akzent); color: var(--akzenttext); font: 500 16px/1.1 var(--z); } .ustopp b { font: 700 32px/1.05 var(--z); } #uhr:is([data-art=vor], [data-art=wechsel]) .ustopp { visibility: hidden; } #uhr[data-art=da] .ustopp { background: #fff; color: #000; }
 
-/* Auswärts essen: Gerichte antippen, Größe wählen oder für Claude beschreiben */
+/* Auswärts essen: Gerichte antippen, Größe wählen oder für die KI beschreiben */
 .awlink { display: block; margin: 6px auto; padding: 0 14px; } .awlink, .einr .still, .leise[data-a=korrigieren] { min-height: 44px; color: var(--leise); font: 500 16px/1.2 var(--z); text-decoration: underline; text-underline-offset: 4px; } .knopf.awknopf { width: 100%; margin: -2px 0 12px; } .tchips .chip { flex: 0 1 auto; padding: 6px 14px; text-align: left; }
 .aw h3 { margin: 20px 0 9px; } .aw .chip { padding: 6px 13px; text-align: left; } .aw .hinweis .knopf { display: flex; } .aw .hinweis .marke { margin: 4px 4px 0 0; font-size: 15px; color: var(--text); }
 .awteil { padding: 0 0 6px; } .awteil + .awteil { padding-top: 14px; border-top: 1px solid var(--linie); } .awteil .zeile { align-items: flex-start; margin-bottom: 10px; } .awteil .rund { margin: -8px -10px 0 0; } .awteil h3 { font-size: 20px; }

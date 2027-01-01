@@ -282,7 +282,7 @@ export function essensplanAnsicht() {
   if (!S.einst.ziel)
     return '<div class="stapel"><p>Der Essensplan richtet sich nach deinem Kalorienziel. Rechne es zuerst aus.</p><button class="knopf" data-a="blatt" data-w="ziel">Kalorienziel ausrechnen</button></div>';
   if (!S.eplan)
-    return `<div class="stapel"><p>Sieben Tage mit einfachen Gerichten, die Mengen passend zu ${fmt(S.einst.ziel.kcal)} kcal. Beim Eiweiß kann es an manchen Tagen mehr oder weniger als dein Ziel von ${S.einst.ziel.e} g sein. Was nicht passt, tauschst du aus.</p><button class="knopf" data-a="eplan-neu">Essensplan erstellen</button><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit Claude nach deinen Wünschen</button></div>`;
+    return `<div class="stapel"><p>Sieben Tage mit einfachen Gerichten, die Mengen passend zu ${fmt(S.einst.ziel.kcal)} kcal. Beim Eiweiß kann es an manchen Tagen mehr oder weniger als dein Ziel von ${S.einst.ziel.e} g sein. Was nicht passt, tauschst du aus.</p><button class="knopf" data-a="eplan-neu">Essensplan erstellen</button><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit KI nach deinen Wünschen</button></div>`;
   const t = S.eplan.tage[V.pwt],
     s = L.addiere(t.flatMap(m => m.t.map(x => L.naehr(x.p, x.g))));
   return `<div class="wt" style="margin-bottom:16px">${L.KURZ.map(
@@ -303,7 +303,7 @@ export function essensplanAnsicht() {
         })
         .join('') || '<p class="leise" style="margin-top:14px">Für diesen Tag ist nichts geplant.</p>'
     }
-    <div class="stapel block"><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit Claude neu erstellen</button><button class="knopf weg" data-a="eplan-neu">Neuer Plan aus Vorlagen</button></div>`;
+    <div class="stapel block"><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit KI neu erstellen</button><button class="knopf weg" data-a="eplan-neu">Neuer Plan aus Vorlagen</button></div>`;
 }
 const alsPlan = tage =>
   tage.map(t =>

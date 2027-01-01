@@ -362,7 +362,7 @@ export function sauber(v, feld = '') {
   return v;
 }
 
-/* ---------- Text von Claude oder CSV einlesen ---------- */
+/* ---------- Text von der KI oder CSV einlesen ---------- */
 export function jsonAusText(text) {
   const s = String(text || '').replace(/^\uFEFF/, ''); const kandidaten = [];
   const block = /```(?:json)?([\s\S]*?)```/i.exec(s); if (block) kandidaten.push(block[1]);
@@ -490,7 +490,7 @@ export function leseZutaten(l) {
     const p = { kcal: bereich(z.kcal_100, 0, 930), e: bereich(z.eiweiss_100, 0, 100), k: bereich(z.kh_100, 0, 100), f: bereich(z.fett_100, 0, 100) }, da = Object.values(p).every(v => v != null);
     // Freiwillige Werte nur übernehmen, wenn sie möglich sind
     for (const [k, v, max] of [['b', z.ballaststoffe_100, 100], ['z', z.zucker_100, p.k], ['s', z.salz_100, 100], ['gf', z.gesaettigt_100, p.f]]) { const x = bereich(v, 0, max); if (x != null) p[k] = x; }
-    // et: Werte vom Etikett oder von der Kette gelten vor der Tabelle, of: von der Kette, un: Claude ist sich nicht sicher
+    // et: Werte vom Etikett oder von der Kette gelten vor der Tabelle, of: von der Kette, un: die KI ist sich nicht sicher
     r.push({ n, g: g < 20 ? Math.round(g * 10) / 10 : Math.round(g), p: da ? p : null, ...(z.etikett === true || z.offiziell === true ? { et: true } : {}), ...(z.offiziell === true ? { of: true } : {}), ...(z.unsicher === true ? { un: true } : {}) });
   }
   return r;

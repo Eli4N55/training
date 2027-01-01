@@ -1,4 +1,4 @@
-// Texte für die Übergabe an die Claude-App. Die Antwort kommt als JSON-Block zurück.
+// Texte für die Übergabe an die KI-App. Die Antwort kommt als JSON-Block zurück.
 import * as L from './logik.js';
 import { partner } from './supersatz.js';
 
@@ -13,7 +13,7 @@ export function planText(plan, map, voll) {
   const eine = p => `${map.get(p.id) ? voll(map.get(p.id)) : p.id} ${p.s}×${p.von}-${p.bis}`;
   return plan.tage.map(t => `${t.name} (${L.TAGE[t.wtag]}): ` + t.ueb.flatMap((p, i) => { const j = partner(t.ueb, i); return j < 0 ? [eine(p)] : j < i ? [] : [`[Supersatz: ${eine(p)} + ${eine(t.ueb[j])}]`]; }).join(', ')).join('\n');
 }
-// Zeitlimit und Supersätze für einen neuen Plan. ss: 'ja', 'nein' oder 'nie' (unter 16, schwanger, Stillzeit). Steht schon einer im Plan, muss Claude ihn zurückgeben können.
+// Zeitlimit und Supersätze für einen neuen Plan. ss: 'ja', 'nein' oder 'nie' (unter 16, schwanger, Stillzeit). Steht schon einer im Plan, muss die KI ihn zurückgeben können.
 const zeitZeile = d => [d.zeit && `Ein Training soll höchstens ${d.zeit} Minuten dauern, mit Aufwärmen und allen Pausen.`, d.ss === 'ja' ? 'Supersätze sind in Ordnung, wenn es sonst nicht in die Zeit passt. Nimm dafür Gegenmuskeln wie Brust und Rücken, nie zweimal denselben Muskel.' : d.ss === 'nein' ? 'Plane keine neuen Supersätze ein, außer ich wünsche sie mir.' : d.ss && 'Plane keine Supersätze ein.'].filter(Boolean).join(' ');
 const mitSs = d => d.ss !== 'nie' || d.plan.includes('[Supersatz:');
 // Zwei Übungen als Beispiel für den Datenblock, bei Training ohne Geräte zwei ohne Geräte
@@ -30,10 +30,10 @@ export function leistungText(ws, map, gewichte, voll, ab) {
 
 export const THEMEN = {
   frage: { titel: 'Frage an den Coach', kurz: 'Zu Training, Technik, Regeneration oder Essen', feld: 'Was möchtest du wissen?', beispiel: 'z. B. Meine Schulterpresse stockt seit drei Wochen. Was soll ich ändern?', antwort: false },
-  plan: { titel: 'Trainingsplan ändern', kurz: 'Claude schlägt einen Plan mit deinen Geräten vor', feld: 'Was soll anders werden?', beispiel: 'z. B. Mehr Fokus auf Schultern, höchstens 60 Minuten pro Training', antwort: true },
+  plan: { titel: 'Trainingsplan ändern', kurz: 'Die KI schlägt einen Plan mit deinen Geräten vor', feld: 'Was soll anders werden?', beispiel: 'z. B. Mehr Fokus auf Schultern, höchstens 60 Minuten pro Training', antwort: true },
   essensplan: { titel: 'Essensplan erstellen', kurz: 'Sieben Tage passend zu deinen Zielen', feld: 'Was magst du, was nicht?', beispiel: 'z. B. Kein Fisch, mittags etwas zum Mitnehmen', antwort: true },
-  teller: { titel: 'Foto von Teller oder Etikett', kurz: 'Claude liest das Foto, die App rechnet', feld: 'Zubereitung oder gegessene Menge', beispiel: 'z. B. In 1 EL Olivenöl gebraten. Oder: 60 g vom Müsli auf dem Etikett', antwort: true },
-  altdaten: { titel: 'Alte Daten übernehmen', kurz: 'Aus Screenshots deiner bisherigen App', feld: 'Hinweise für Claude', beispiel: 'z. B. Die Screenshots sind von Oktober bis Dezember 2026', antwort: true },
+  teller: { titel: 'Foto von Teller oder Etikett', kurz: 'Die KI liest das Foto, die App rechnet', feld: 'Zubereitung oder gegessene Menge', beispiel: 'z. B. In 1 EL Olivenöl gebraten. Oder: 60 g vom Müsli auf dem Etikett', antwort: true },
+  altdaten: { titel: 'Alte Daten übernehmen', kurz: 'Aus Screenshots deiner bisherigen App', feld: 'Hinweise für die KI', beispiel: 'z. B. Die Screenshots sind von Oktober bis Dezember 2026', antwort: true },
 };
 
 export function text(art, d) {

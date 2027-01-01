@@ -1,10 +1,10 @@
-// Auswärts essen: häufige Gerichte mit üblichen Portionen, der Text für Claude und die ehrliche Spanne beim Schätzen.
+// Auswärts essen: häufige Gerichte mit üblichen Portionen, der Text für die KI und die ehrliche Spanne beim Schätzen.
 import { norm, naehr, addiere, MEHR } from './logik.js';
 import { EIN_BLOCK, block } from './coach.js';
 import { inEinheit } from './naehrwerte.js';
 
-// VORGABE: So viel Prozent kann eine Schätzung danebenliegen, wenn nichts anderes bekannt ist. OFFIZIELL: Werte einer Kette, die Claude auswendig kennt.
-// NAH: Weicht die Tabelle weiter ab, gilt erst mal Claudes Wert, denn im Restaurant kann die Soße fetter sein als in der Tabelle.
+// VORGABE: So viel Prozent kann eine Schätzung danebenliegen, wenn nichts anderes bekannt ist. OFFIZIELL: Werte einer Kette, die eine KI auswendig kennt.
+// NAH: Weicht die Tabelle weiter ab, gilt erst mal der Wert der KI, denn im Restaurant kann die Soße fetter sein als in der Tabelle.
 export const VORGABE = 30, OFFIZIELL = 10, NAH = 0.15;
 
 /* ---------- Gerichte zum Antippen ---------- */
@@ -102,7 +102,7 @@ export function erkannt(text, alk = true) {
   }).filter((x, n, alle) => alle.findIndex(y => y.i === x.i) === n);
 }
 
-/* ---------- Text für Claude ---------- */
+/* ---------- Text für die KI ---------- */
 export const PORTION = [[-1, 'kleiner'], [0, 'normal'], [1, 'größer']];
 export function text({ was = '', gr = 0, foto = false } = {}) {
   const w = String(was).replace(/`{3,}/g, '´').trim().slice(0, 1000);

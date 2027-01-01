@@ -178,7 +178,7 @@ function awListe(p) {
         )
       )
     ).join('')}
-    <div class="hinweis" style="margin-top:22px">Nicht dabei? Beschreib es kurz, dann schätzt Claude.<button class="knopf zwei kl" data-a="aw-teil" data-w="text">Beschreiben</button></div>
+    <div class="hinweis" style="margin-top:22px">Nicht dabei? Beschreib es kurz, dann schätzt eine KI.<button class="knopf zwei kl" data-a="aw-teil" data-w="text">Beschreiben</button></div>
     <details class="squellen" style="margin-top:14px"><summary>Woher die Zahlen kommen</summary><p>Die Nährwerte kommen aus dem Bundeslebensmittelschlüssel, manche Gerichte sind aus mehreren Einträgen zusammengesetzt. Die Portionen sind übliche Größen und nicht nachgewogen. Dein Teller kann größer oder fetter sein, darum zeigt die App ${AW.VORGABE} % Spielraum nach oben und unten.</p><p style="margin-top:8px">Auch KI trifft eine einzelne Mahlzeit nicht genau. In einer Studie mit 802 abgewogenen Mahlzeiten lag sie im Schnitt 17 bis 25 % daneben, und das mit Fotos vor und nach dem Essen. Die Studie ist neu und noch nicht von anderen Fachleuten geprüft.</p><ul><li><a href="https://arxiv.org/pdf/2610.26538" target="_blank" rel="noopener noreferrer">Li 2026: Small Average Error, Wide Individual Error</a></li></ul></details>`;
 }
 const awGroesse = x => {
@@ -188,7 +188,7 @@ const awGroesse = x => {
 const awKennt = p => {
   const l = AW.erkannt(p.wunsch, awAlk());
   return l.length
-    ? `<div class="hinweis" style="margin-top:10px">Das geht auch ohne Claude:<br>${l
+    ? `<div class="hinweis" style="margin-top:10px">Das geht auch ohne KI:<br>${l
         .map(x => `<span class="marke">${awGroesse(x)}</span>`)
         .join(' ')}<button class="knopf zwei kl" data-a="aw-direkt">Aus der Liste nehmen</button></div>`
     : '';
@@ -202,12 +202,12 @@ function awText(p) {
       'Ist etwas übrig, mach auch davon eins',
       foto
     )}
-    <p style="margin:16px 0 14px">Claude ist eine eigene App. Du kopierst den Text dorthin und die Antwort wieder zurück.</p>
+    <p style="margin:16px 0 14px">Das macht eine KI-App deiner Wahl. Du kopierst den Text dorthin und die Antwort wieder zurück.</p>
     <ol class="schritte"><li><button class="knopf" data-a="aw-kopieren">Text kopieren</button>${
       navigator.share
         ? '<button class="knopf leer kl" style="margin-top:8px;width:100%" data-a="aw-teilen">Oder direkt teilen</button>'
         : ''
-    }</li><li>Öffne Claude, füge den Text ein${foto ? ' und das Foto dazu' : ''} und schick alles ab.</li><li>Kopiere die ganze Antwort und komm zurück.<button class="knopf zwei" style="margin-top:8px" data-a="aw-einfuegen">Antwort einfügen</button></li></ol>
+    }</li><li>Öffne deine KI-App, füge den Text ein${foto ? ' und das Foto dazu' : ''} und schick alles ab.</li><li>Kopiere die ganze Antwort und komm zurück.<button class="knopf zwei" style="margin-top:8px" data-a="aw-einfuegen">Antwort einfügen</button></li></ol>
     <details class="squellen"><summary>Das wird kopiert</summary><div class="vorschau" id="ctext" tabindex="0">${esc(coachText(p.art, p.wunsch, p.gesamt))}</div></details>`;
 }
 
