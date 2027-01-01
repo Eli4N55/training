@@ -44,14 +44,14 @@ export function sollNeu(soll, plan, heute, leer) {
 // Training: Jedes fertige Training zählt sofort eins, auch ein zusätzliches. Die Serie endet nur durch eine abgeschlossene Woche mit weniger Trainings als geplant.
 // Die Woche mit dem ersten Training und eine Woche, in der nach Montag ein neuer Plan kam, können sie nicht beenden.
 // Aktive Tage ab 30 Minuten, zum Beispiel im Skiurlaub, retten die Woche wie ein Training, geben selbst aber keine Flamme.
-// frei(Montag): so viele geplante Trainings fielen in der Woche in Urlaub, Krankheit oder Pause. Sie fehlen dann nicht.
-export function trainingSerie(ws, soll, heute, akt = [], frei = () => 0) {
+// frei(Montag): In der Woche lag Urlaub, Krankheit oder Pause. Dann kann sie die Serie nicht beenden.
+export function trainingSerie(ws, soll, heute, akt = [], frei = () => false) {
   const tage = ws.filter(w => w.ende && !w.start0 && w.datum <= heute).map(w => w.datum).sort(), am = new Set(tage), min = {}; if (!tage.length) return 0; // Was in der Zukunft liegt, zählt erst dann
   for (const a of akt) if (a.d <= heute && !am.has(a.d)) min[a.d] = (min[a.d] || 0) + a.min;
   const z = [...tage, ...Object.keys(min).filter(d => min[d] >= 30)].sort(), abTag = d => { let n = 0; while (z.at(-1) >= d) { z.pop(); n++; } return n; }, erste = montag(tage[0]); let ab = montag(heute); abTag(ab);
   while (ab > erste) {
     const m = plus(ab, -7), n = abTag(m);
-    if (m > erste && n < sollAm(soll, m) - frei(m) && !soll.some(s => s.seit > m && s.seit < ab)) break;
+    if (m > erste && n < sollAm(soll, m) && !frei(m) && !soll.some(s => s.seit > m && s.seit < ab)) break;
     ab = m;
   }
   return tage.filter(d => d >= ab).length;

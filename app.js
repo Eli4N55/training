@@ -49,7 +49,7 @@ import { freundeSeite, ausLink, linkZeigen } from './seite-freunde.js';
 import { melden } from './abgleich.js';
 import './seite-einstellungen.js';
 
-const VERSION = '3.4.0';
+const VERSION = '3.4.1';
 V.version = VERSION;
 
 /* ==================== Handy quer, Uhr und andere Ereignisse ==================== */

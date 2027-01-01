@@ -157,14 +157,8 @@ export const bonusText = d => {
 };
 export function serien(h) {
   sollMerken(h);
-  // Freie Trainings dieser Woche, immer mindestens nach Tagen gerechnet: Der Plan von heute passt nicht sicher zu alten Wochen, zum Beispiel wenn sich ein Wochentag geändert hat.
-  const frei = m => {
-    if (!S.pausen.length) return 0;
-    const n = AK.sollAm(S.soll, m),
-      t = L.termine(S.plan, S.versch, m),
-      tage = Math.ceil((n * PS.freieTage(S.pausen, m, L.plus(m, 6))) / 7);
-    return t.length === n ? Math.max(tage, t.filter(x => PS.am(S.pausen, x.datum)).length) : tage;
-  };
+  // Schon ein Tag Urlaub, Krankheit oder Pause schützt die ganze Woche. Die Flamme wächst dann nicht, geht aber auch nicht aus.
+  const frei = m => PS.freieTage(S.pausen, m, L.plus(m, 6)) > 0;
   return {
     essen: AK.essenSerie(
       d => !!S.f.get(d)?.length,
