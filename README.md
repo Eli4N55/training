@@ -28,6 +28,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `lebensmittel.js` | Lebensmittel suchen, scannen und mit Menge eintragen |
 | `seite-essen.js` | Essen: Tagebuch, Essensplan, Monat und Jahr |
 | `seite-suppl.js` | Supplemente zum Abhaken. Mengen und Hinweise stehen in suppl.js |
+| `seite-coach.js` | Coach: der Text für Claude. Die Textbausteine stehen in coach.js |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |

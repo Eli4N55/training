@@ -4,7 +4,6 @@ import { HAEUFIG } from './vorlagen.js';
 import * as DB from './speicher.js';
 import * as G from './geraet.js';
 import * as B from './bild.js';
-import * as C from './coach.js';
 import * as SU from './suppl.js';
 import * as SS from './supersatz.js';
 import * as AB from './ablauf.js';
@@ -31,17 +30,18 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 import { iso, fmt, zahl, $, $$, esc, neuId, sym, mehrzahl, tonnen, lichtAn, LEER, S, V, A, BL, TABS, I, W, H } from './zustand.js';
-import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, ortW, ortRaum, UM, BLS, uebungenNeu, vorbild, U, voll, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, frage, kgJetzt, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, jugend, ohneKcal, planAlter, alterAnwenden } from './daten.js';
+import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, ortW, ortRaum, UM, BLS, uebungenNeu, vorbild, U, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, frage, kgJetzt, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, jugend, ohneKcal, planAlter, alterAnwenden } from './daten.js';
 import { punkt, escN, breite, inselSeite, leisteOben, einstKnopf, segment, chip, feld, zahlfeld, klappe, was, wasSs, muskelText, ohneRir, uhrzeit, satzText, uebZeile, MZ, mzJetzt, baby, WAHLTON, figurTon, fbild, figurBilder, filmStart, koerperKlein, figurArt, monatPlus, farbNamen, regionVon, prozent, liste, zeileKnopf, stackKnopf, stellZeile, jungUeb } from './bausteine.js';
-import { wochenstand, naechstes, sachtPeak, folgeSicht, engName, phaseAm, reserveKlar, akku, reserveZiel, reserveText, phasenMarke, staerke, vorschlagFuer, wbVon, vorgabe, soHeute, vorKey, BEREICHE, bereiche, mitBereich, bereichStand, meinBereich, bereichAuf, bereichWahl, satzWahl, stufen, leichteWoche, satzZahl, modusAm, sollMerken, dauer, filtere, neueUebung, ortPlan, ortUebung, aufwaermZeile, rekorde, tagIds, planStand, vorabVon, vorabMit, vorabAnders, startTag, istVorab, planTag, aktivNeu, ktEin, ktDa, ktRein, mitPaar, satzMit, ersatzPlan, alsErsatz, tempoAus, tempoJetzt, mitMinuten, dauerVon, dauerText, ssDarf, zeitStand, ssName, ssTag, ssKlasse, ssMarke, ssPlanChip, zielRir, satzRir, knapp, KNAPP, feldWert, nachgeregelt, live, fokusAn, pausenSetzen, nurKoerper, stufeFuer } from './vorschlag.js';
+import { wochenstand, naechstes, sachtPeak, folgeSicht, engName, phaseAm, reserveKlar, akku, reserveText, phasenMarke, staerke, vorschlagFuer, wbVon, vorgabe, soHeute, vorKey, BEREICHE, bereiche, mitBereich, bereichStand, meinBereich, bereichAuf, bereichWahl, satzWahl, stufen, leichteWoche, satzZahl, modusAm, sollMerken, dauer, filtere, neueUebung, ortPlan, ortUebung, aufwaermZeile, rekorde, tagIds, planStand, vorabVon, vorabMit, vorabAnders, startTag, istVorab, planTag, aktivNeu, ktEin, ktDa, ktRein, mitPaar, satzMit, ersatzPlan, alsErsatz, tempoAus, tempoJetzt, mitMinuten, dauerVon, dauerText, ssDarf, zeitStand, ssName, ssTag, ssKlasse, ssMarke, ssPlanChip, zielRir, satzRir, knapp, KNAPP, feldWert, nachgeregelt, live, fokusAn, pausenSetzen, nurKoerper, stufeFuer } from './vorschlag.js';
 import { mKontext, momentumJetzt, checkFaellig, abgelehnt, empfehlung, aktivStand, tagesSumme, aktAm, gut, grundZiel, krankPlus, zielAm, aktZeile, bonusText, serien, serienTafel, flammeNeu, tellerSumme, essenLaden, ichFalsch, ichOk, supplJung } from './tageswerte.js';
 import { mitOrtFrage, ortWechsel, zeichne, blatt, oeffne, zu, alleZu, neuzeichnen, hinweisWeg, planSpeichern, ortZurueck, ruhig, rettung } from './zeichnen.js';
 import { kfaKnopf, kfaFehlt, etappeKurz, etAngebot, etappenTafel, etJung, etVorschau, gewichtSetzen, persNeu, zahlPers } from './seite-koerper.js';
-import { zuVieleTage, jungPlan, jungText, jungBand, jungWarum, alterTafel } from './seite-jung.js';
+import { zuVieleTage, jungPlan, jungBand, jungWarum, alterTafel } from './seite-jung.js';
 import { vEssen, naechsteVorgabe, setzeModus } from './seite-kalorien.js';
 import { waehleListe, gescannt, kameraStopp, eintragen, alsEintrag, essenTag, tabellenWert, mzTeile, jeText, porText } from './lebensmittel.js';
 import { halbTafel, kalorien, essen, letzteMz, tagebuch, essensplanAnsicht } from './seite-essen.js';
 import { supplLage, supplBild, supplTafel, supplSpaeter, supplSichern, supplEigenes } from './seite-suppl.js';
+import { coach, coachText } from './seite-coach.js';
 
 const VERSION = '3.2.9'; V.version = VERSION;
 
@@ -595,27 +595,6 @@ function zielTafel() {
   return `<section class="tafel" style="margin:4px 0 18px"><div class="zeile"><h2>${z ? 'Zielgewicht' : 'Dein Ziel'}</h2><span class="marke">${K.MODI[S.einst.modus].name}</span></div>${z ? `<div class="skala"><i style="left:${x(z.von)};width:${((z.bis - z.von) / (b - a) * 100).toFixed(1)}%"></i><b style="left:${x(kg)}">${fmt(kg, 1)} kg</b><span style="left:${x(z.von)}">${z.von}</span><span style="left:${x(z.bis)}">${z.bis}</span></div><p class="leise klein">Grün ist der Bereich, der mit Krafttraining gut zu ${fmt(p.cm)} cm passt${kf ? `. Körperfett zuletzt ${fmt(kf.v, 1)} % ${L.relativ(kf.d).replace(/\.$/, '')}` : ''}.</p>` : ''}<p style="margin-top:10px">${esc(e.text)}</p>${e.weiter ? `<p class="leise klein" style="margin-top:6px">Danach: <b>${e.weiter[0]}</b>, ${e.weiter[1]}.</p>` : ''}<div class="knopfreihe">${e.modus !== S.einst.modus ? `<button class="knopf kl auto" data-a="modus" data-w="${e.modus}">Zu ${K.MODI[e.modus].name} wechseln</button>` : ''}${kfaKnopf('')}</div></section>`;
 }
 
-/* ==================== Coach ==================== */
-function coach() {
-  return `<div class="kopf"><h1>Coach</h1>${einstKnopf()}</div><p style="margin-bottom:16px">Die App schreibt den Text, deine Claude-App antwortet. So läuft alles über dein eigenes Konto.</p>${jugend() ? '<div class="hinweis" style="margin-bottom:12px">Claude ist für Erwachsene gedacht. Mach das hier zusammen mit deinen Eltern.</div>' : ''}
-    <ul class="liste">${Object.entries(C.THEMEN).filter(([k]) => k !== 'essensplan' || !ohneKcal()).map(([k, t]) => `<li><button class="r" data-a="coach" data-w="${k}"><span class="t">${t.titel}<span>${t.kurz}</span></span>${sym('weiter', 's')}</button></li>`).join('')}${zeileKnopf('auswaerts', 'Auswärts gegessen', 'Kurz beschreiben, Claude schätzt', 'data-t="text"')}</ul>
-    <button class="knopf zwei" style="margin-top:16px" data-a="blatt" data-w="einfuegen">Antwort von Claude einfügen</button>`;
-}
-function coachText(art, wunsch, gesamt) {
-  if (art === 'auswaerts') return AW.text({ was: wunsch, ...gesamt });
-  const h = iso(), ab = L.plus(h, -91), v = L.volumen(alleW(), L.plus(h, -6), h, UM), z = S.einst.ziel, g = L.glatt(S.kg).filter(x => x.d >= ab), e = (l => l.length > 1 && l[0].i === 0 ? l.slice(1) : l)(Array.from({ length: 7 }, (_, i) => ({ i, ...tagesSumme(L.plus(h, -i)) })).filter(x => x.kcal)), o = ohneKcal();
-  return jungText(C.text(art, {
-    wunsch, gesamt, heute: h, plan: C.planText(S.plan, UM, voll), leistung: (g => C.leistungText(g.ws, g.map, S.kg, voll, ab))(O.getrennt(alleW(), UM, S.einst.orte)), geraete: art === 'plan' && nurKoerper() ? C.geraeteListe(da().filter(u => u.ohne), voll, 'Ich trainiere ohne Geräte, nur mit dem eigenen Körper. Diese Übungen kennt meine App') : C.geraeteListe(da(), voll),
-    phase: S.zyk.an && S.zyk.start ? (p => p.b ? `Gerade ist ${p.art === 'pause' ? 'Trainingspause' : `Wiedereinstieg nach einer Pause, Ziel ${reserveZiel(p.rir)}`}. Danach geht es mit Woche ${p.nr} von ${p.von} weiter.` : `Diese Woche ist Woche ${p.nr} von ${p.von} (${T.PHASEN[p.art].name}), Ziel ${reserveZiel(p.rir)}.`)(phaseAm(h)) : '', baby: baby() ? String(S.einst.person.baby) === '4' ? 'still' : 'schwanger' : '', modus: K.MODI[S.einst.modus]?.name, momentum: (m => m.wert == null ? '' : `${m.wert} von 100 (Volumen ${m.volumen.wert ?? '–'}, Progression ${m.progression.wert ?? '–'}, Körpergewicht ${m.gewicht.wert ?? '–'})`)(momentumJetzt()),
-    ziel: z ? `${z.kcal} kcal, ${z.e} g Eiweiß, ${z.k} g Kohlenhydrate, ${z.f} g Fett` : '2500 kcal, 140 g Eiweiß',
-    zeit: S.einst.zeit, ss: !ssDarf() ? 'nie' : S.einst.ss && S.einst.zeit ? 'ja' : 'nein', suppl: SU.coachZeile(S.suppl, supplJung()), pause: PS.coachZeile(S.pausen, h),
-    volumen: Object.entries(v).map(([m, n]) => `${MUSKELN[m][0]} ${fmt(n, 1)}`).join(', '),
-    aktiv: Array.from({ length: 7 }, (_, i) => aktAm(L.plus(h, -i))).flat().map(a => `${AK.ARTEN[a.art][0]} ${a.min} Minuten`).join(', '),
-    essen: e.length && o ? `im Schnitt ${fmt(e.reduce((a, x) => a + x.e, 0) / e.length)} g Eiweiß pro Tag` : e.length ? `im Schnitt ${fmt(e.reduce((a, x) => a + x.kcal, 0) / e.length)} kcal und ${fmt(e.reduce((a, x) => a + x.e, 0) / e.length)} g Eiweiß pro Tag${z ? `, Ziel ${z.kcal} kcal und ${z.e} g${(d => Math.abs(d - z.kcal) < 10 ? '' : ` (neu, an diesen Tagen im Schnitt noch ${fmt(d)} kcal)`)(e.reduce((a, x) => a + grundZiel(L.plus(h, -x.i)).kcal, 0) / e.length)}` : ''}` : '',
-    gewicht: g.length && jugend() < 2 ? `${fmt(g.at(-1).m, 1)} kg${g.length > 1 ? `, seit ${g[0].d} ${fmt(g.at(-1).m - g[0].m, 1)} kg` : ''}` : '',
-  }), art);
-}
-
 /* ==================== Blätter (Unterseiten) ==================== */
 Object.assign(BL, {
   rueck: p => rbBlatt(p),
@@ -782,12 +761,6 @@ Object.assign(BL, {
     const u = U(id), ab = L.plus(iso(), -SPANNEN[V.spanne][1]), alle = (g => L.verlauf(g.ws, u, S.kg))(O.getrennt(alleW(), UM, S.einst.orte)).filter(x => x.d >= ab), p = alle.filter(x => !x.leicht), a = L.aenderung(p), e = p.at(-1)?.e || 'kg';
     return { t: u.name, r: `${spannenChips()}${p.length ? `<p><span class="gross">${fmt(p.at(-1).v, 1)}</span> <span class="leise">${e === 'kg' ? 'kg geschätztes Maximum' : u.ohne && e === 'Wdh.' ? 'Wiederholungen bis zum Limit, geschätzt' : e}${a == null ? '' : `, ${u.ohne && e === 'Wdh.' ? (d => `${d > 0 ? '+' : ''}${fmt(d, 1)}`)(p.at(-1).v - p[0].v) : prozentFarbig(a)}`}</span></p>${e === 'kg' ? '<p class="leise klein">So viel würdest du wohl genau einmal schaffen. Gerechnet aus deinem besten Satz.' + (L.MITKOERPER.includes(u.art) ? ' Dein Körpergewicht ist mitgerechnet.' : '') + '</p>' : ''}${p.length > 1 ? B.linie('kraft', p.map(x => ({ d: x.d, v: x.v, t: satzText(u, x.satz) })), { b: breite(), farbe: B.regionFarbe(regionVon(u)), einheit: e }) : '<p class="leise" style="margin-top:12px">Ab dem zweiten Eintrag siehst du hier eine Kurve.</p>'}
       <ul class="liste block">${[...alle].reverse().slice(0, 60).map(x => `<li class="r"><span class="t"><b class="wann">${L.langDatum(x.d)}</b>${x.leicht ? ` <span class="marke" style="display:inline">${x.ein ? 'Wiedereinstieg' : x.schon ? 'Geschont' : 'Deload'}</span>` : ''}${x.start ? '<span>Startwert</span>' : `<span>${x.saetze.map(s => satzText(u, s)).join(', ')}</span>`}</span><span class="w">${fmt(x.v, 1)}<small>${e}</small></span></li>`).join('')}</ul>` : `<p>${alle.length ? 'In diesem Zeitraum gibt es nur leichte Trainings. Deload, Wiedereinstieg und Trainings, bei denen du müde warst oder Muskelkater hattest, zählen für die Kurve nicht.' : u.art === 'hilfe' && !S.kg.length ? 'Dafür braucht die App dein Körpergewicht.' : 'In diesem Zeitraum gibt es keine Einträge.'}</p>`}` };
-  },
-  coach({ art, wunsch = '', gesamt = '' }) {
-    const T = C.THEMEN[art], foto = art === 'teller' ? ' und das Foto dazu' : art === 'altdaten' ? ' und die Screenshots dazu' : '';
-    return { t: T.titel, r: `<div class="stapel">${art === 'teller' ? zahlfeld('Gewicht des Essens in g, ohne Teller', 'cgesamt', gesamt || null, 'placeholder="Macht das Ergebnis deutlich genauer"') : ''}<label class="feld"><span>${T.feld}</span><textarea data-i="cwunsch" rows="3" placeholder="${esc(T.beispiel)}">${esc(wunsch)}</textarea></label></div>
-      <ol class="schritte" style="margin-top:20px"><li><button class="knopf" data-a="c-kopieren">Text kopieren</button>${navigator.share ? '<button class="knopf leer kl" style="margin-top:8px;width:100%" data-a="c-teilen">Oder direkt teilen</button>' : ''}</li><li>Öffne deine Claude-App, füge den Text ein${foto} und schick alles ab.</li>${T.antwort ? '<li>Kopiere die ganze Antwort und komm hierher zurück.<button class="knopf zwei" style="margin-top:8px" data-a="blatt" data-w="einfuegen">Antwort einfügen</button></li>' : '<li>Lies die Antwort in Claude. Hier musst du nichts einfügen.</li>'}</ol>
-      <h3 style="margin:10px 0 8px">Das wird kopiert</h3><div class="vorschau" id="ctext" tabindex="0">${esc(coachText(art, wunsch, gesamt))}</div>` };
   },
   einfuegen: p => ({ t: 'Antwort einfügen', r: `<div class="stapel"><button class="knopf" data-a="ablage">Aus der Zwischenablage einfügen</button><label class="feld"><span>Oder hier hineinkopieren</span><textarea data-i="antwort" rows="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(p.text || '')}</textarea></label>${p.fehler ? `<div class="hinweis warn">${esc(p.fehler)}</div>` : ''}</div>`, f: '<button class="knopf zwei" data-a="pruefen">Text prüfen</button>' }),
   vorschau: () => vorschau(V.imp),
@@ -1211,10 +1184,6 @@ Object.assign(A, {
   kraft: ({ id }) => oeffne('kraft', { id }),
   'mz-merken': ({ w }) => { const n = ($('[data-i=mzname]').value || '').trim(), t = mzTeile(w); if (!n) return toast('Gib der Mahlzeit einen Namen.'); if (!t.length) return zu(); const { por } = V.blatt.at(-1); zu(); mahlSetzen({ id: neuId(), n, t, por }); },
   'mahl-dazu': ({ id }) => { const m = S.mahl.find(x => x.id === id), { mz } = V.blatt.at(-1); if (!m) return; return MA.porVon(m) > 1 ? oeffne('mport', { id, mz, k: 1 }) : mahlEintragen(m, mz); },
-/* Coach */
-  coach: ({ w }) => oeffne('coach', { art: w }),
-  'c-kopieren': async () => { const p = V.blatt.at(-1); try { await navigator.clipboard.writeText(coachText(p.art, p.wunsch, p.gesamt)); toast('Text kopiert. Jetzt in Claude einfügen.'); } catch { $('#ctext').closest('details')?.setAttribute('open', ''); const r = document.createRange(); r.selectNodeContents($('#ctext')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); toast('Markiert. Tippe auf Kopieren.'); } },
-  'c-teilen': async () => { const p = V.blatt.at(-1); try { await navigator.share({ text: coachText(p.art, p.wunsch, p.gesamt) }); } catch (e) { if (e.name !== 'AbortError') toast('Teilen geht hier nicht. Nimm „Text kopieren“.'); } },
   ablage: async () => { try { const t = await navigator.clipboard.readText(); V.blatt.at(-1).text = t; pruefe(t); } catch { toast('Halte den Finger ins Textfeld und tippe auf Einfügen.'); } },
   pruefen: () => pruefe($('[data-i=antwort]').value),
   tellertab: ({ w, t }) => { V.imp.d[w].tab = !!t; blatt(); },
@@ -1252,8 +1221,6 @@ Object.assign(I, {
   etwas: (v, { k }) => { V.et[k] = zahlPers(v, k); $('#etvor').innerHTML = etVorschau(); $('#etrest').hidden = etJung(); $('[data-a=etappe-ok]').textContent = etJung() ? 'Schließen' : 'Speichern'; },
   unotiz: (v, { id }) => { if (v.trim()) S.unotiz[id] = v; else delete S.unotiz[id]; clearTimeout(notizUhr); notizUhr = setTimeout(() => sichere('unotiz'), 400); },
   uneu: (v, { k }) => { V.uneu[k] = v; },
-  cwunsch: v => { const p = V.blatt.at(-1); p.wunsch = v; $('#ctext').textContent = coachText(p.art, p.wunsch, p.gesamt); },
-  cgesamt: v => { const p = V.blatt.at(-1), z = zahl(v); p.gesamt = z > 0 ? z : ''; $('#ctext').textContent = coachText(p.art, p.wunsch, p.gesamt); },
   tellerg: (v, { n }) => { const z = zahl(v), d = V.imp.d; d[n].g = z >= 0 ? z : 0; $('#tellersumme').innerHTML = tellerSumme(L.addiere(d.map(y => L.naehr(y.tab && y.bls ? y.bls.p : y.p, y.g)))); $('#awspanne').innerHTML = awSpanne(awTeller(V.imp)); },
   antwort: v => { V.blatt.at(-1).text = v; },
 });
