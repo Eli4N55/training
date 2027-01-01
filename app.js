@@ -26,6 +26,7 @@ import { vorabSpaet } from './hantel.js';
 import './seite-auszeit.js';
 import { rbMelden, verlaufAnsicht } from './seite-verlauf.js';
 import './seite-krafttest.js';
+import './seite-satz.js';
 import { gleite, wischStart, fokusPasst } from './seite-training.js';
 import './seite-abschluss.js';
 import './seite-wechsel.js';
