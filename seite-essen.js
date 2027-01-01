@@ -576,6 +576,7 @@ Object.assign(A, {
     const m = S.eplan.tage[V.pwt][n],
       d = iso(),
       vor = [...(S.f.get(d) || [])];
+    if (!m.t.length) return toast('Hier sind keine Zutaten dabei.');
     await eintragen(
       d,
       m.mz,

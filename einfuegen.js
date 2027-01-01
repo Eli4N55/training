@@ -3,9 +3,10 @@ import * as L from './logik.js';
 import { GRUPPEN } from './uebungen.js';
 import * as DB from './speicher.js';
 import * as SS from './supersatz.js';
+import * as JU from './jung.js';
 import * as AW from './auswaerts.js';
 import { iso, fmt, $, esc, neuId, mehrzahl, S, V, BL, A, I, W } from './zustand.js';
-import { UM, BLS, uebungenNeu, U, finde, sichere, toast, frage, alterAnwenden } from './daten.js';
+import { UM, BLS, uebungenNeu, U, finde, sichere, toast, frage, alterAnwenden, jugend, ohneKcal } from './daten.js';
 import { chip, MZ, regionVon } from './bausteine.js';
 import { tagIds, dauerText, ssKlasse, ssMarke } from './vorschlag.js';
 import { tellerSumme, essenLaden, ichFalsch } from './tageswerte.js';
@@ -25,12 +26,24 @@ Object.assign(BL, {
   vorschau: () => vorschau(V.imp),
 });
 
+const unvollstaendig = n =>
+  n
+    ? `<div class="hinweis warn" style="margin-bottom:10px">${mehrzahl(n, 'Zutat war', 'Zutaten waren')} unvollständig und ${n === 1 ? 'fehlt' : 'fehlen'} hier.</div>`
+    : '';
+// Unter 16 gelten die Regeln aus jung.js schon in der Vorschau: weniger Sätze, mehr Wiederholungen, keine Supersätze, höchstens drei Tage
+const jungPlan = d => ({
+  ...d,
+  tage: d.tage.slice(0, JU.TAGE).map(t => ({
+    ...t,
+    ueb: t.ueb.map(({ ss, ...p }) => JU.uebung(p, p.id ? U(p.id) : { art: 'ges' }, S.plan.wunsch?.stufe === 'geuebt')),
+  })),
+});
 function vorschau(m) {
   const d = m.d;
   if (m.typ === 'trainingsplan')
     return {
       t: 'Neuer Trainingsplan',
-      r: `${d.tage
+      r: `${m.jung ? '<div class="hinweis" style="margin-bottom:14px">An dein Alter angepasst: höchstens drei Tage und drei Sätze, mehr Wiederholungen und keine Supersätze.</div>' : ''}${d.tage
         .map(
           t =>
             `<section style="margin-bottom:22px"><h2>${esc(t.name)}</h2><p class="leise">${L.TAGE[t.wtag]}${dauerText(t.ueb, ', ')}</p><ul class="uebersicht" style="margin-top:8px">${t.ueb
@@ -46,7 +59,7 @@ function vorschau(m) {
   if (m.typ === 'essensplan')
     return {
       t: 'Neuer Essensplan',
-      r: `${d
+      r: `${unvollstaendig(m.weg)}${d
         .map((t, i) => {
           const s = L.addiere(t.flatMap(x => x.t.map(z => L.naehr(z.p, z.g))));
           return t.length
@@ -59,14 +72,11 @@ function vorschau(m) {
       f: '<button class="knopf" data-a="imp-ok">Essensplan übernehmen</button>',
     };
   if (m.typ === 'teller') {
-    const s = L.addiere(d.map(z => L.naehr(z.tab && z.bls ? z.bls.p : z.p, z.g)));
+    const jeWert = p => (ohneKcal() ? `${fmt(p.e)} g Eiweiß` : `${fmt(p.kcal)} kcal`),
+      s = L.addiere(d.map(z => L.naehr(z.tab && z.bls ? z.bls.p : z.p, z.g)));
     return {
       t: 'Teller prüfen',
-      r: `<p class="leise" style="margin-bottom:10px">Passe die Gramm an, wenn etwas nicht stimmt.</p>${
-        m.weg
-          ? `<div class="hinweis warn" style="margin-bottom:10px">${mehrzahl(m.weg, 'Zutat war', 'Zutaten waren')} unvollständig und ${m.weg === 1 ? 'fehlt' : 'fehlen'} hier.</div>`
-          : ''
-      }<ul class="liste">${d
+      r: `<p class="leise" style="margin-bottom:10px">Passe die Gramm an, wenn etwas nicht stimmt.</p>${unvollstaendig(m.weg)}<ul class="liste">${d
         .map(
           (z, i) =>
             `<li style="padding:12px 0"><div class="zeile"><span>${esc(z.n)}${z.un ? ' <i class="marke fok">unsicher</i>' : ''}</span><input data-i="tellerg" data-n="${i}" class="z" style="width:84px;height:44px;text-align:right;background:var(--eisen2);border:0;border-radius:9px;padding:0 10px;font-size:20px" inputmode="decimal" value="${String(z.g).replace('.', ',')}" aria-label="Gramm ${esc(z.n)}"><span class="leise">g</span></div>${
@@ -74,10 +84,10 @@ function vorschau(m) {
                 ? `<div class="chips um tchips" style="margin-top:8px">${chip(
                     'tellertab',
                     i,
-                    `Tabelle: ${esc(z.bls.n)}, ${fmt(z.bls.p.kcal)} kcal`,
+                    `Tabelle: ${esc(z.bls.n)}, ${jeWert(z.bls.p)}`,
                     z.tab,
                     'data-t="1"'
-                  )}${z.p ? chip('tellertab', i, `KI: ${fmt(z.p.kcal)} kcal`, !z.tab, 'data-t=""') : ''}</div>`
+                  )}${z.p ? chip('tellertab', i, `KI: ${jeWert(z.p)}`, !z.tab, 'data-t=""') : ''}</div>`
                 : `<p class="leise klein">${z.of ? 'Offizielle Werte, sagt die KI' : 'Nährwerte von der KI geschätzt'}</p>`
             }</li>`
         )
@@ -168,14 +178,16 @@ async function pruefe(text) {
     o.typ ||
     (o.trainings || o.gewicht ? 'altdaten' : o.zutaten ? 'teller' : o.tage?.[0]?.uebungen ? 'trainingsplan' : o.tage ? 'essensplan' : '');
   if (typ === 'trainingsplan') {
-    const d = L.lesePlan(o, finde, id => U(id).art === 'cardio');
-    if (!d.tage.length) return nein('Im Datenblock steht kein Training.');
-    V.imp = { typ, d };
+    const roh = L.lesePlan(o, finde, id => U(id).art === 'cardio');
+    if (!roh.tage.length) return nein('Im Datenblock steht kein Training.');
+    const d = jugend() === 2 ? jungPlan(roh) : roh;
+    V.imp = { typ, d, jung: JSON.stringify(d) !== JSON.stringify(roh) };
   } else if (typ === 'altdaten') {
     const d = L.leseAltdaten(o, finde);
     if (!d.trainings.length && !d.gewicht.length) return nein('Im Datenblock stehen keine lesbaren Trainings oder Gewichte.');
     V.imp = { typ, d, karte: Object.create(null), unklar: o.unklar };
   } else if (typ === 'teller' || typ === 'essensplan') {
+    if (typ === 'essensplan' && jugend() === 2) return nein('Essenspläne mit Kalorien gibt es in der App erst ab 16.');
     await essenLaden();
     if (!BLS.size) return nein('Die Lebensmittelliste fehlt noch. Öffne die App einmal mit Internet.');
     if (typ === 'teller') {
@@ -188,9 +200,9 @@ async function pruefe(text) {
       if (!d.length) return nein('Im Datenblock stehen keine Zutaten.');
       V.imp = { typ, d, ...awImp(o, d) };
     } else {
-      const d = L.leseEssensplan(o);
-      if (!d) return nein('Im Datenblock steht kein Essensplan.');
-      d.forEach(t =>
+      const roh = L.leseEssensplan(o);
+      if (!roh) return nein('Im Datenblock steht kein Essensplan.');
+      roh.forEach(t =>
         t.forEach(m => {
           m.t = m.t
             .map(z => {
@@ -200,7 +212,13 @@ async function pruefe(text) {
             .filter(z => z.p);
         })
       );
-      V.imp = { typ, d };
+      const d = roh.map(t => t.filter(m => m.t.length)),
+        zahlVon = l => l.reduce((a, t) => a + (t || []).reduce((b, m) => b + (Array.isArray(m) ? m.length : 0), 0), 0),
+        alle = zahlVon(
+          (Array.isArray(o.tage) ? o.tage : []).map(t => (Array.isArray(t?.mahlzeiten) ? t.mahlzeiten : []).map(m => m?.zutaten))
+        );
+      if (!d.some(t => t.length)) return nein('Im Datenblock stehen keine Zutaten mit Nährwerten.');
+      V.imp = { typ, d, weg: Math.max(0, alle - zahlVon(d.map(t => t.map(m => m.t)))) };
     }
   } else return nein('Diesen Datenblock kennt die App nicht.');
   p.text = text;

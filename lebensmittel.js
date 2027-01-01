@@ -343,6 +343,7 @@ export async function kameraStart(p, o = {}) {
     const { starte: an } = await import('./scanner.js');
     const stopp = await an(v, {
       qr: !!o.qr,
+      passt: o.passt,
       da: () => {
         $('.kamera')?.classList.add('an');
         info(o.hilfe || 'Halte den Barcode etwa eine Handlänge vor die Kamera.');

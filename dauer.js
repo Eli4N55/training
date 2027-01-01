@@ -12,7 +12,7 @@ const alle = new Map(UEBUNGEN.map(u => [u.id, u])), UNBEKANNT = { art: 'ges', pr
 // warm: zwei leichte Sätze vor der ersten Übung für einen Muskel. start: ankommen und das erste Gerät einstellen.
 export const SEK = { wdh: 3, griff: 10, weg: 15, wechsel: 45, warm: 75, start: 120 };
 // Hier kommt erst die eine, dann die andere Seite dran. Gezählt wird je Seite, der Satz dauert also doppelt so lange.
-const EINZELN = new Set(['hs-beuger', 'ma-kick', 'ma-abdsteh', 'ma-dreh', 'ka-ruder1', 'ka-lat1', 'ka-pallof', 'ka-kick', 'ka-abd', 'mp-ausfall', 'kh-rudern1', 'kh-konz', 'kh-bulg', 'kh-ausfall', 'kh-step', 'kg-ausfall', 'kg-bulg', 'kg-bruecke1']);
+export const EINZELN = new Set(['hs-beuger', 'ma-kick', 'ma-abdsteh', 'ma-dreh', 'ka-ruder1', 'ka-lat1', 'ka-pallof', 'ka-kick', 'ka-abd', 'mp-ausfall', 'kh-rudern1', 'kh-konz', 'kh-bulg', 'kh-ausfall', 'kh-step', 'kg-ausfall', 'kg-bulg', 'kg-bruecke1']);
 // w: Wiederholungen, bei Plank und Seitstütz Sekunden, bei Cardio Minuten
 export const satzSek = (u, w) => u.art === 'cardio' ? w * 60 : (u.art === 'zeit' ? w : w * SEK.wdh) * (EINZELN.has(u.id) || seiten(u) === 2 ? 2 : 1) + SEK.griff;
 export const mitte = p => p.w ?? ((p.von + p.bis) / 2 || 10);

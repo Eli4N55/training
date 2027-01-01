@@ -1,4 +1,5 @@
 // Reine Rechenlogik ohne Oberfläche. Wird auch von den Tests benutzt.
+import { EINZELN } from './dauer.js';
 
 /* ---------- Datum ---------- */
 export const TAGE = ['Montag', 'Dienstag', 'Mittwoch', 'Donnerstag', 'Freitag', 'Samstag', 'Sonntag'];
@@ -134,7 +135,7 @@ export function volumenPlan(plan, map) {
 }
 export const tonnage = (w, map) => summe(w.ueb.map(e => {
   const u = map.get(e.id); if (!u || ['zeit', 'cardio', 'hilfe', 'zusatz'].includes(u.art)) return 0;
-  const f = u.id !== 'kh-goblet' && (u.art === 'seite' || u.art === 'hantel') ? 2 : 1; // beim Goblet Squat ist es nur eine Hantel
+  const f = !['kh-goblet', 'kh-trizeps'].includes(u.id) && (u.art === 'seite' || u.art === 'hantel') || u.art === 'ges' && EINZELN.has(u.id) ? 2 : 1; // Goblet Squat und Trizeps über Kopf: nur eine Hantel in beiden Händen. Einseitig am Kabel oder Gerät: jede Seite bewegt das Gewicht einmal
   return summe(e.saetze.filter(s => s.ok).map(s => (s.kg || 0) * f * (s.w || 0)));
 }));
 

@@ -39,7 +39,8 @@ export async function ausFoto(datei, qr = false) {
 }
 
 // Zuerst das Bild, dann der Rest: Zoom, Licht und Lesen kommen nebenbei dazu, sobald sie fertig sind.
-export async function starte(video, { gefunden, zeitUm, licht, da, fehler, qr = false }) {
+// passt: Sagt zu einem gelesenen Code false, wenn er nicht gemeint ist. Dann sucht die Kamera weiter.
+export async function starte(video, { gefunden, zeitUm, licht, da, fehler, qr = false, passt = () => true }) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('Keine Kamera'), { name: 'NotFoundError' });
   const holen = navigator.mediaDevices.getUserMedia({
     audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
@@ -69,7 +70,7 @@ export async function starte(video, { gefunden, zeitUm, licht, da, fehler, qr = 
       try {
         const code = await lies(x.getImageData(0, 0, c.width, c.height), qr);
         // Zwei gleiche Lesungen hintereinander, damit kein falscher Code durchrutscht. Ein QR-Code prüft sich selbst, da reicht eine.
-        if (code && (qr || code === letzter) && !aus) { stopp(); gefunden(code); return; }
+        if (code && (qr ? code !== letzter && passt(code) : code === letzter) && !aus) { stopp(); gefunden(code); return; }
         letzter = code || letzter;
       } catch { /* nächstes Bild */ }
     }

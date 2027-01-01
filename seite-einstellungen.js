@@ -26,6 +26,7 @@ import { trainingAnsicht } from './seite-training.js';
 import { heute } from './seite-heute.js';
 import * as FR from './freunde.js';
 import { abmelden } from './abgleich.js';
+import { SERVER } from './postfach.js';
 import { freundeSeite, freundeNeu } from './seite-freunde.js';
 
 Object.assign(BL, {
@@ -140,7 +141,7 @@ Object.assign(BL, {
     )}
     ${gruppe(
       'Deine Daten',
-      `<p class="leise">Alle Einträge liegen nur auf diesem Gerät. ${S.freunde.ich?.auto && S.freunde.ich.fach ? 'Nur dein Stand für Freunde liegt verschlüsselt auf einem Server.' : 'Freunde sehen nur, was in deinem Code steht.'} ${
+      `<p class="leise">Alle Einträge liegen nur auf diesem Gerät. ${SERVER && S.freunde.ich?.auto && S.freunde.ich.fach ? 'Nur dein Stand für Freunde liegt verschlüsselt auf einem Server.' : 'Freunde sehen nur, was in deinem Code steht.'} ${
         e.sicherung ? `Letzte Sicherung <b class="wann">${punkt(L.relativ(e.sicherung))}</b>` : 'Es gibt noch keine Sicherung.'
       }</p><div class="stapel"><button class="knopf" data-a="sichern">Sicherung speichern</button><label class="knopf zwei">Sicherung einspielen<input type="file" data-i="einspielen" accept=".json,application/json" hidden></label></div>`,
       liste([

@@ -81,7 +81,7 @@ const schalter = (i, t, u, an) =>
 // Eigenes Bild, Emoji und Farbe
 const aussehen =
   p => `<div class="fkopf2 ffoto"><label>${meins(p)}<span class="fplus">${sym('plus', 's')}</span><input type="file" accept="image/*" data-i="fmein" aria-label="Dein Profilbild wählen"></label><p>${p.foto ? '<button class="fwort" data-a="fmein-weg">Foto entfernen</button>' : '<b>Dein Profilbild</b>'}<span class="leise klein">${!p.fotoan ? 'Das Foto bleibt auf deinem Handy. Freunde sehen dein Emoji und deine Farbe.' : SERVER && p.auto ? 'Im QR-Code ist Platz für Emoji und Farbe. Das Foto kommt danach von selbst bei Freunden an.' : 'In der App sehen Freunde dein Emoji und deine Farbe. Das Foto steht nur auf dem Bild mit deinem Code.'}</span></p></div>
-    <div class="paar faufnahme"><label class="knopf zwei kl">Foto aufnehmen<input type="file" accept="image/*" capture="user" data-i="fmein"></label><label class="knopf zwei kl">Aus Galerie<input type="file" accept="image/*" data-i="fmein"></label></div>${p.foto ? schalter('ffotoan', 'Foto für Freunde', 'Auf dem Bild mit deinem Code und bei automatischem Teilen', p.fotoan) : ''}
+    <div class="paar faufnahme"><label class="knopf zwei kl">Foto aufnehmen<input type="file" accept="image/*" capture="user" data-i="fmein"></label><label class="knopf zwei kl">Aus Galerie<input type="file" accept="image/*" data-i="fmein"></label></div>${p.foto ? schalter('ffotoan', 'Foto für Freunde', `Auf dem Bild mit deinem Code${SERVER ? ' und bei automatischem Teilen' : ''}`, p.fotoan) : ''}
     <div class="fwahl" role="group" aria-label="Emoji">${FR.EMOJIS.map((e, i) => `<button data-a="femoji" data-n="${i}" aria-pressed="${p.emoji === i}" aria-label="${e || 'Anfangsbuchstabe'}">${e || esc([...(FR.nameSauber(p.name) || 'A')][0].toUpperCase())}</button>`).join('')}</div>
     <div class="fwahl ffarben" role="group" aria-label="Farbe">${FR.FARBEN.map((f, i) => `<button data-a="ffarbe" data-n="${i}" style="--f:${f}" aria-pressed="${p.farbe === i}" aria-label="${['Blau', 'Türkis', 'Grün', 'Orange', 'Rot', 'Pink', 'Lila', 'Grau'][i]}"></button>`).join('')}</div>`;
 const autoTeil = p =>
@@ -104,13 +104,13 @@ export function freundeSeite() {
     l = FR.sortiert(S.freunde.l);
   const freunde = l.length ? `<ul class="liste fliste">${l.map(zeile).join('')}</ul>` : '';
   if (!ich())
-    return `${oben}<p class="fstart">Zeig Freunden, wie oft du trainierst, und sieh, wie es bei ihnen läuft. Ohne Konto, nur mit einem Code.</p>${freunde}<section class="tafel fprofil">${felder(entwurf())}<button class="knopf" data-a="fprofil-ok">Los geht’s</button></section><button class="knopf zwei" data-a="blatt" data-w="fdazu">Ich habe schon einen Code</button>`;
+    return `${oben}<p class="fstart">Zeig Freunden, wie oft du trainierst, und sieh, wie es bei ihnen läuft. Ohne Konto, nur mit einem Code.</p>${freunde}<section class="tafel fprofil">${felder(entwurf())}<button class="knopf" data-a="fprofil-ok">Los geht’s</button></section><button class="knopf zwei" data-a="blatt" data-w="fdazu">${sym('plus', 's')}Hinzufügen</button>`;
   const s = jetztStand();
   if (SERVER) queueMicrotask(holen);
   return `${oben}<div class="paar fknoepfe"><button class="knopf" data-a="blatt" data-w="fcode">${sym('qr', 's')}Mein Code</button><button class="knopf zwei" data-a="blatt" data-w="fdazu">${sym('plus', 's')}Hinzufügen</button></div>
       ${SERVER && ich().auto === undefined ? `<section class="tafel ffrage"><h2>Von selbst aktualisieren?</h2><p class="leise">Dann sehen Freunde deinen neuen Stand ohne neuen Code${ich().foto && ich().fotoan ? ', dazu dein Profilbild' : ''}. Dein Handy verschlüsselt alles, bevor es auf den Server geht.</p><div class="paar"><button class="knopf zwei kl" data-a="fauto-wahl" data-w="">Nein</button><button class="knopf kl" data-a="fauto-wahl" data-w="1">Einschalten</button></div></section>` : ''}
       ${freunde || `<section class="tafel fleer">${sym('freunde')}<h2>Noch keine Freunde</h2><p class="leise">Zeig deinen Code oder scann den von einem Freund.</p></section>`}
-      <h3 class="fzwischen">Das sehen deine Freunde</h3><ul class="liste fliste"><li><button class="r freund" data-a="fprofil-auf">${meins()}<span class="t">${heisst(s)}<span>${vonBis(s.wochen[4])} diese Woche</span>${punkte(s.wochen[4])}</span><span class="frechts">${flammeKlein(s)}<small class="fwort">Ändern</small></span></button></li></ul>
+      <h3 class="fzwischen">Das sehen deine Freunde</h3><ul class="liste fliste"><li><button class="r freund" data-a="fprofil-auf">${meins({ ...ich(), foto: SERVER && ich().auto && ich().fotoan ? ich().foto : '' })}<span class="t">${heisst(s)}<span>${vonBis(s.wochen[4])} diese Woche</span>${punkte(s.wochen[4])}</span><span class="frechts">${flammeKlein(s)}<small class="fwort">Ändern</small></span></button></li></ul>
       ${l.length ? `<p class="leise klein ffuss">${!SERVER || !l.some(f => f.fach) ? 'Den neuen Stand siehst du, wenn ihr eure Codes wieder austauscht.' : stoerung ? 'Gerade kommt nichts Neues an. Du siehst die letzten Stände.' : 'Neue Stände kommen von selbst.'}</p>` : ''}`;
 }
 
@@ -161,13 +161,16 @@ Object.assign(BL, {
         hilfe: 'Halte die Kamera auf den QR-Code.',
         ohne: 'Bis dahin geht ein Bild vom Code oder „Nachricht einfügen“.',
         zu: 'Die Kamera lässt sich hier nicht öffnen. Nimm ein Bild vom Code oder füg die Nachricht ein.',
-        gefunden: t => {
-          const f = zeige(t);
-          if (f) {
-            blatt(true);
-            setTimeout(() => toast(f));
-          }
+        // Ein fremder Code vor der Kamera: Der Hinweis steht unter dem Bild, die Kamera läuft weiter
+        passt: t => {
+          const { fehler } = FR.lies(t),
+            e = $('#kamerainfo');
+          if (fehler && e)
+            e.textContent =
+              fehler === 'keiner' ? 'Das ist kein Code aus dieser App. Halte die Kamera auf den Code von deinem Freund.' : LESEN[fehler];
+          return !fehler;
         },
+        gefunden: zeige,
       }),
   }),
   feinf: p => ({
