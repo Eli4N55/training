@@ -159,6 +159,7 @@ Object.assign(W, {
     const { n, j, k } = el.dataset,
       x = S.aktiv?.ueb[n]?.saetze[j];
     if (x && el.value.trim()) el.value = feldWert(x[k]);
+    el.style.setProperty('--n', zeichen(el.value));
   },
 });
 
@@ -187,7 +188,7 @@ export function satzTeil(u, e, x, n, j) {
   const zahlen = z =>
     z.k === 'rir'
       ? `<b>${AB.reserveWort(satzRir(e, x))}</b>`
-      : `<input data-i="satz" ${d} data-k="${z.k}" inputmode="${z.k === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" value="${feldWert(x[z.k])}" placeholder="–" aria-label="${z.l}${z.k === 'kg' ? ` in ${z.s}` : ''}, ${nr}">`;
+      : `<input data-i="satz" ${d} data-k="${z.k}" inputmode="${z.k === 'kg' ? 'decimal' : 'numeric'}" enterkeyhint="done" autocomplete="off" value="${feldWert(x[z.k])}" style="--n:${zeichen(feldWert(x[z.k]))}" placeholder="–" aria-label="${z.l}${z.k === 'kg' ? ` in ${z.s}` : ''}, ${nr}">`;
   const scheiben = () =>
     u.art === 'seite' || ARTEN[u.art].stange
       ? `<div class="plaettchen">${B.scheibenBild(L.jeSeite(u, x.kg || 0, ARTEN[u.art].stange))}</div>`
@@ -212,6 +213,8 @@ export function satzTeil(u, e, x, n, j) {
         : ''
     }</div>`;
 }
+// Danach richtet sich die Schriftgröße im Feld, siehe --n in style.css
+const zeichen = w => Math.max(3, w.length);
 // Zahlen im aufgeklappten Satz und Text in den anderen, ohne neu zu zeichnen. Was sich von selbst mitändert, leuchtet kurz auf.
 function werteZeigen(n, tippt) {
   const e = S.aktiv.ueb[n],
@@ -239,6 +242,7 @@ function werteZeigen(n, tippt) {
     }
     $$('input', z).forEach(f => {
       if (f !== tippt) f.value = feldWert(x[f.dataset.k]);
+      f.style.setProperty('--n', zeichen(f.value));
     });
     if (r) r.textContent = AB.reserveWort(satzRir(e, x));
     if (s) s.textContent = satzZeilen(u, e, x).find(y => y.k === 'kg').s;
@@ -255,7 +259,7 @@ function satzGeaendert(n, j, tippt) {
 export const fsText = (u, x) =>
   x.kg == null || ['zeit', 'cardio', 'zusatz'].includes(u.art)
     ? AB.kurz(u, { ...x, kg: u.art === 'zusatz' || u.art === 'zeit' ? 0 : x.kg })
-    : `${fmt(x.kg, 2)} × ${x.w ?? '–'}`;
+    : `${fmt(x.kg, 2)} ×\u00a0${x.w ?? '–'}`;
 /* Wiederholungsbereich mitten im Training wechseln. Das Gewicht der offenen Sätze rechnet die App passend um, Geschafftes bleibt. */
 const wdhGeht = e => live(S.aktiv) && jugend() !== 2 && mitBereich(e) && e.saetze.some(x => !x.ok);
 function mitWdh(e, von, bis) {

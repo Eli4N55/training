@@ -542,7 +542,7 @@ function zielTafel() {
     x = v => `${(((v - a) / (b - a)) * 100).toFixed(1)}%`;
   return `<section class="tafel" style="margin:4px 0 18px"><div class="zeile"><h2>${z ? 'Zielgewicht' : 'Dein Ziel'}</h2><span class="marke">${K.MODI[S.einst.modus].name}</span></div>${
     z
-      ? `<div class="skala"><i style="left:${x(z.von)};width:${(((z.bis - z.von) / (b - a)) * 100).toFixed(1)}%"></i><b style="left:${x(kg)}">${fmt(kg, 1)} kg</b><span style="left:${x(z.von)}">${z.von}</span><span style="left:${x(z.bis)}">${z.bis}</span></div><p class="leise klein">Grün ist der Bereich, der mit Krafttraining gut zu ${fmt(p.cm)} cm passt${
+      ? `<div class="skala"><i style="left:${x(z.von)};width:${(((z.bis - z.von) / (b - a)) * 100).toFixed(1)}%"></i><b style="left:${x(kg)}">${fmt(kg, 1)} kg</b><span style="left:${x(z.von)}">${z.von}</span><span style="left:${x(z.bis)}">${z.bis}</span></div><p class="leise klein">Farbig ist der Bereich, der mit Krafttraining gut zu ${fmt(p.cm)} cm passt${
           kf ? `. Körperfett zuletzt ${fmt(kf.v, 1)} % ${L.relativ(kf.d).replace(/\.$/, '')}` : ''
         }.</p>`
       : ''
