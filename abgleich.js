@@ -115,14 +115,15 @@ async function briefeHolen() {
       } catch (e) {
         if (/^Server/.test(e.message) || e.name === 'TypeError' || e.name === 'AbortError') throw e;
       }
-      const da = s && freund(s.id);
-      if (da?.fach && da.fach !== s.fach) {
-        // Bei jemandem, den man schon kennt, ist der Code auf einmal ein anderer. Das entscheidet man selbst.
+      const da = s && freund(s.id),
+        egal = !s?.fach || s.id === ich()?.id || S.freunde.zu?.includes(s.fach);
+      if (!egal && da && da.fach !== s.fach) {
+        // Bei jemandem, den man schon kennt, ist der Code auf einmal ein anderer. Das könnte auch ein Fremder sein, darum entscheidet man selbst.
         if (V.blatt.length) continue;
-        oeffne('fvor', { stand: s, lage: 'neuer' });
-      } else if (s && s.id !== ich()?.id && !da?.fach && (da || S.freunde.l.length < FR.HOECHSTENS)) {
+        oeffne('fvor', { stand: s, lage: 'neuer', brief: true });
+      } else if (!egal && !da && S.freunde.l.length < FR.HOECHSTENS) {
         if (!(await speichern(FR.annehmen(S.freunde, s)))) return;
-        if (!da) neue.push(s);
+        neue.push(s);
       }
       await leere(k);
     } catch (e) {
@@ -131,7 +132,7 @@ async function briefeHolen() {
   if (!neue.length) return;
   if (V.tab === 'freunde') zeichne();
   toast(`${namen(neue)} ${neue.length > 1 ? 'sind' : 'ist'} dabei. Ihr seht euch jetzt gegenseitig.`, () => {
-    speichern({ ...S.freunde, l: S.freunde.l.filter(f => !neue.some(s => s.id === f.id)) });
+    speichern(FR.abweisen({ ...S.freunde, l: S.freunde.l.filter(f => !neue.some(s => s.id === f.id)) }, neue));
     zeichne();
   });
 }
@@ -211,7 +212,7 @@ if (SERVER) {
   });
 }
 // Alles, was von mir auf dem Server liegen kann: das Fach und die Briefkästen
-const meineFaecher = async p => [
+export const meineFaecher = async p => [
   { geheim: p.geheim, fach: p.fach },
   ...(await Promise.all(Array.from({ length: PLAETZE }, (_, i) => briefkasten(p.key, i)))).map(({ geheim, fach }) => ({ geheim, fach })),
 ];
@@ -220,7 +221,7 @@ export async function profil(p) {
   const vor = ich(),
     n = { ...p };
   if (n.auto && !n.geheim) Object.assign(n, await neuesFach());
-  if (vor?.brief && vor.fach === n.fach) n.brief = vor.brief; // Der Entwurf kann älter sein
+  n.brief = vor?.fach === n.fach ? vor?.brief : undefined; // Der Entwurf kann älter sein
   const alte = n.fach ? await meineFaecher(n) : [],
     mein = x => alte.some(a => a.fach === x.fach);
   let weg = S.freunde.weg || [];

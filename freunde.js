@@ -233,10 +233,11 @@ export function pruefeAlles(x, jetzt = Date.now()) {
       ? {
           weg: x.weg
             .filter(w => hexOk(w?.geheim, 64) && hexOk(w.fach, 32))
-            .slice(0, 50)
+            .slice(0, 90)
             .map(w => ({ geheim: w.geheim, fach: w.fach })),
         }
       : {}),
+    ...(Array.isArray(x?.zu) && x.zu.length ? { zu: x.zu.filter(f => hexOk(f, 32)).slice(-50) } : {}),
     ...(typeof x?.gesendet === 'string' ? { gesendet: x.gesendet.slice(0, 64) } : {}),
   };
 }
@@ -250,6 +251,7 @@ export function einspielen(datei, hier) {
     ...datei,
     ich: selbst ? { ...b, auto, geheim, fach, key, brief } : b,
     weg: [...(hier.weg || []), ...(a?.fach && a.auto && !selbst && b?.fach !== a.fach ? [a] : [])],
+    zu: [...(datei.zu || []), ...(hier.zu || [])].filter(f => !datei.l.some(x => x.fach === f)),
     gesendet: undefined,
   });
 }
@@ -261,6 +263,7 @@ export function dazu(datei, hier) {
     ich: hier.ich || datei.ich,
     l: [...l.values()],
     weg: hier.weg,
+    zu: hier.zu,
     gesendet: hier.ich ? hier.gesendet : undefined,
   });
 }
@@ -435,8 +438,13 @@ export function annehmen(alle, s) {
     if (bzeit) n.bzeit ??= bzeit;
     if (geholt) n.geholt ??= geholt;
   }
-  return { ...alle, l: [...alle.l.filter(f => f.id !== s.id), n] };
+  return { ...alle, l: [...alle.l.filter(f => f.id !== s.id), n], ...(alle.zu ? { zu: alle.zu.filter(x => x !== s.fach) } : {}) };
 }
+// Wen man abgelehnt oder entfernt hat, der trägt sich nicht von selbst wieder ein. Der Server liefert einen alten Brief manchmal noch eine Minute lang aus.
+export const abweisen = (alle, l) => ({
+  ...alle,
+  zu: [...new Set([...(alle.zu || []), ...l.map(f => f.fach).filter(Boolean)])].slice(-50),
+});
 
 /* ---------- Das Päckchen für das Fach: Länge vom Stand (zwei Bytes), Stand, danach das Bild und am Ende der Anhang ---------- */
 // Anhang: je acht Bytes für jeden Bizeps, der öffentliche Schlüssel für Briefe, die Zahl der Bizeps und die Kennung TRA1. Ältere Versionen der App lesen darüber hinweg.

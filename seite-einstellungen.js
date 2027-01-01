@@ -25,7 +25,7 @@ import { vCardio, vMomentum, vKraft, vGewicht } from './seite-verlauf.js';
 import { trainingAnsicht } from './seite-training.js';
 import { heute } from './seite-heute.js';
 import * as FR from './freunde.js';
-import { abmelden } from './abgleich.js';
+import { abmelden, meineFaecher } from './abgleich.js';
 import { SERVER } from './postfach.js';
 import { freundeSeite, freundeNeu } from './seite-freunde.js';
 
@@ -312,8 +312,11 @@ async function standDazu(o) {
     const hier = alt.find(([n]) => n === 'freunde')?.[1];
     if (hier && !('freunde' in k))
       k.freunde = hier; // Ältere Sicherungen kennen noch keine Freunde. Dann bleiben die vom Handy.
-    else if (hier && wie === 'alles') k.freunde = FR.einspielen(k.freunde, FR.vomHandy(hier));
-    else if (k.freunde) k.freunde = { ...k.freunde, gesendet: undefined }; // Was die Datei als gesendet kennt, kann auf dem Server inzwischen fehlen
+    else if (hier && wie === 'alles') {
+      const h = FR.vomHandy(hier),
+        fremd = h.ich?.fach && h.ich.auto && k.freunde.ich?.id !== h.ich.id; // Das Profil vom Handy geht, also auch alles davon auf dem Server
+      k.freunde = FR.einspielen(k.freunde, fremd ? { ...h, weg: [...(h.weg || []), ...(await meineFaecher(h.ich)).slice(1)] } : h);
+    } else if (k.freunde) k.freunde = { ...k.freunde, gesendet: undefined }; // Was die Datei als gesendet kennt, kann auf dem Server inzwischen fehlen
     if (wie === 'alles' && k.einst && /^\d{4}-\d\d-\d\d$/.test(o.datum))
       k.einst = { ...k.einst, sicherung: o.datum < iso() ? o.datum : iso() };
     const paare = wie === 'alles' ? Object.entries(k) : zusammen(k, o.art === 'uebernahme');

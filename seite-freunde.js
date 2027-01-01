@@ -156,6 +156,10 @@ const LAGE = {
   gleich: s => ['Schon da', `Den Stand von ${s.name} hast du schon.`],
   alt: s => ['Älterer Stand', `Von ${s.name} hast du schon einen neueren Stand. Der bleibt.`],
   neuer: s => ['Neuer Stand', `${s.name} kennst du schon. Das hier ist neuer.`],
+  brief: s => [
+    'Ist das dein Freund?',
+    `Jemand hat deinen Code gescannt und heißt hier ${s.name}. So jemanden kennst du schon, aber mit einem anderen Code. Nimm nur an, wenn du weißt, dass er es ist.`,
+  ],
   neu: s => ['Neuer Freund', `${s.name} möchte den Trainingsstand mit dir teilen.`],
 };
 function zeige(t) {
@@ -208,12 +212,12 @@ Object.assign(BL, {
     r: `<p>Kopier die ganze Nachricht von deinem Freund und füg sie hier ein.</p><label class="feld feinf"><span>Nachricht</span><textarea data-i="ftext" rows="6" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Lange tippen, dann Einsetzen">${esc(p.text || '')}</textarea></label><p id="ffehler" class="hinweis warn" role="alert" ${p.fehler ? '' : 'hidden'}>${esc(p.fehler || '')}</p>`,
     f: '<button class="knopf" data-a="feinf-ok">Weiter</button>',
   }),
-  fvor: ({ stand: s, lage }) => {
-    const [t, x] = LAGE[lage](s),
+  fvor: ({ stand: s, lage, brief }) => {
+    const [t, x] = LAGE[brief ? 'brief' : lage](s),
       geht = lage === 'neu' || lage === 'neuer';
     return {
       t,
-      r: `<div class="fkopf2">${kopf(s)}<p>${heisst(s)}<span class="leise">${alter(s)}</span></p></div><p class="fsatztext">${esc(x)}${geht && beide(s) && ich()?.auto ? ` Nimmst du an, sieht ${esc(s.name)} auch deinen Stand.` : ''}</p>${geht ? ansicht(s) : ''}`,
+      r: `<div class="fkopf2">${kopf(s)}<p>${heisst(s)}<span class="leise">${alter(s)}</span></p></div><p class="fsatztext">${esc(x)}${geht && !brief && beide(s) && ich()?.auto ? ` Nimmst du an, sieht ${esc(s.name)} auch deinen Stand.` : ''}</p>${geht ? ansicht(s) : ''}`,
       f: geht
         ? '<div class="paar"><button class="knopf zwei" data-a="fvor-nein">Ablehnen</button><button class="knopf" data-a="fvor-ok">Annehmen</button></div>'
         : '<button class="knopf" data-a="zu">Schließen</button>',
@@ -357,15 +361,17 @@ Object.assign(A, {
     if (p.fehler) blatt();
   },
   'fvor-nein': () => {
+    const { brief, stand } = V.blatt.at(-1);
+    if (brief) speichern(FR.abweisen(S.freunde, [stand]));
     zu();
     zeichne();
     toast('Abgelehnt, nichts gespeichert');
   },
   'fvor-ok': async () => {
-    const { stand: s, lage } = V.blatt.at(-1);
+    const { stand: s, lage, brief } = V.blatt.at(-1);
     if (lage === 'neu' && S.freunde.l.length >= FR.HOECHSTENS) return toast(`Mehr als ${FR.HOECHSTENS} Freunde gehen nicht.`);
     const alt = S.freunde,
-      gleich = beide(s) && !!ich()?.auto; // Der eigene Code geht von selbst zurück, siehe abgleich.js
+      gleich = beide(s) && !!ich()?.auto && !brief; // Der eigene Code geht von selbst zurück, siehe abgleich.js
     if (!(await speichern(FR.annehmen(alt, gleich ? { ...s, melde: true } : s)))) {
       S.freunde = alt;
       return;
@@ -414,7 +420,7 @@ Object.assign(A, {
       ))
     )
       return;
-    await speichern({ ...S.freunde, l: S.freunde.l.filter(f => f.id !== id) });
+    await speichern(FR.abweisen({ ...S.freunde, l: S.freunde.l.filter(f => f.id !== id) }, [s]));
     zu();
     zeichne();
     toast(`Du folgst ${s.name} nicht mehr`, () => {
@@ -466,7 +472,7 @@ Object.assign(A, {
       return;
     const neu = await neuesFachNehmen();
     if (!neu) return;
-    Object.assign(entwurf(), { geheim: neu.geheim, fach: neu.fach, key: neu.key });
+    Object.assign(entwurf(), { geheim: neu.geheim, fach: neu.fach, key: neu.key, brief: undefined });
     toast('Getrennt. Dein neuer Code ist fertig.');
   },
 });

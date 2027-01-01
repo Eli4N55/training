@@ -18,10 +18,10 @@ export async function neuesFach() {
 }
 
 /* ---------- Ein Scan reicht ---------- */
-// Wer einen Code scannt, legt seinen eigenen in einen Briefkasten vom anderen. Jeder hat vier davon, falls mehrere kurz nacheinander scannen.
+// Wer einen Code scannt, legt seinen eigenen in einen Briefkasten vom anderen. Jeder hat acht davon, falls mehrere kurz nacheinander scannen.
 // Nummer und Geheimnis der Briefkästen folgen aus dem Schlüssel im Code, darum kann jeder Freund dort etwas einwerfen.
 // Lesen kann es nur der Empfänger: Der Brief ist zusätzlich mit seinem öffentlichen Schlüssel verschlossen (ECDH P-256, HKDF, AES-GCM). Sonst könnten Freunde die Codes untereinander mitlesen.
-export const PLAETZE = 4;
+export const PLAETZE = 8;
 const utf = t => new TextEncoder().encode(t),
   sha = async (t, key) => new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...utf(t), ...ausHex(key)]))),
   KURVE = { name: 'ECDH', namedCurve: 'P-256' };
