@@ -41,7 +41,7 @@ import {
   zielAm,
   aktZeile,
   bonusText,
-  serienTafel,
+  flammeOben,
   supplJung,
 } from './tageswerte.js';
 import { zeichne, hinweisWeg } from './zeichnen.js';
@@ -184,7 +184,7 @@ export function heute() {
     tl = S.einst.tipps === false ? [] : tipps(h),
     schritte = einrichten(),
     eilig = ['jung', 'planer', 'ziel'].includes(schritte[0]?.[0]);
-  return `<div class="kopf kopfheute"><div><p class="datumklein">${L.langDatum(h)}</p><h1>Heute</h1></div>${einstKnopf()}</div>${supplTafel(h, true)}
+  return `<div class="kopf kopfheute"><div><p class="datumklein">${L.langDatum(h)}</p><h1>Heute</h1></div>${flammeOben('training')}${einstKnopf()}</div>${supplTafel(h, true)}
     ${wocheOben(h)}${rbKarte()}
     ${karte ? '' : zyklusFrage(ph) + einstiegTafel(ph)}${S.aktiv || !karte ? k : ''}${karte}${karte && gleich(g, next) ? '' : naechste}
     ${pinFrage()}${
@@ -192,7 +192,7 @@ export function heute() {
         ? `<div class="hinweis warn" style="margin-top:12px">${esc(offen[0].t.name)} vom ${L.TAGE[L.wtag(offen[0].datum)]} ist noch offen.<div class="paar"><button class="knopf zwei kl" data-a="nachholen" data-id="${offen[0].id}">Heute nachholen</button><button class="knopf leer kl" data-a="auslassen" data-id="${offen[0].id}" data-mo="${L.montag(h)}">Auslassen</button></div></div>`
         : ''
     }
-    <div class="unten">${momentumKurz()}${alterTafel(h)}${eilig ? schritteTafel(schritte) : ''}${essenKurz(h, tl)}${supplTafel(h)}${tippTafel(tl)}<div class="stand">${serienTafel(h)}</div><div class="eintr">${gewichtKurz(h)}${aktivKurz(h)}</div>${etAngebot()}${eilig ? '' : schritteTafel(schritte)}</div>${sicherungHinweis()}`;
+    <div class="unten">${momentumKurz()}${alterTafel(h)}${eilig ? schritteTafel(schritte) : ''}${essenKurz(h, tl)}${supplTafel(h)}${tippTafel(tl)}<div class="eintr">${gewichtKurz(h)}${aktivKurz(h)}</div>${etAngebot()}${eilig ? '' : schritteTafel(schritte)}</div>${sicherungHinweis()}`;
 }
 const naechsteZeile = (x, h) => {
   const n = L.abstand(h, x.datum),

@@ -10,6 +10,7 @@ import { BLS, sichere, sichereF, toast, jugend, ohneKcal } from './daten.js';
 import { einstKnopf, segment, feld, klappe, balken, MZ, MZANTEIL, MZSYM, mzJetzt, baby, monatPlus } from './bausteine.js';
 import { stufen } from './vorschlag.js';
 import {
+  flammeOben,
   checkFaellig,
   werteVon,
   zaehlWerte,
@@ -84,7 +85,7 @@ export function kalorien(s, z, d) {
 }
 
 export function essen() {
-  return `<div class="kopf"><h1>Essen</h1>${einstKnopf()}</div>${
+  return `<div class="kopf"><h1>Essen</h1>${flammeOben('essen')}${einstKnopf()}</div>${
     ohneKcal()
       ? tagebuch()
       : `${segment('essenteil', V.essen, [

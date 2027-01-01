@@ -129,7 +129,7 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 
 .bonus { display: flex; gap: 8px; align-items: center; margin-top: 10px; font-size: 15px; color: var(--gruen2); } .bonus .sym { flex: none; }
-.serien { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } .serie { display: flex; gap: 10px; align-items: center; color: var(--leise); } .serie .sym { flex: none; width: 34px; height: 34px; } .serie b { display: block; font: 700 19px/1.15 var(--z); } .serie small { display: block; font-size: 13.5px; line-height: 1.25; color: var(--leise); } .serie.an b { color: var(--text); } .serie i { font-style: normal; }
+.serie { display: flex; gap: 10px; align-items: center; color: var(--leise); } .serie .sym { flex: none; width: 34px; height: 34px; } .serie b { display: block; font: 700 19px/1.15 var(--z); } .serie small { display: block; font-size: 13.5px; line-height: 1.25; color: var(--leise); } .serie.an b { color: var(--text); } .serie i { font-style: normal; }
 .cwoche { display: grid; grid-template-columns: 98px 1fr 70px; gap: 10px; align-items: center; min-height: 34px; font-size: 15px; } .cwoche .z { text-align: right; } .cwoche.kurz { grid-template-columns: 52px 1fr 70px; }
 .plschritte { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-bottom: 20px; } .plschritte i { height: 5px; border-radius: 3px; background: var(--eisen2); } .plschritte .an { background: var(--akzent); }
 .wt.gross { position: relative; align-items: center; height: 88px; margin: 18px -16px 16px; padding: 0 16px; } .wt.gross::before { content: ''; position: absolute; inset: 50% 0 auto; height: 12px; margin-top: -6px; background: var(--stahl2); } /* Beim Einrichten ist jeder Tag eine Scheibe auf der Stange */
@@ -185,7 +185,7 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 
 /* Flamme nach dem Beenden eines Trainings: geht einmal an, danach steht sie still */
 .serie.neu { gap: 14px; margin-bottom: 16px; padding: 14px 16px; border-radius: 16px; background: color-mix(in srgb, var(--fl2) calc(.12 * 100%), transparent); } .serie.neu .sym { width: 46px; height: 46px; transform-origin: 50% 90%; animation: flammean .55s ease-out 1; } .serie.neu b { font-size: 25px; } .serie.neu b i { font-variant-numeric: tabular-nums; } .serie.neu small { font-size: 15.5px; }
-.serie small { text-wrap: balance; } @media (max-width: 359px) { .serien .serie { gap: 7px; } .serien .sym { width: 28px; height: 28px; } .serien b { font-size: 17px; } }
+.serie small { text-wrap: balance; } @media (max-width: 359px) { }
 @keyframes flammean { from { transform: scale(.3); opacity: 0; } 65% { transform: scale(1.18); opacity: 1; } to { transform: none; } }
 
 /* Hantel: jede Scheibe ist ein Knopf, mindestens 44 px breit und so hoch wie die ganze Zeile */
@@ -337,7 +337,7 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 .jungliste li + li { margin-top: 10px; }
 .jungliste li::marker { color: var(--ac2); }
 .jungsatz { margin: 8px 0 2px; }
-.serien > :only-child { grid-column: 1 / -1; }
+
 
 /* Muskelfigur und Abschluss nach dem Training */
 .teilrahmen { display: flex; justify-content: center; align-items: center; min-height: 52dvh; margin-top: 16px; } .teilbild { display: block; width: auto; max-width: 100%; max-height: 62dvh; border-radius: 18px; border: 1px solid var(--linie, #2a3035); } .teilbild[hidden] { display: none; }
@@ -376,7 +376,7 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 .mzab { min-height: 54px; } .mzab > span { flex: 1; } .mzab input { width: 158px; min-height: 48px; padding: 0 12px; border: 1.5px solid var(--linie2); border-radius: 12px; background: var(--grund); font-size: 18px; text-align: center; }
 .wie { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 58px; margin-top: 14px; padding: 8px 14px; border-radius: 12px; background: var(--eisen2); } .wie > .t { flex: 1; } .wie b { display: block; font: 700 17px/1.3 var(--z); } .wie small { display: block; color: var(--leise); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .wie > .sym { color: var(--gruen2); } .mahl > .wie { min-height: 52px; margin-top: 12px; padding: 6px 10px 6px 12px; } .mahl > .wie b { font-size: 16px; } .mahl > .wie .t { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; } .mahl > .wie :is(b, small) { display: inline; } .mahl > .wie small { white-space: normal; }
 .stand { border-radius: 20px; overflow: hidden; background: var(--tafel); } .stand > .tafel { border-radius: 0; padding: 14px 16px; } .stand > .tafel + .tafel { border-top: 1px solid var(--linie); }
-.serien .serie { gap: 11px; } .serien small { max-width: 7.5em; font-size: 14px; } .serien > :only-child small { max-width: none; } .serien .lang b { font-size: 15px; } .serien .lang b i { font-size: 26px; } .serien .sym { width: 38px; height: 38px; } .serien b { font-size: 17px; line-height: 1.1; } .serien b i { font: 700 31px/1 var(--z); font-variant-numeric: tabular-nums; }
+
 .moz { display: flex; align-items: center; gap: 14px; width: 100%; text-align: left; } .moz[aria-expanded=true] > .sym { transform: rotate(180deg); } .momo .knopf { margin-top: 14px; } .mzeile { display: grid; grid-template-columns: 104px 1fr 34px; gap: 10px; align-items: center; margin-top: 14px; } .mzeile > i { height: 8px; border-radius: 4px; background: linear-gradient(var(--f), var(--f)) 0 / var(--w) 100% no-repeat var(--eisen2); } .mzeile > b { font: 700 17px/1 var(--z); text-align: right; } .moz > .t { flex: 1; } .moz b { display: block; font: 700 19px/1.25 var(--z); } .moz small { display: block; color: var(--leise); text-wrap: wrap; } .tipp b { text-wrap: balance; } :is(.moz, .mitring) > .sym:last-child { color: var(--leise); }
 .suppl.schmal { padding: 8px 16px; } .suppl.schmal .supplkopf { margin: 0; } .supplkopf .ok { display: inline-flex; align-items: center; gap: 5px; color: var(--gruen2); font-size: 15px; }
 .unten > .einr > h2:first-child { margin-bottom: 0; } .einr .liste > li:first-child { border-top: 0; } .einr > .liste > li:last-child { border-bottom: 0; } .einr .rund { margin-right: -10px; }
@@ -391,10 +391,10 @@ dialog { border: 0; padding: 0; color: var(--text); background: var(--grund); } 
 /* Schmale Handys: Bild und Ring werden etwas kleiner, damit Zahlen und Wörter in einer Zeile bleiben. Die Titel wachsen mit der Breite. */
 .held:is(.ruhe, .fertig) h1 { font-size: clamp(25px, 13.1vw - 16.8px, 34px); } .held.auszeit h1 { font-size: clamp(23px, 14.8vw - 24.4px, 34px); }
 @media (max-width: 409px) { .energie { grid-template-columns: 112px 1fr; gap: 14px; } .energie .ring { width: 112px !important; height: 112px !important; } .energie .ring > svg { width: 100%; height: 100%; } .energie .ring > span { font-size: 25px; } .energie .kopfz { gap: 0 8px; font-size: 14px; }
-  .serien .serie { gap: 9px; } .serien .sym { width: 30px; height: 30px; } .serien b { font-size: 15.5px; } .serien b i { font-size: 26px; } .serien .lang b { font-size: 14px; } .serien .lang b i { font-size: 24px; } }
+  }
 @media (max-width: 379px) { .heldtext { padding-right: 100px; } .heldbild { width: 148px; height: 175px; } .held:not(.ruhe, .fertig, .auszeit) h1 { font-size: clamp(25.5px, 16.8vw - 28.4px, 34px); } .held .paar .knopf { padding: 6px 4px; font-size: 15px; } .wzeile p { font-size: 18.5px; } .wzeile p > b { font-size: 30px; } .wt:not(.gross) { gap: 3px; }
   .energie { grid-template-columns: 104px 1fr; gap: 12px; } .energie .ring { width: 104px !important; height: 104px !important; } .energie .ring > span { font-size: 23px; } .energie .kopfz { gap: 0 6px; font-size: 13.5px; }
-  .serien .serie { gap: 7px; } .serien .sym { width: 27px; height: 27px; } .serien b { font-size: 15px; } .serien b i { font-size: 24px; } .serien .lang b { font-size: 13.5px; } .serien .lang b i { font-size: 21px; } .abschluss .koerper svg { height: clamp(170px, 100dvh - var(--oben) - var(--unten) - var(--fest) - 24px, 90vw); } }
+  .abschluss .koerper svg { height: clamp(170px, 100dvh - var(--oben) - var(--unten) - var(--fest) - 24px, 90vw); } }
 /* Niedrige Bildschirme: Zwei Knöpfe unten stehen nebeneinander, der wichtige rechts. So bleibt oben mehr zu sehen. */
 @media (max-height: 740px) { #blatt > footer > .stapel:has(> :nth-child(2):last-child) { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; } #blatt > footer > .stapel:has(> :nth-child(2):last-child) > .knopf { margin: 0; padding: 6px 10px; font-size: 18px; } #blatt > footer > .stapel:has(> :nth-child(2):last-child) > :first-child { order: 1; } }
 
@@ -842,3 +842,6 @@ img.fkreis { object-fit: cover; } .ffoto { margin-bottom: 14px; } .ffoto label {
 .fliste .mitbiz { display: flex; align-items: center; gap: 10px; } .fliste .mitbiz > .freund { flex: 1; min-width: 0; } .fbiz { display: grid; place-items: center; flex: none; width: 46px; height: 46px; border-radius: 50%; background: var(--eisen2, var(--tafel)); box-shadow: inset 0 0 0 1px var(--linie2); font-size: 22px; line-height: 1; } .fbiz i, .fbizgross i, .fgefeiert i { font-style: normal; } .fbiz[aria-pressed=false] i, .fbizgross[aria-pressed=false] i { filter: grayscale(1); opacity: .75; }
 .fbiz[aria-pressed=true], .fbizgross[aria-pressed=true] { background: color-mix(in srgb, var(--ac) 24%, transparent); box-shadow: inset 0 0 0 2px var(--ac2); } .fbizgross { gap: 8px; margin-bottom: 14px; } .fbizgross i { font-size: 21px; line-height: 1; } .fgefeiert { display: flex; align-items: center; gap: 10px; margin: 10px 14px 0; } .fgefeiert i { flex: none; font-size: 21px; } .fmelde { margin-bottom: 12px; }
 @keyframes bizeps { 40% { transform: scale(1.35) rotate(-12deg); } } @media (prefers-reduced-motion: no-preference) { :is(.fbiz, .fbizgross).neu i { animation: bizeps .4s ease-out; } } @media (max-width: 359px) { .fliste .mitbiz { gap: 6px; } .mitbiz .frechts { display: none; } .fbiz { width: 44px; height: 44px; font-size: 20px; } }
+/* Die Flamme oben neben den Einstellungen. Der Punkt heißt: heute noch nichts eingetragen */
+.floben.serie { position: relative; flex: none; gap: 3px; height: 38px; margin-right: 8px; padding: 0 12px 0 8px; border-radius: 19px; background: var(--eisen2); } .floben::after { content: ''; position: absolute; inset: -3px 0; } .floben.serie .sym { width: 24px; height: 24px; } .floben.serie b { font: 700 17px/1 var(--z); font-variant-numeric: tabular-nums; }
+.floben > i { position: absolute; top: 0; right: 1px; width: 10px; height: 10px; border-radius: 50%; background: var(--eg); box-shadow: 0 0 0 2px var(--grund); }

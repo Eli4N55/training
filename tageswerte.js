@@ -9,7 +9,7 @@ import * as AK from './aktiv.js';
 import * as NW from './naehrwerte.js';
 import * as PS from './pause.js';
 import * as O from './standort.js';
-import { iso, fmt, $, esc, sym, mehrzahl, S, V } from './zustand.js';
+import { iso, fmt, $, esc, sym, mehrzahl, S, V, BL } from './zustand.js';
 import {
   orteDa,
   UM,
@@ -170,31 +170,51 @@ export function serien(h) {
 }
 const flamme = (n, e, m, text, k = '') =>
   `<div class="serie ${n ? 'an' : ''} ${n > 99 ? 'lang' : ''} ${k}">${n ? B.flamme() : sym('flamme')}<div><b><i>${fmt(n)}</i> ${n === 1 ? e : m}</b><small>${text}</small></div></div>`;
-export function serienTafel(h) {
-  const { essen: e, training: n } = serien(h),
-    pz = PS.am(S.pausen, h),
+// Was zu einer Flamme dasteht: Zahl, Wort, Satz und ob heute noch etwas offen ist
+function flammeStand(art, h = iso()) {
+  const n = serien(h)[art];
+  if (art === 'training')
+    return { n, e: 'Training', m: 'Trainings', text: !n ? 'Das nächste zählt sofort' : n > 1 ? 'am&nbsp;Stück geschafft' : 'geschafft' };
+  const pz = PS.am(S.pausen, h),
     offen = !S.f.get(h)?.length && !pz;
-  if (S.einst.flammen === false || (jugend() === 2 && !n)) return ''; // gezählt wird weiter. Unter 16 gibt es fürs Eintragen von Essen keine Serie.
-  return `<section class="tafel serien" aria-label="Am Stück geschafft">${
-    jugend() === 2
-      ? ''
-      : flamme(
-          e,
-          e ? 'Tag Essen' : 'Tag',
-          e ? 'Tage Essen' : 'Tage',
-          !e
-            ? pz
-              ? 'Essen eingetragen'
-              : 'Trag heute Essen ein'
-            : offen
-              ? 'heute noch offen'
-              : e > 1
-                ? 'am&nbsp;Stück eingetragen'
-                : 'eingetragen',
-          'essen'
-        )
-  }${flamme(n, 'Training', 'Trainings', !n ? 'Das nächste zählt sofort' : n > 1 ? 'am&nbsp;Stück geschafft' : 'geschafft')}</section>`;
+  return {
+    n,
+    offen,
+    e: n ? 'Tag Essen' : 'Tag',
+    m: n ? 'Tage Essen' : 'Tage',
+    text: !n
+      ? pz
+        ? 'Essen eingetragen'
+        : 'Trag heute Essen ein'
+      : offen
+        ? 'heute noch offen'
+        : n > 1
+          ? 'am&nbsp;Stück eingetragen'
+          : 'eingetragen',
+  };
 }
+// Die kleine Flamme oben neben den Einstellungen: Training auf „Heute“, Essen auf „Essen“. Antippen erklärt sie.
+// Ausgeblendet wird trotzdem weiter gezählt. Unter 16 gibt es fürs Eintragen von Essen keine Serie.
+export function flammeOben(art) {
+  if (S.einst.flammen === false || (jugend() === 2 && art === 'essen')) return '';
+  const { n, e, m, offen } = flammeStand(art);
+  return `<button class="floben serie ${art} ${n ? 'an' : ''}" data-a="blatt" data-w="flamme" data-id="${art}" aria-label="Flamme: ${fmt(n)} ${n === 1 ? e : m} am Stück${offen ? ', heute noch offen' : ''}">${n ? B.flamme() : sym('flamme')}<b>${fmt(n)}</b>${offen ? '<i></i>' : ''}</button>`;
+}
+const FLAMMEREGEL = {
+  training:
+    'Jedes fertige Training zählt. Die Flamme geht erst aus, wenn du in einer Woche weniger trainierst als geplant. Urlaub, Krankheit und Pause schützen sie.',
+  essen:
+    'Jeder Tag zählt, an dem du Essen einträgst, auch wenn es mehr war als dein Ziel. Urlaub, Krankheit und Pause schützen die Flamme.',
+};
+BL.flamme = ({ id }) => {
+  const art = id === 'essen' ? 'essen' : 'training',
+    { n, e, m, text } = flammeStand(art);
+  return {
+    t: art === 'essen' ? 'Deine Essensflamme' : 'Deine Trainingsflamme',
+    r: `${flamme(n, e, m, text, `neu ${art}`)}<p class="leise">${FLAMMEREGEL[art]}</p>`,
+    f: '<button class="knopf zwei" data-a="zu">Schließen</button>',
+  };
+};
 // Nach dem Beenden steht oben im Blatt einmal die neue Zahl, wenn das Training die Flamme größer gemacht hat
 export function flammeNeu(p = V.blatt.at(-1)) {
   if (V.flamme != null) {
