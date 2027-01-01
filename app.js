@@ -32,40 +32,12 @@ import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 import { iso, fmt, zahl, $, $$, esc, neuId, sym, mehrzahl, tonnen, lichtAn, LEER, S, V, A, BL, TABS, H, I, W } from './zustand.js';
 import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, mitOrt, ortW, ortRaum, UM, BLS, blsSetzen, suchIndex, uebungenNeu, vorbild, U, voll, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastZeigen, toastWeg, toastNeu, toast, toastAlt, frage, kgJetzt, mSpeicher, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, geuebt, persVoll, jugend, ohneKcal, planAlter, jungGenug, alterAnwenden } from './daten.js';
+import { punkt, escN, breite, inselSeite, leisteOben, einstKnopf, segment, chip, feld, zahlfeld, klappe, was, wasSs, muskelText, ohneRir, uhrzeit, satzText, uebZeile, balken, MZ, MZANTEIL, MZSYM, mzJetzt, baby, BABYPAUSE, WAHLTON, figurTon, fbild, figurBilder, filmStopp, filmStart, koerperKlein, figurArt, monatPlus, farbNamen, regionVon, prozent, liste, zeileKnopf, stackKnopf, stellZeile, jungPhase, jungUeb, breitJung } from './bausteine.js';
 
 const VERSION = '3.2.9'; V.version = VERSION;
 
 /* ==================== Bausteine ==================== */
-const punkt = t => t.endsWith('.') ? t : `${t}.`, escN = t => esc(t).replace(/(^| )([^\s<>]{1,12} \S{1,2})$/, '$1<span class="ganz">$2</span>'); // „Oberkörper A“ bricht nicht vor dem A um
-
-// Handy quer: gleiche Bedingung wie in style.css. Dann stehen Diagramme in einer von zwei Spalten und die Leiste im Training rechts statt unten.
-const quer = matchMedia('(orientation: landscape) and (min-width: 600px) and (max-width: 1000px) and (max-height: 500px)');
-const breite = () => { if (!quer.matches) return Math.max(260, Math.min(innerWidth, 560) - 32); const c = getComputedStyle($('#inhalt')), b = innerWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight); return Math.max(260, V.blatt.length ? Math.min(b, 560) : Math.floor((b - 16) / 2)); };
-// iPhones melden quer auf beiden Seiten gleich viel Rand, die Kamera ist aber nur auf einer: bei 90 Grad links, bei 270 (-90) rechts. Auf der anderen reicht weniger. Ist der Winkel unbekannt, bleibt der volle Rand.
-const inselSeite = () => { const w = screen.orientation?.angle ?? window.orientation; document.documentElement.dataset.insel = w === 90 ? 'links' : w === 270 || w === -90 ? 'rechts' : ''; };
 inselSeite(); addEventListener('resize', inselSeite); screen.orientation?.addEventListener?.('change', inselSeite);
-const leisteOben = () => quer.matches ? innerHeight : $('#pause').getBoundingClientRect().top;
-// Steht in allen fünf Bereichen oben rechts
-const einstKnopf = () => `<button class="rund voll einstk" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button>`;
-const segment = (a, w, l) => `<div class="segment">${l.map(([k, t]) => `<button data-a="${a}" data-w="${k}" aria-pressed="${k === w}">${t}</button>`).join('')}</div>`;
-const chip = (a, w, t, an, x = '') => `<button class="chip" data-a="${a}" data-w="${esc(w)}" aria-pressed="${!!an}" ${x}>${t}</button>`;
-const feld = (t, i, w, x = '') => `<label class="feld"><span>${t}</span><input data-i="${i}" value="${esc(w ?? '')}" ${x}></label>`;
-const zahlfeld = (t, i, w, x = '') => feld(t, i, w == null ? '' : fmt(w, 2).replace(/\./g, ''), `inputmode="decimal" autocomplete="off" ${x}`);
-// Aufklapper: Der Knopf bleibt stehen, darunter kommt der Inhalt dazu. In einst.auf steht, was jemand lieber offen oder zu hat. kurz: gilt nur, solange man auf der Seite bleibt.
-const klappe = (k, titel, inhalt, { kurz = false, art = '' } = {}) => { const auf = !!(kurz ? V.auf : S.einst.auf)?.[k]; return `<button class="klappe ${art}" data-a="klappe" data-k="${k}" ${kurz ? 'data-kurz="1"' : ''} aria-expanded="${auf}" aria-controls="kl-${k}"><span class="t">${titel}</span>${sym('runter', 's')}</button><div id="kl-${k}" ${auf ? '' : 'hidden'}>${inhalt}</div>`; };
-// Kleines Fragezeichen neben einem Begriff. Ein Tipp zeigt darunter einen Satz, was er heißt. Der Satz muss direkt hinter dem Knopf stehen.
-const was = (k, name, satz, text = '') => { const auf = !!V.auf[`was${k}`]; return `<button class="was" data-a="klappe" data-k="was${k}" data-kurz="1" aria-expanded="${auf}" aria-controls="kl-was${k}" ${text ? '' : `aria-label="Was ist ${name}?"`}><i>?</i>${text}</button><p id="kl-was${k}" class="wastext" ${auf ? '' : 'hidden'}>${satz}</p>`; };
-const wasSs = k => was(k, 'ein Supersatz', 'Zwei Übungen direkt hintereinander, erst danach kommt die Pause. Das spart Zeit.', 'Was ist ein Supersatz?');
-const muskelText = u => u.prim.map(m => MUSKELN[m][0]).join(', ');
-const ohneRir = u => ['zeit', 'cardio'].includes(u.art);
-const uhrzeit = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-const satzText = (u, s) => u.art === 'cardio' ? `${s.w} Min.${s.kg ? `, ${fmt(s.kg, 2)} km` : ''}` : u.art === 'zeit' ? `${s.w} s${s.kg ? ` mit ${fmt(s.kg, 2)} kg` : ''}` : u.art === 'zusatz' && !s.kg ? `${s.w} Wdh.` : `${fmt(s.kg || 0, 2)} × ${s.w}`;
-const uebZeile = (u, a, x = '') => `<li><button class="r" data-a="${a}" data-id="${u.id}">${fbild(u.id)}<span class="t">${esc(u.name)}<span>${GRUPPEN[u.gruppe]}${u.prim.length ? `, ${muskelText(u)}` : ''}</span></span>${x || sym('weiter', 's')}</button></li>`;
-const balken = (t, w, z, f) => `<div><div class="kopfz"><span>${t}</span><span class="z">${fmt(w)}${z ? ` von ${fmt(z)}` : ''} g</span></div><div class="spur"><i style="width:${z ? Math.min(100, w / z * 100) : 0}%;background:${f}"></i></div></div>`;
-const MZ = { frueh: 'Frühstück', mittag: 'Mittagessen', abend: 'Abendessen', snack: 'Snacks' };
-// Übliche Aufteilung des Tagesziels, nur als Orientierung
-const MZANTEIL = { frueh: 0.25, mittag: 0.3, abend: 0.3, snack: 0.15 }, MZSYM = { frueh: 'sonnenauf', mittag: 'sonne', abend: 'mond', snack: 'apfel' };
-const mzJetzt = () => { const d = new Date(); return MA.mzUm(d.getHours() * 60 + d.getMinutes(), S.einst.mzab); }; // Zeiten einstellbar, siehe mahlzeit.js
 
 /* ==================== Heute ==================== */
 function wochenstand(mo) {
@@ -82,8 +54,6 @@ function naechstes(ab) {
 let pzSpeicher = null; // Neu gerechnet wird nur, wenn sich Pausen, Trainingstage, Plan oder der Tag geändert haben
 
 const pausenBloecke = () => { if (!S.pausen.length) return []; const trainiert = alleW().filter(w => w.ende && !w.start0).map(w => w.datum), n = S.plan.tage.length, k = `${trainiert}|${n}|${iso()}`; if (pzSpeicher?.p !== S.pausen || pzSpeicher.k !== k) pzSpeicher = { p: S.pausen, k, b: PS.bloecke(S.pausen, { trainiert, n }) }; return pzSpeicher.b; }, zykMit = () => ({ ...S.zyk, pausen: pausenBloecke() });
-// Schwangerschaft und Stillzeit: kein Defizit, kein Körperfettziel, kein Check-in, immer mindestens drei in Reserve
-const baby = () => L.istBaby(S.einst.person), BABYPAUSE = 'In Schwangerschaft und Stillzeit ändert die App dein Ziel nicht.';
 // Neu dabei oder ab 60: In der Peak Week bleibt eine Wiederholung in Reserve, außer jemand hat die Zahl selbst gewählt
 const sachtPeak = () => !S.zyk.peakHand && T.sacht({ alter: S.einst.person?.alter, stufe: S.plan?.wunsch?.stufe, tage: S.plan?.seit ? L.abstand(S.plan.seit, iso()) : 0 });
 // In Schwangerschaft und Stillzeit geht niemand ans Limit. Die beiden schweren Wochen heißen dann auch normal
@@ -142,36 +112,6 @@ function vorgabe(u, l) {
   const a = l[0]; if (!a) return ''; if (!(a.w > 0)) return '–'; if (ohneRir(u)) { const w = l.map(x => x.w).filter(x => x > 0), x = Math.min(...w), y = Math.max(...w), eins = l.every(z => (z.kg || 0) === (a.kg || 0)); return x === y && eins ? satzText(u, a) : satzText(u, { w: x === y ? x : `${x}–${y}`, kg: eins && u.art === 'zeit' ? a.kg : 0 }); } if (a.kg == null) return mehrzahl(l.length, 'Satz', 'Sätze');
   const g = l.filter(x => x.kg != null && x.w > 0), k0 = Math.min(...g.map(x => x.kg)), k1 = Math.max(...g.map(x => x.kg)), von = Math.min(...g.map(x => x.w)), bis = Math.max(...g.map(wbVon)), t = von === bis ? `${von}` : `${von}–${bis}`; return u.art === 'zusatz' && !k1 ? `${t} Wdh.` : `${k0 === k1 ? fmt(k0, 2) : `${fmt(k0, 2)}–${fmt(k1, 2)}`} × ${t}`;
 }
-const RICHTUNG = { mehr: 'auf', variante: 'auf', leichter: 'ab', stufe: 'auf', limit: 'auf', wdh: 'auf', weniger: 'ab', deload: 'ab' };
-// 3D-Vorschaubild, wird erst gezeichnet, wenn es zu sehen ist
-// Der arbeitende Muskel leuchtet in der gewählten Farbe. Bei Schwarz-Weiß ist er weiß, im hellen Modus schwarz
-const WAHLTON = { blau: '#4f9dff', tuerkis: '#2fd0d6', gruen: '#3ed285', orange: '#ff9a3d', rot: '#ff6259', pink: '#ff6fae', lila: '#b07cff', kreide: '#ffffff' }, wahlTon = () => S.einst.farbe === 'kreide' && document.documentElement.dataset.licht === 'hell' ? '#1c1c1e' : WAHLTON[S.einst.farbe] || WAHLTON.blau, figurTon = u => wahlTon(u) || B.FIGURTON[regionVon(u)];
-const fbild = (id0, k = 'fbild', ton0 = '', id = vorbild(id0), ton = ton0 || (String(id).startsWith('ei-') ? '' : wahlTon(U(id)))) => String(id).startsWith('ei-') ? (k === 'fbild' ? `<span class="fbild leer">${sym('hantel')}</span>` : '') : `<img class="${k}" data-figur="${id}" data-ton="${ton}" style="--f:${B.regionFarbe(regionVon(U(id)))}" alt="" src="${bildCache.get(`${id}|${k}|${ton}`) || LEERBILD}">`;
-const LEERBILD = 'data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==', bildCache = new Map(); let figurModul = null, beobachter = null, film = null;
-const figuren = () => figurModul ||= import('./figur.js').catch(e => { figurModul = null; throw e; });
-function figurBilder() {
-  beobachter ||= new IntersectionObserver(l => l.forEach(e => { if (!e.isIntersecting) return; beobachter.unobserve(e.target); figurBild(e.target); }), { rootMargin: '150px' });
-  $$(`img[data-figur][src="${LEERBILD}"]`).forEach(i => beobachter.observe(i));
-}
-async function figurBild(i) {
-  const { figur: id, ton } = i.dataset, k = `${id}|${i.className}|${ton}`; let q = bildCache.get(k);
-  try {
-    if (!q) { // Einmal gezeichnet liegt das Bild im Speicher dieser Version. So braucht nicht jeder Start das 3D-Modul und die Grafikkarte
-      const v = Math.min(3, devicePixelRatio || 1), b = Math.round(i.clientWidth * v), h = Math.round(i.clientHeight * v), ort = `bild/${encodeURIComponent(k)}/${b}x${h}`, lager = await window.caches?.open(`training-${V.version}`).catch(() => null); q = await (await lager?.match(ort))?.text();
-      if (!q) { const F = await figuren(), u = U(id); q = F.vorschaubild(id, u, ton || B.FIGURTON[regionVon(u)], b, h); if (q) lager?.put(ort, new Response(q)).catch(() => {}); }
-      if (q) bildCache.set(k, q);
-    }
-    if (q && i.isConnected) i.src = q;
-  } catch (e) { console.warn(e); }
-}
-function filmStopp() { film?.stopp(); film = null; }
-async function filmStart(id0) {
-  const id = vorbild(id0);
-  const c = $('.buehne canvas'); if (!c || c.dataset.an) return; c.dataset.an = 1; const u = U(id), E = erklaerung(id);
-  try { const F = await figuren(); if (!c.isConnected) return; filmStopp(); film = F.abspielen(c, id, u, figurTon(u), { beiTeil: (t, rund) => { const w = $('.buehne .wort'); if (w && E) w.textContent = rund ? E.hin : [E.hin, 'Kurz halten', E.zurueck, 'Kurz halten'][t]; }, beiEnde: () => { const k = $('[data-a=film-an]'); if (k) k.innerHTML = sym('spielen', 's'); } }); } catch (e) { console.warn(e); film = null; }
-  if (!film) c.closest('.buehne').outerHTML = koerperKlein(u); else $('[data-a=film-an]').innerHTML = sym(film.spielt() ? 'pause' : 'spielen', 's');
-}
-const koerperKlein = u => { const v = Object.fromEntries([...u.prim.map(m => [m, 6]), ...u.sek.map(m => [m, 1.5])]); return `<div class="koerper">${KB.koerperBild(v, {}, figurArt())}</div>`; }, figurArt = () => ({ w: S.einst.person?.g === 'w' });
 // Für die Dauer zählt, was heute wirklich dran ist. So steht auf der Startkarte dasselbe wie im Training.
 const soHeute = (p, v) => ({ ...p, s: v.saetze.length, w: v.saetze.reduce((a, x) => a + (x.w || 0), 0) / v.saetze.length || undefined });
 // Bis Version 2.8.5 standen in den Plänen Hammer-Strength-Geräte mit „kg je Seite“. Viele nutzen aber das normale Gerät und haben die Zahl am Pin eingetragen.
@@ -297,7 +237,6 @@ function gewSchau(id) {
   return `Die App rechnet mit: ${t} kg.${G.liste ? ' Deine Liste zählt vor den Feldern oben.' : G.dazu.length ? ` Dazu kommen ${G.dazu.map(x => fmt(x, 2)).join(' und ')} kg.` : ''}`;
 }
 const stufen = (a, an, l) => `<div class="stufen" role="group" aria-label="Ansicht">${l.map(([k, t]) => `<button data-a="${a}" data-w="${k}" aria-pressed="${k === an}">${t}</button>`).join('')}</div>`;
-const monatPlus = (m, r) => { const [j, k] = m.split('-').map(Number); return iso(new Date(j, k - 1 + Number(r), 1, 12)).slice(0, 7); };
 function monatOben(h) {
   const x = gewaehlt(h), m = V.hm, [j, k] = m.split('-').map(Number), an = x?.d || V.htag || h, g = monatsGitter(m, an, 'htag');
   return `<div class="ziehbar" data-zieh="h"><div class="zeile"><h2>${L.MONATE[k - 1]} ${j}</h2>${V.wahl || V.htag ? '<button class="knopf zwei kl" data-a="hheute">Heute</button>' : ''}<button class="rund" data-a="hmonat" data-w="-1" aria-label="Voriger Monat">${sym('zurueck')}</button><button class="rund" data-a="hmonat" data-w="1" aria-label="Nächster Monat">${sym('weiter')}</button></div>
@@ -947,9 +886,6 @@ function kraftListe() {
   const ab = L.plus(iso(), -SPANNEN[V.spanne][1]);
   const g = O.getrennt(alleW(), UM, S.einst.orte); return [...g.map.values()].map(u => { const p = L.verlauf(g.ws, u, S.kg).filter(x => x.d >= ab && !x.leicht); return { u, p, a: L.aenderung(p) }; }).filter(x => x.p.length).sort((x, y) => (y.a ?? -1e9) - (x.a ?? -1e9));
 }
-// Blau, Violett und Gelb stehen für den Bereich, nicht für gut oder schlecht. Der Name steht darum einmal dabei.
-const farbNamen = (l, ganz = REGIONEN) => `<p class="legende leise">${Object.entries(ganz).filter(([k]) => l.includes(k)).map(([k, t]) => `<span><i style="background:${B.regionFarbe(k)}"></i>${t}</span>`).join('')}</p>`;
-const regionVon = u => MUSKELN[u.prim[0]]?.[1] || 'g', prozent = a => a == null ? '' : `${a >= 0.5 ? '+' : ''}${fmt(a, Math.abs(a) < 10 ? 1 : 0)} %`;
 // Plus ist grün, Minus rot. Die Farbe der Region sagt nichts über gut oder schlecht.
 const prozentFarbig = a => `<span class="${a >= 0.5 ? 'plus' : a <= -0.5 ? 'minus' : ''}">${prozent(a) || '–'}</span>`;
 // Ab so vielen Übungen gibt es ein Suchfeld. Beim Tippen wird nur die Liste neu gezeichnet, so bleibt die Tastatur offen.
@@ -1073,8 +1009,6 @@ function coachText(art, wunsch, gesamt) {
 }
 
 /* ==================== Blätter (Unterseiten) ==================== */
-const liste = l => `<ul class="liste">${l.join('')}</ul>`, zeileKnopf = (a, t, u = '', x = '') => `<li><button class="r" data-a="${a}" ${x}><span class="t">${t}${u ? `<span>${u}</span>` : ''}</span>${sym('weiter', 's')}</button></li>`;
-
 Object.assign(BL, {
   rueck: p => rbBlatt(p),
   einstellungen() {
@@ -1347,11 +1281,6 @@ function modi() {
   const p = V.pers, e = p.cm > 0 && p.alter > 0 && p.kg > 0 ? (S.einst.ziel ? K.empfehleModus : K.startModus)({ ...p, modus: S.einst.modus || p.modus, vorher: S.einst.vorher, kfa: p.kfa > 3 && p.kfa !== S.kfa.at(-1)?.v ? K.kfaHeute([...S.kfa.filter(x => x.d !== iso()), { d: iso(), v: p.kfa }], iso(), p.kg, kgAm, p.g) : kfaJetzt(), wochen: phasenWochen(), progression: momentumJetzt().progression.streng, bauch: p.bauch !== S.einst.person?.bauch ? p.bauch : bauchJetzt(), ...etWunsch() }) : null;
   const j = JU.stufe(p.alter); return `${Object.entries(K.MODI).map(([k, m]) => `<button class="wahl" data-a="pers" data-k="modus" data-w="${k}" aria-pressed="${p.modus === k}"><span><b>${m.name}</b><small>${j ? JU.KURZ[k] : m.kurz}</small></span>${e?.modus === k && !j ? '<i class="empf">Empfohlen</i>' : ''}</button>`).join('')}${e ? `<p class="leise klein" style="margin-top:12px">${esc(e.text)}</p>` : ''}`;
 }
-function stackKnopf(e, n) {
-  const u = U(e.id), kg = e.saetze.findLast(s => s.ok)?.kg ?? e.saetze.find(s => !s.ok)?.kg; if (ohneRir(u) || u.art === 'hilfe' || kg == null || u.ohne && !kg) return '';
-  const max = S.gew[e.id]?.max; return max != null && max === kg ? `<button class="knopf zwei" data-a="stackvoll" data-n="${n}" data-w="">Doch mehr als ${fmt(kg, 2)} kg möglich</button>` : `<button class="knopf zwei" data-a="stackvoll" data-n="${n}" data-w="${kg}">${u.art === 'zusatz' && !kg ? 'Immer ohne Zusatzgewicht' : `${fmt(kg, 2)} kg ist das höchste Gewicht`}</button>`;
-}
-const stellZeile = (t, a, k, v) => `<div class="zeile" style="min-height:56px"><span>${t}</span><button class="rund voll" data-a="${a}" data-k="${k}" data-r="-1" aria-label="${t} weniger">${sym('minus', 's')}</button><b class="z" style="width:36px;text-align:center;font-size:21px">${v}</b><button class="rund voll" data-a="${a}" data-k="${k}" data-r="1" aria-label="${t} mehr">${sym('plus', 's')}</button></div>`;
 // Vorschlag für das nächste Mal, nur bei der neuesten Einheit eines Plantages
 function naechsteVorgabe(w, id) {
   const t = S.plan.tage.find(x => x.id === w.tag), p = t?.ueb.find(x => x.id === id); if (!p || L.abstand(w.datum, iso()) > 1 || alleW().some(x => x.tag === w.tag && x.datum > w.datum)) return '';
@@ -1809,10 +1738,6 @@ Object.assign(A, {
     toast(l.length ? 'Plan angepasst. Viel Erfolg!' : 'Auf in die nächste Runde!', l.length ? () => { S.plan = alt; sichere('plan'); zeichne(); } : undefined);
   },
   'zyk-rir': ({ k, r }) => { const x = zykSicht().rir, n = Math.min(6, Math.max(JU.RESERVE[jugend()], x[k] + Number(r))); if (k === 'peak') S.zyk.peakHand = true; S.zyk.rir = { ...S.zyk.rir, [k]: n, ...(k === 'von' && n < x.bis ? { bis: n } : k === 'bis' && n > x.von ? { von: n } : {}) }; zykSpeichern(); },
-/* 3D-Figur */
-  'film-an': (_, el) => { if (film) el.innerHTML = sym(film.um() ? 'pause' : 'spielen', 's'); },
-  'film-langsam': (_, el) => el.setAttribute('aria-pressed', !!film?.langsam()),
-  'film-seite': () => film?.wenden(),
   'alt-weg': async ({ id }) => { const d = V.etag, alt = S.f.get(d) || []; S.f.set(d, alt.filter(x => x.id !== id)); await sichereF(d); zeichne(); toast('Summe gelöscht', () => { S.f.set(d, alt); sichereF(d); zeichne(); }); },
   'kg-ok': async () => { const kg = V.kgneu?.kg, d = V.kgneu?.d || iso(), kfa = V.kgneu?.kfa; if (!(kg >= 25 && kg <= 300)) return toast('Trag dein Gewicht in Kilogramm ein.'); if (kfa && !(kfa >= 3 && kfa <= 60)) return toast('Prüf den Körperfettwert.'); if (!/^\d{4}-\d\d-\d\d$/.test(d) || d > iso()) return toast('Wähl ein Datum bis heute.'); const vor = kgAm(d); if (vor && Math.abs(kg / vor - 1) > 0.06 && !await frage('Stimmt das Gewicht?', `Zuletzt waren es ${fmt(vor, 1)} kg, jetzt ${fmt(kg, 1)} kg.`, 'Ja, eintragen')) return; const et = etappenZahl(); gewichtSetzen(d, kg); sichere('kg'); if (kfa) kfaSetzen(d, kfa, V.kgneu.kfas); zu(); zeichne(); toast(etappenFreude(et) || `${fmt(kg, 1)} kg eingetragen`); },
   'kg-weg': ({ w }) => { const alt = S.kg; S.kg = S.kg.filter(x => x.d !== w); sichere('kg'); zeichne(); toast('Eintrag gelöscht', () => { S.kg = alt; sichere('kg'); zeichne(); }); },
@@ -2468,11 +2393,10 @@ document.addEventListener('submit', e => { if (e.target.dataset.f === 'suppl') {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (supplSpaeter) supplSichern(); } else if (V.tab === 'heute' && !(V.training && S.aktiv) && S.suppl.l.length && supplBild !== supplLage()) zeichne(); });
 
 /* ==================== Kinder und Jugendliche ==================== */
-const jungPhase = ph => { const r = JU.RESERVE[jugend()]; return r ? { ...ph, rir: Math.max(r, ph.rir), min: r } : ph; }, jungUeb = p => jugend() === 2 ? JU.uebung(p, U(p.id), S.plan?.wunsch?.stufe === 'geuebt') : p;
 const zuVieleTage = n => JU.stufe(planAlter()) === 2 && n > JU.TAGE && (toast('Unter 16 reichen zwei bis drei Tage in der Woche.'), true);
 // Wer den Plan erst später machen will, bekommt unter 16 nicht den Startplan für Erwachsene
 function jungPlan() { S.plan = { tage: tagIds(PL.erstelle({ tage: [0, 3], aus: S.uaus, alter: S.einst.person.alter }, UM)), seit: iso() }; S.versch = {}; sichere('plan'); sichere('versch'); }
-const jungEiweiss = () => JU.eiweiss(kgJetzt(), S.einst.person?.cm), breitJung = t => ohneKcal() && t === 'Eiweiß' ? ' style="grid-column:span 2"' : '';
+const jungEiweiss = () => JU.eiweiss(kgJetzt(), S.einst.person?.cm);
 const jungText = (t, art) => { const c = ['frage', 'plan', 'essensplan'].includes(art) ? JU.coach(S.einst.person?.alter) : ''; return c ? t.replace('\n\n', () => `\n\n${c}\n\n`) : t; };
 const jungBand = () => '<section class="tafel" style="margin-bottom:16px"><h2>Jede Woche gleich</h2><p>3 in Reserve lassen.</p><p class="leise klein" style="margin-top:8px">Hör mit dem Satz auf, wenn du noch drei saubere Wiederholungen schaffen würdest. Eine Woche bis ans Limit plant die App unter 16 nicht. Stärker wirst du auch so, und die Technik bleibt sauber.</p></section>';
 const jungWarum = () => '<section class="block"><h2>Warum so?</h2><div class="stapel"><p>In deinem Alter zählt zuerst die Technik. Darum sind die Gewichte leicht, am Anfang mit 10 bis 15 Wiederholungen und mit etwas Übung mit 8 bis 12.</p><p>Zwei bis drei Sätze je Übung und zwei bis drei Tage in der Woche reichen. In Studien wurden Kinder und Jugendliche so in zwei bis fünf Monaten etwa 30 % stärker.</p><p>Trainier mit jemandem, der sich auskennt. Viele Geräte im Studio sind für Erwachsene gebaut. Passt eins nicht zu deiner Größe, nimm ein anderes.</p><p class="leise klein">Quelle: National Strength and Conditioning Association, Faigenbaum und andere 2009.</p></div></section>';
