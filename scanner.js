@@ -47,8 +47,9 @@ export async function starte(video, { gefunden, zeitUm, licht, da, fehler }) {
   (async () => {
     const k = spur.getCapabilities?.() || {};
     if (k.torch) licht?.(async () => { lampe = !lampe; await spur.applyConstraints({ advanced: [{ torch: lampe }] }).catch(() => {}); return lampe; });
-    // Doppelter Zoom: So passt der Abstand zur Schärfe der Hauptkamera
-    if (k.zoom?.max >= 2) await spur.applyConstraints({ advanced: [{ zoom: 2 }] }).catch(() => {});
+    // Doppelter Zoom: So passt der Abstand zur Schärfe der Hauptkamera. Erst wenn das Bild läuft, sonst bremst er auf dem iPhone womöglich den Start
+    if (video.readyState < 2) await new Promise(ok => video.addEventListener('playing', ok, { once: true }));
+    if (!aus && k.zoom?.max >= 2) await spur.applyConstraints({ advanced: [{ zoom: 2 }] }).catch(() => {});
   })();
   const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
   const ende = Date.now() + 60000; let letzter = null;
