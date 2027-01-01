@@ -38,6 +38,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `hantel.js` | Hantel auf der Startseite: Woche und Training wählen, verschieben, vorab ändern |
 | `seite-auszeit.js` | Urlaub, Pause und Krankheit. Gerechnet wird in pause.js |
 | `seite-verlauf.js` | Verlauf: Momentum, Kraft, Gewicht, Essen, Cardio und der Rückblick |
+| `seite-krafttest.js` | Krafttest im laufenden Training. Gerechnet wird in krafttest.js |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
