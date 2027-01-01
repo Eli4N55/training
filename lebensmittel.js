@@ -638,7 +638,7 @@ Object.assign(I, {
   },
   ess: (v, { k }) => {
     if (k === 'n' || k === 'marke') V.ess[k] = v;
-    else if (k === 'pg') V.ess.pg = zahl(v);
+    else if (k === 'pg') V.ess.pg = L.zahlGross(v);
     else V.ess.p[k] = v.trim() ? zahl(v) : undefined;
   },
   code: v => {

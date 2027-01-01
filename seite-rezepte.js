@@ -3,7 +3,7 @@ import * as L from './logik.js';
 import * as NW from './naehrwerte.js';
 import * as AW from './auswaerts.js';
 import * as MA from './mahlzeit.js';
-import { iso, fmt, zahl, $, esc, neuId, sym, mehrzahl, S, V, BL, A, I, W } from './zustand.js';
+import { iso, fmt, $, esc, neuId, sym, mehrzahl, S, V, BL, A, I, W } from './zustand.js';
 import { BLS, sichere, sichereF, toast, ohneKcal } from './daten.js';
 import { segment, chip, feld, MZ, mzJetzt } from './bausteine.js';
 import { tellerSumme, essenLaden } from './tageswerte.js';

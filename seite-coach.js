@@ -9,7 +9,7 @@ import * as AK from './aktiv.js';
 import * as PS from './pause.js';
 import * as AW from './auswaerts.js';
 import * as O from './standort.js';
-import { iso, fmt, zahl, $, esc, sym, S, V, BL, A, I } from './zustand.js';
+import { iso, fmt, $, esc, sym, S, V, BL, A, I } from './zustand.js';
 import { UM, voll, alleW, da, toast, jugend, ohneKcal } from './daten.js';
 import { einstKnopf, zahlfeld, baby, zeileKnopf } from './bausteine.js';
 import { phaseAm, reserveZiel, ssDarf, nurKoerper } from './vorschlag.js';

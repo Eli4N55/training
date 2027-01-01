@@ -4,7 +4,7 @@ import { GRUPPEN } from './uebungen.js';
 import * as DB from './speicher.js';
 import * as SS from './supersatz.js';
 import * as AW from './auswaerts.js';
-import { iso, fmt, zahl, $, esc, neuId, mehrzahl, S, V, BL, A, I, W } from './zustand.js';
+import { iso, fmt, $, esc, neuId, mehrzahl, S, V, BL, A, I, W } from './zustand.js';
 import { UM, BLS, uebungenNeu, U, finde, sichere, toast, frage, alterAnwenden } from './daten.js';
 import { chip, MZ, regionVon } from './bausteine.js';
 import { tagIds, dauerText, ssKlasse, ssMarke } from './vorschlag.js';

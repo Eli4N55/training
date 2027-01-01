@@ -2,7 +2,7 @@
 import * as L from './logik.js';
 import * as G from './geraet.js';
 import * as SU from './suppl.js';
-import { iso, zahl, $, esc, neuId, sym, S, V, BL, A, I } from './zustand.js';
+import { iso, $, esc, neuId, sym, S, V, BL, A, I } from './zustand.js';
 import { sichere, toast } from './daten.js';
 import { feld, zahlfeld, klappe, baby } from './bausteine.js';
 import { supplJung } from './tageswerte.js';

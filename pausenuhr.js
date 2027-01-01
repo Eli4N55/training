@@ -23,19 +23,24 @@ const tonAn = (ms, f) => {
     })
     .catch(() => {});
 };
-export const pauseStart = s => {
-  if (s && !S.aktiv.nach && !S.aktiv.bearb) pauseAb(Date.now() + s * 1000);
+export const pauseStart = (s, x) => {
+  if (s && !S.aktiv.nach && !S.aktiv.bearb) pauseAb(Date.now() + s * 1000, x);
 };
-// Lädt das iPhone die App in der Pause neu, läuft sie danach richtig weiter. Darum steht ihr Ende beim laufenden Training (pe).
+// Lädt das iPhone die App in der Pause neu, läuft sie danach richtig weiter. Darum stehen beim laufenden Training ihr Ende (pe) und der Satz davor (px: Übung, Satz).
 export const pauseMerken = () => {
   const a = S.aktiv,
     z = V.timer;
-  if (!a) return;
-  if (z && !z.um) a.pe = z.ende;
-  else delete a.pe;
+  if (!a || (!z && !V.training)) return; // Nach dem Neuladen und vor „Weiter“ läuft die gemerkte Pause noch
+  delete a.px;
+  if (z && !z.um) {
+    a.pe = z.ende;
+    const n = a.ueb.findIndex(e => e.saetze.includes(z.x));
+    if (n >= 0) a.px = [n, a.ueb[n].saetze.indexOf(z.x)];
+  } else delete a.pe;
 };
-export function pauseAb(ende) {
-  V.timer = { ende };
+// x: der Satz davor. Ist er wieder offen, endet die Pause
+export function pauseAb(ende, x) {
+  V.timer = { ende, x, lang: ende - Date.now() };
   if (S.einst.ton) {
     try {
       ton ||= new (window.AudioContext || window.webkitAudioContext)();
@@ -55,6 +60,7 @@ export function pauseZeigen() {
   }
   if (!S.aktiv.ueb.some(AB.offen)) V.timer = null;
   const z = V.timer;
+  if (z && z.ende - Date.now() > z.lang) z.ende = Date.now() + z.lang; // Die Uhr vom Handy wurde zurückgestellt
   const rest = z ? z.ende - Date.now() : 0,
     r = Math.ceil(rest / 1000);
   if (z && r <= 0 && !z.um) {
@@ -280,6 +286,7 @@ Object.assign(A, {
   'pause-mehr': () => {
     if (!V.timer) return;
     V.timer.ende = Math.max(Date.now(), V.timer.ende) + 30000;
+    V.timer.lang = V.timer.ende - Date.now();
     V.timer.um = false;
     pauseMerken();
     sichere('aktiv');

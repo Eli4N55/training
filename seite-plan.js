@@ -120,8 +120,10 @@ function uebVor(x, h) {
         v = vorschlagFuer(p, x.id, d),
         auf = V.voff === `${k}|${n}`,
         D = `data-id="${esc(k)}" data-n="${n}"`,
+        anzahl = mehrzahl(v.saetze.length, 'Satz', 'Sätze'),
+        kurz = vorgabe(u, v.saetze),
         A2 = ARTEN[u.art];
-      return `<div class="uebung${auf ? ' offen' : ''} ${ssKlasse(l, n)}" ${frei ? `data-v="${esc(k)}"` : ''} data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${mehrzahl(v.saetze.length, 'Satz', 'Sätze')}, <span class="vsum">${vorgabe(u, v.saetze)}</span>${
+      return `<div class="uebung${auf ? ' offen' : ''} ${ssKlasse(l, n)}" ${frei ? `data-v="${esc(k)}"` : ''} data-n="${n}">${ssMarke(l, n)}<div class="vzeile"><button class="uzeile" data-a="vauf" ${D} aria-expanded="${auf}">${fbild(p.id)}<span class="t">${esc(u.name)}<br><small class="leise">${anzahl}<span class="vsum">${kurz === anzahl ? '' : `, ${kurz}`}</span>${
         ohneRir(u) ? '' : ` <span class="ganz">${akku(v.rir ?? rir)}${v.rir ?? rir}</span>`
       }</small></span>${sym('runter', 's')}</button>${
         frei
@@ -329,8 +331,17 @@ export const alsLive = (a, ende) => {
   delete a.endeAlt;
   delete a.ende;
   delete a.pe;
+  delete a.px;
   return a;
 };
+// Rückfrage, bevor etwas anderes an die Stelle des offenen Trainings tritt. Ein gespeichertes bleibt dabei, nur die Änderungen gehen verloren.
+export const verwirft = (a, wenn) =>
+  a.bearb || a.wieder
+    ? [
+        a.bearb ? 'Du bearbeitest gerade ein Training' : 'Es läuft gerade ein Training',
+        `Deine Änderungen an ${a.name} gehen verloren, wenn du ${wenn}. Das gespeicherte Training bleibt.`,
+      ]
+    : ['Es läuft gerade ein Training', `${a.name} wird verworfen, wenn du ${wenn}.`];
 export const alsAktiv = w => ({
   ...w,
   ueb: w.ueb.map(e => {

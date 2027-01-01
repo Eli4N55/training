@@ -4,7 +4,7 @@ import { ARTEN } from './uebungen.js';
 import * as B from './bild.js';
 import * as AB from './ablauf.js';
 import * as T from './steigerung.js';
-import { fmt, zahl, $, $$, esc, sym, S, V, BL, A, I, H } from './zustand.js';
+import { fmt, zahl, $, $$, esc, sym, S, V, BL, A, I, W, H } from './zustand.js';
 import { U, sichere, aktivBald, toast, kgJetzt, jugend } from './daten.js';
 import { ohneRir, baby } from './bausteine.js';
 import {
@@ -150,6 +150,15 @@ Object.assign(I, {
       }
     }
     satzGeaendert(Number(n), Number(j), el);
+  },
+});
+
+Object.assign(W, {
+  // Was nicht geht, springt auf die gespeicherte Zahl zurück. Ein leeres Feld bleibt leer.
+  satz: el => {
+    const { n, j, k } = el.dataset,
+      x = S.aktiv?.ueb[n]?.saetze[j];
+    if (x && el.value.trim()) el.value = feldWert(x[k]);
   },
 });
 

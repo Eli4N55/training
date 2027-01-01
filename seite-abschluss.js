@@ -12,7 +12,7 @@ import { zeichne, oeffne, alleZu } from './zeichnen.js';
 import { etJung, etVorschau, zahlPers } from './seite-koerper.js';
 import { gesamtText } from './seite-planer.js';
 import { wachbleiben } from './pausenuhr.js';
-import { kannWeiter, alsLive, alsAktiv, endeVon } from './seite-plan.js';
+import { kannWeiter, verwirft, alsLive, alsAktiv, endeVon } from './seite-plan.js';
 import { teilVorschau, werteReihe, werteVomTraining } from './hantel.js';
 import { weiterMachen } from './seite-uebung.js';
 
@@ -123,6 +123,7 @@ Object.assign(A, {
     delete w.endeAlt;
     delete w.letzt;
     delete w.pe;
+    delete w.px;
     delete w.wieder;
     // Hat das Speichern nicht geklappt, bleibt das Training offen
     w.schaetz = a.bearb || a.nach ? 0 : Math.round(D.fertigSek(a.ueb, U, id => U(id).pause)); // siehe tempo() in dauer.js
@@ -218,11 +219,7 @@ Object.assign(A, {
     oeffne('waehle', { zweck: 'dazu' });
   },
   bearbeiten: async ({ id, n }) => {
-    if (
-      S.aktiv &&
-      !(await frage('Es läuft gerade ein Training', `${S.aktiv.name} wird verworfen, wenn du ein altes bearbeitest.`, 'Bearbeiten'))
-    )
-      return;
+    if (S.aktiv && !(await frage(...verwirft(S.aktiv, 'ein altes bearbeitest'), 'Bearbeiten'))) return;
     const w = structuredClone(S.w.get(id));
     S.aktiv = { ...alsAktiv(w), bearb: true, endeAlt: w.ende, ende: undefined };
     V.training = true;

@@ -36,18 +36,14 @@ import { naechsteVorgabe } from './seite-kalorien.js';
 import { schnellListe } from './seite-geraete.js';
 import { laufText, gesamtText } from './seite-planer.js';
 import { pauseStart, pauseMerken, pauseAb, pauseZeigen, wachbleiben, sag, dranText } from './pausenuhr.js';
-import { kannWeiter } from './seite-plan.js';
+import { kannWeiter, verwirft } from './seite-plan.js';
 import { werteReihe, werteVomTraining } from './hantel.js';
 import { satzAuf, satzSehen } from './seite-satz.js';
 import { wischTipp } from './wischleisten.js';
 import { uebungsListe, ssZeigen, fokusAnsicht, besetztTipp, uebOben, uebNeu, weiterMachen } from './seite-uebung.js';
 
 async function starte(tagId, datum = iso(), form, kurz) {
-  if (
-    S.aktiv &&
-    !(await frage('Es läuft schon ein Training', `${S.aktiv.name} wird verworfen, wenn du ein neues startest.`, 'Neu starten'))
-  )
-    return;
+  if (S.aktiv && !(await frage(...verwirft(S.aktiv, 'ein neues startest'), 'Neu starten'))) return;
   const t = kurz || startTag(tagId, datum);
   S.aktiv = {
     id: neuId(),
@@ -224,7 +220,11 @@ Object.assign(A, {
     weiterMachen();
     const pe = S.aktiv.pe,
       rest = pe - Date.now();
-    if (!V.timer && rest > 0 && rest < 9e5) pauseAb(pe);
+    if (!V.timer && rest > 0 && rest < 9e5) {
+      const [n, j] = S.aktiv.px || [],
+        x = S.aktiv.ueb[n]?.saetze[j];
+      pauseAb(pe, x?.ok ? x : undefined);
+    }
     wachbleiben();
   },
   'pause-weg': (d, el, ev) => {
@@ -332,8 +332,7 @@ Object.assign(A, {
       V.timer = null;
       if (l.some(AB.offen)) {
         V.offen = AB.offen(l[zu]) ? zu : AB.naechste(l, n);
-        pauseStart(p ? p.pause : e.p);
-        if (V.timer) V.timer.x = x;
+        pauseStart(p ? p.pause : e.p, x);
       }
     } else {
       SS.zurueck(l, n);

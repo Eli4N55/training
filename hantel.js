@@ -736,7 +736,7 @@ Object.assign(I, {
       }
     p.s = l.length;
     const t = el.closest('.uebung').querySelector('.vsum');
-    if (t) t.textContent = vorgabe(U(p.id), l);
+    if (t) t.textContent = (k => (k === mehrzahl(l.length, 'Satz', 'Sätze') ? '' : `, ${k}`))(vorgabe(U(p.id), l));
     vorabBald();
   },
 });
