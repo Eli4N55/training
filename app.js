@@ -31,9 +31,10 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 import { iso, fmt, zahl, $, $$, esc, neuId, sym, mehrzahl, tonnen, lichtAn, LEER, S, V, A, BL, TABS, H, I, W } from './zustand.js';
-import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, mitOrt, ortW, ortRaum, UM, BLS, blsSetzen, suchIndex, uebungenNeu, vorbild, U, voll, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastZeigen, toastWeg, toastNeu, toast, toastAlt, frage, kgJetzt, mSpeicher, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, geuebt, persVoll, jugend, ohneKcal, planAlter, jungGenug, alterAnwenden } from './daten.js';
+import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, mitOrt, ortW, ortRaum, UM, BLS, suchIndex, uebungenNeu, vorbild, U, voll, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastZeigen, toastWeg, toastNeu, toast, toastAlt, frage, kgJetzt, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, geuebt, persVoll, jugend, ohneKcal, planAlter, alterAnwenden } from './daten.js';
 import { punkt, escN, breite, inselSeite, leisteOben, einstKnopf, segment, chip, feld, zahlfeld, klappe, was, wasSs, muskelText, ohneRir, uhrzeit, satzText, uebZeile, balken, MZ, MZANTEIL, MZSYM, mzJetzt, baby, BABYPAUSE, WAHLTON, figurTon, fbild, figurBilder, filmStopp, filmStart, koerperKlein, figurArt, monatPlus, farbNamen, regionVon, prozent, liste, zeileKnopf, stackKnopf, stellZeile, jungUeb, breitJung } from './bausteine.js';
-import { wochenstand, naechstes, zykMit, sachtPeak, folgeSicht, engName, phaseAm, reserveKlar, akku, reserveZiel, reserveText, phasenMarke, phaseFuer, staerke, vorschlagFuer, wbVon, vorgabe, soHeute, vorKey, BEREICHE, bereiche, mitBereich, bereichStand, meinBereich, bereichAuf, bereichWahl, satzWahl, stufen, leichteWoche, phasenWochen, satzZahl, damals, modusAm, sollMerken, dauer, filtere, neueUebung, ortPlan, ortUebung, aufwaermZeile, rekorde, tagIds, planStand, vorabVon, vorabMit, vorabAnders, startTag, istVorab, planTag, aktivNeu, ktEin, ktDa, ktRein, mitPaar, satzMit, ersatzPlan, alsErsatz, tempoAus, tempoJetzt, mitMinuten, dauerVon, dauerText, ssDarf, zeitStand, ssName, ssTag, ssKlasse, ssMarke, ssPlanChip, zielRir, satzRir, knapp, KNAPP, feldWert, nachgeregelt, live, fokusAn, pausenSetzen, nurKoerper, stufeFuer } from './vorschlag.js';
+import { wochenstand, naechstes, sachtPeak, folgeSicht, engName, phaseAm, reserveKlar, akku, reserveZiel, reserveText, phasenMarke, phaseFuer, staerke, vorschlagFuer, wbVon, vorgabe, soHeute, vorKey, BEREICHE, bereiche, mitBereich, bereichStand, meinBereich, bereichAuf, bereichWahl, satzWahl, stufen, leichteWoche, phasenWochen, satzZahl, modusAm, sollMerken, dauer, filtere, neueUebung, ortPlan, ortUebung, aufwaermZeile, rekorde, tagIds, planStand, vorabVon, vorabMit, vorabAnders, startTag, istVorab, planTag, aktivNeu, ktEin, ktDa, ktRein, mitPaar, satzMit, ersatzPlan, alsErsatz, tempoAus, tempoJetzt, mitMinuten, dauerVon, dauerText, ssDarf, zeitStand, ssName, ssTag, ssKlasse, ssMarke, ssPlanChip, zielRir, satzRir, knapp, KNAPP, feldWert, nachgeregelt, live, fokusAn, pausenSetzen, nurKoerper, stufeFuer } from './vorschlag.js';
+import { mKontext, momentumJetzt, checkErster, checkFaellig, kgAm, kfaJetzt, abgelehnt, bauchJetzt, empfehlung, aktivStand, werteVon, zaehlWerte, tagesSumme, aktAm, gut, bonus, grundZiel, krankPlus, zielAm, aktZeile, bonusText, serien, serienTafel, flammeNeu, fehltWas, richtAm, mitListe, essenTage, naehrSchnitt, essW, blsName, quelle, schluessel, etAn, etAnbieten, etPhase, etMass, kgEt, etWunsch, startKcal, tellerSumme, essenLaden, ICH, ichFalsch, ichOk, supplJung } from './tageswerte.js';
 
 const VERSION = '3.2.9'; V.version = VERSION;
 
@@ -202,10 +203,6 @@ function waehle(mo, id, fokus) {
 }
 
 /* ---------- Momentum ---------- */
-// Modus an dem Tag und wann er begonnen hat
-const mDamals = d => ({ modus: modusAm(d), seit: K.wechselTage(S.einst).filter(x => x <= d).sort().at(-1) });
-const mKontext = (datum = iso()) => ({ getrennt: orteDa() ? O.getrennt(alleW(), UM, S.einst.orte) : {}, ws: alleW(), plan: S.plan, map: UM, zyklus: zykMit(), versch: S.versch, gewichte: S.kg, ...mDamals(datum), damals: mDamals, datum, heuteOffen: datum === iso(), jung: jugend(), baby: baby(), geuebt: geuebt() });
-const momentumJetzt = () => { const k = iso(); if (mSpeicher?.k !== k) momentumMerken({ k, m: M.momentum(mKontext()) }); return mSpeicher.m; };
 const MWORT = { gruen: 'Läuft richtig gut', gelb: 'Guter Weg, da geht mehr', rot: 'Hier fehlt noch einiges' };
 const AMPELWORT = { gruen: 'stark', gelb: 'geht noch mehr', rot: 'zu wenig', grau: 'noch keine Daten' };
 function momentumKurz() {
@@ -216,7 +213,6 @@ function momentumKurz() {
 }
 
 /* ---------- Empfehlungen ---------- */
-const checkErster = () => S.einst.zielSeit || [...S.f.keys()].sort()[0], checkFaellig = h => S.einst.auto !== false && !baby() && S.einst.ziel && [...S.f.keys()].filter(d => d < h).length >= 5 && PS.checkAb(S.pausen, h) == null && K.checkinFaellig(S.check, h, checkErster());
 function tipps(h) {
   if (PS.am(S.pausen, h)) return []; // in Urlaub, Krankheit und Pause mahnt nichts
   const l = [], z = zielAm(h), s = tagesSumme(h), g = L.glatt(S.kg).at(-1), p = S.einst.person;
@@ -234,14 +230,7 @@ function tipps(h) {
 const tippZeile = ([f, i, t, x, k]) => `<div class="tipp" style="--f:var(--${f})"><i>${sym(i, 's')}</i><div><b>${esc(t)}</b><p>${esc(x)}</p>${k}</div></div>`;
 // Zu sehen ist nur die erste, darum kommt alles zum Ziel vor den kleinen Hinweisen
 const tippTafel = alle => { const l = alle.filter(x => x[1] !== 'besteck').sort((a, b) => (b[1] === 'ziel') - (a[1] === 'ziel')).slice(0, 3), n = l.length - 1; return n < 0 ? '' : `<section class="tafel" aria-label="Empfehlungen">${tippZeile(l[0])}${n ? klappe('tipps', n > 1 ? `${n} weitere Empfehlungen` : 'Eine weitere Empfehlung', l.slice(1).map(tippZeile).join('')) : ''}</section>`; };
-const kgAm = d => { const g = L.glatt(S.kg), n = g.length ? g.reduce((a, b) => Math.abs(L.abstand(b.d, d)) < Math.abs(L.abstand(a.d, d)) ? b : a) : null; return n && Math.abs(L.abstand(n.d, d)) <= 14 ? n.m : null; };
-const kfaJetzt = () => K.kfaHeute(S.kfa, iso(), kgJetzt(), kgAm, S.einst.person?.g);
-// Einen abgelehnten Wechsel schlägt die App erst nach vier Wochen wieder vor. Wer beim Halten bleiben will, wird nicht mehr gefragt.
-const abgelehnt = m => S.einst.nein?.m === m && (S.einst.nein.immer || L.abstand(S.einst.nein.d, iso()) < 28);
-const bauchJetzt = () => { const p = S.einst.person || {}; return p.bauch && L.abstand(p.bauchD || '2000-01-01', iso()) < 120 ? p.bauch : null; };
-const empfehlung = () => { const p = S.einst.person || {}, m = momentumJetzt(); if (baby()) return { modus: S.einst.modus, text: BABYPAUSE }; return K.empfehleModus({ modus: S.einst.modus, vorher: S.einst.vorher, kg: kgJetzt(), cm: p.cm, alter: p.alter, g: p.g, bauch: bauchJetzt(), kfa: kfaJetzt(), wochen: phasenWochen(), progression: m.progression.streng, ...etWunsch() }); };
 
-function aktivStand() { const a = S.aktiv, g = a.ueb.reduce((x, e) => x + e.saetze.length, 0); return `<b class="zahl">${satzZahl(a)} von ${g}</b> Sätzen erledigt`; }
 function einrichten() {
   const w = S.einst.weg, j = jugend(), pj = S.einst.person || {}, l = [
     j && !w.jung && ['jung', 'Für dich und deine Eltern', `Was die App unter ${j === 2 ? 16 : 18} anders macht`],
@@ -266,37 +255,8 @@ function sicherungHinweis() {
   if (alleW().filter(w => !w.start0).length < 4 || (S.einst.sicherung && L.abstand(S.einst.sicherung, iso()) <= 30)) return '';
   return `<div class="hinweis warn block">Deine Daten liegen nur auf diesem Handy. ${S.einst.sicherung ? 'Die letzte Sicherung ist über 30 Tage alt.' : 'Es gibt noch keine Sicherung.'}<button class="knopf zwei kl" data-a="sichern">Jetzt sichern</button></div>`;
 }
-// Fehlt einem Eintrag ein Wert, hilft die Quelle aus, aus der er stammt. Gespeichert wird das nicht.
-const werteVon = e => NW.ergaenzt(e.p, e.q === 'bls' ? BLS.get(e.ref)?.p : e.q === 'off' ? S.off[e.ref]?.p : e.q === 'eigen' ? S.eigen.find(x => x.id === e.ref || x.code && x.code === e.ref)?.p : null);
-// Für Summen: Zucker aus purem Obst, Gemüse und Milch zählt nicht zur Grenze. Gespeichert bleibt immer der volle Wert.
-const zaehlWerte = e => NW.ohneNatur(werteVon(e), (e.q === 'bls' && BLS.get(e.ref)?.n) || e.n || '', e.q === 'bls' ? e.ref || '' : '');
-const tagesSumme = d => L.addiere((S.f.get(d) || []).map(e => L.naehr(zaehlWerte(e), e.g)));
 
 /* ---------- Aktivitäten und Serien ---------- */
-const aktAm = d => AK.amTag(d, { akt: S.akt, ws: alleW(), kg: kgJetzt(), modus: modusAm(d), alter: S.einst.person?.alter }), gut = (l, d = iso()) => l.length ? AK.gutschrift(l, K.sportFrei(S.einst.person && persVoll({ ...S.einst.person, kg: kgJetzt(), kfa: kfaJetzt()?.v }), grundZiel(d)?.kcal)) : 0, bonus = d => gut(aktAm(d), d);
-const grundZiel = d => { const x = damals(d); return x ? jungGenug({ person: S.einst.person, ziel: x }).ziel : S.einst.ziel; };
-// Wer richtig krank ist, bekommt kein Defizit: Dann gilt der Verbrauch als Ziel, danach wieder das alte
-const krankPlus = d => { const z = grundZiel(d); if (!z || modusAm(d) !== 'abnehmen' || !PS.am(S.pausen, d)?.schwer) return 0; const v = startKcal({ ...S.einst.person, kg: kgJetzt() }) || K.verbrauchAus(z.kcal, 'abnehmen', S.einst.person?.alter); return Math.max(0, Math.round((v - z.kcal) / 10) * 10); };
-const zielAm = d => AK.zielMit(AK.zielMit(grundZiel(d), krankPlus(d)), bonus(d));
-const aktZeile = a => `${AK.ARTEN[a.art][0]}, ${mehrzahl(a.min, 'Minute', 'Minuten')}`;
-const bonusText = d => { const l = aktAm(d), b = gut(l, d); return (krankPlus(d) ? `<p class="bonus">${sym('fieber', 's')}<span>${PS.REGELN.essen.schwer}</span></p>` : '') + (S.einst.ziel && b ? `<p class="bonus">${sym('berg', 's')}<span>${fmt(b)} kcal mehr durch ${esc(l.map(a => AK.ARTEN[a.art][0]).join(', '))}</span></p>` : ''); };
-function serien(h) {
-  sollMerken(h);
-  // Freie Trainings dieser Woche. Hatte die Woche einen anderen Plan, wird nach Tagen gerechnet.
-  const frei = m => { if (!S.pausen.length) return 0; const n = AK.sollAm(S.soll, m), t = L.termine(S.plan, S.versch, m); return t.length === n ? t.filter(x => PS.am(S.pausen, x.datum)).length : Math.ceil(n * PS.freieTage(S.pausen, m, L.plus(m, 6)) / 7); };
-  return { essen: AK.essenSerie(d => !!S.f.get(d)?.length, h, d => !!PS.am(S.pausen, d)), training: AK.trainingSerie(alleW(), S.soll, h, S.akt, frei) };
-}
-const flamme = (n, e, m, text, k = '') => `<div class="serie ${n ? 'an' : ''} ${n > 99 ? 'lang' : ''} ${k}">${n ? B.flamme() : sym('flamme')}<div><b><i>${fmt(n)}</i> ${n === 1 ? e : m}</b><small>${text}</small></div></div>`;
-function serienTafel(h) {
-  const { essen: e, training: n } = serien(h), pz = PS.am(S.pausen, h), offen = !S.f.get(h)?.length && !pz;
-  if (S.einst.flammen === false || jugend() === 2 && !n) return ''; // gezählt wird weiter. Unter 16 gibt es fürs Eintragen von Essen keine Serie.
-  return `<section class="tafel serien" aria-label="Am Stück geschafft">${jugend() === 2 ? '' : flamme(e, e ? 'Tag Essen' : 'Tag', e ? 'Tage Essen' : 'Tage', !e ? pz ? 'Essen eingetragen' : 'Trag heute Essen ein' : offen ? 'heute noch offen' : e > 1 ? 'am&nbsp;Stück eingetragen' : 'eingetragen', 'essen')}${flamme(n, 'Training', 'Trainings', !n ? 'Das nächste zählt sofort' : n > 1 ? 'am&nbsp;Stück geschafft' : 'geschafft')}</section>`;
-}
-// Nach dem Beenden steht oben im Blatt einmal die neue Zahl, wenn das Training die Flamme größer gemacht hat
-function flammeNeu(p = V.blatt.at(-1)) {
-  if (V.flamme != null) { const n = serien(iso()).training; p.flamme = n > V.flamme ? n : 0; V.flamme = null; }
-  return p.flamme && S.einst.flammen !== false ? flamme(p.flamme, 'Training', 'Trainings', p.flamme > 1 ? 'am Stück geschafft' : 'geschafft, deine Flamme brennt', 'neu') : '';
-}
 const aktivKurz = h => { const l = aktAm(h), b = gut(l); return `<section class="tafel zeile"><div><h2>Aktivität</h2><p class="leise">${l.length ? `${esc(l.map(aktZeile).join('. '))}${S.einst.ziel && b ? `. ${fmt(b)} kcal mehr zu essen` : ''}` : 'Skifahren, Laufen, Fußball und mehr'}</p></div><button class="knopf zwei kl auto" data-a="blatt" data-w="aktiv" aria-label="Aktivität eintragen">Eintragen</button></section>`; };
 function vCardio() {
   const h = iso(), wo = Array.from({ length: 8 }, (_, i) => { const mo = L.plus(L.montag(h), -7 * i); return { mo, l: Array.from({ length: 7 }, (_, j) => aktAm(L.plus(mo, j))).flat() }; }), w = wo[0].l, m = AK.whoMinuten(w), jung = S.einst.person?.alter < 18, alt = wo.flatMap(x => x.l).sort((a, b) => a.d < b.d ? 1 : -1), max = Math.max(150, ...wo.map(x => AK.whoMinuten(x.l)));
@@ -312,7 +272,6 @@ function essenKurz(h, tl = []) {
 }
 // Liegt ein Tag deutlich unter dem Üblichen, fragt die App einmal nach. tag: nur für diesen Tag im Tagebuch, sonst für Heute.
 const halbFrage = h => ohneKcal() || baby() || PS.am(S.pausen, h) ? null : K.halberTag({ tage: Array.from({ length: 28 }, (_, i) => { const d = L.plus(h, -1 - i); return { d, kcal: tagesSumme(d).kcal }; }), heute: h, ok: S.halb, frei: d => !!PS.am(S.pausen, d), ziel: d => zielAm(d)?.kcal || 0 });
-const fehltWas = d => K.zaehltNicht(S.halb, d, tagesSumme(d).kcal);
 function halbTafel(h, tag) {
   const q = halbFrage(h), kasten = (t, u, a, b) => `<div class="hinweis halb"><b>${t}</b><p class="leise klein">${u}</p><div class="paar">${a}${b}</div></div>`, kn = (w, d, t) => `<button class="knopf zwei kl" data-a="halb" data-w="${w}" data-id="${d}">${t}</button>`, wann = d => d === L.plus(h, -1) ? 'gestern' : `am ${L.TAGE[L.wtag(d)]}`;
   if (q && (!tag || tag === q.d)) return kasten(`Hast du ${wann(q.d)} alles eingetragen?`, `Es sind ${fmt(q.kcal)} kcal, weniger als sonst. Beides ist in Ordnung. Fehlt etwas, zählt der Tag nicht für deinen Verbrauch.`, kn('ja', q.d, 'Ja, das war alles'), kn('nein', q.d, 'Nein, da fehlt etwas'));
@@ -606,20 +565,10 @@ function formWirkung(ueb) {
 const aktRechnen = a => { if (ohneKcal()) return ''; const kg = kgJetzt() || 70, k = a.hand > 0 ? a.hand : a.min > 0 ? AK.verbrannt({ ...a, kg }) : 0, q = AK.quote(modusAm(a.d), S.einst.person?.alter), l = aktAm(a.d), b = gut([...l, { kcal: k, q }], a.d) - gut(l, a.d), mehr = b > k * q + 10; return k ? `<section class="tafel"><p><span class="gross">${fmt(k)}</span> <span class="leise">kcal zusätzlich verbrannt</span></p>${S.einst.ziel ? `<p style="margin-top:6px"><b>${fmt(b)} kcal</b> davon kannst du an dem Tag mehr essen, das sind ${mehr ? Math.round(b / k * 100) : q * 100} %.${mehr ? ' Das ist mehr als sonst, damit nach so viel Sport genug Energie für deinen Körper übrig bleibt.' : ''}</p>` : ''}<p class="leise klein" style="margin-top:8px">${jugend() ? 'Unter 18 zählt alles, denn dein Körper wächst noch.' : 'Nicht alles, weil Uhren und Formeln oft danebenliegen und der Körper einen Teil an anderer Stelle wieder spart.'}${kgJetzt() ? '' : ' Dein Gewicht fehlt noch, darum rechnet die App mit 70 kg.'}</p></section>` : ''; };
 
 /* ---------- Zucker, Ballaststoffe, Salz, gesättigte Fettsäuren ---------- */
-const richtAm = d => NW.richtwerte({ kcal: ohneKcal() ? K.formel(persVoll({ ...S.einst.person, kg: kgJetzt() })) : d ? zielAm(d)?.kcal : (l => S.einst.ziel && l.length ? l.reduce((a, t) => a + zielAm(t).kcal, 0) / l.length : S.einst.ziel?.kcal)(essenTage()), alter: S.einst.person?.alter, g: S.einst.person?.g });
-// Die Lebensmittelliste lädt beim Start von selbst. Ist sie noch unterwegs, kommen fehlende Werte nach.
-const mitListe = (id, f) => { if (!BLS.size) laden?.then(() => { const o = $(`#${id}`); if (o && BLS.size) o.innerHTML = f(); }); return `<div id="${id}">${f()}</div>`; };
 function naehrFelder(d) {
   if (!S.f.get(d)?.length) return ''; const s = tagesSumme(d);
   return L.MEHR.every(k => NW.luecke(s, k) > 0.999) ? '<p class="leise klein nwleer">Zu Zucker, Ballaststoffen, Salz und gesättigten Fettsäuren gibt es an diesem Tag keine Angaben.</p>' : klappe('nw', `<b>Zucker, Salz und mehr</b><small>${NW.kurz(s, richtAm(d))}</small>`, NW.felder(s, richtAm(d), d));
 }
-// Die letzten 14 Tage mit Essen. Heute zählt erst mit, wenn es sonst nichts gibt.
-const essenTage = () => { const h = iso(), da = Array.from({ length: 14 }, (_, i) => L.plus(h, i - 13)).filter(d => tagesSumme(d).kcal > 0), voll = da.filter(d => d !== h); return voll.length ? voll : da; };
-function naehrSchnitt() {
-  const s = NW.schnitt(essenTage().map(tagesSumme));
-  return `<h3 style="margin-top:24px">Weitere Nährwerte im Schnitt</h3>${L.MEHR.some(k => !s.ohne[k]) ? `${NW.felder(s, richtAm(''))}<p class="leise klein" style="margin-top:14px">Es zählen nur Tage, an denen fast alle Angaben da sind.</p>` : '<p class="leise" style="margin-top:8px">Für Zucker, Ballaststoffe, Salz und gesättigte Fettsäuren braucht die App drei Tage, an denen fast alle Angaben da sind.</p>'}`;
-}
-const essW = (d, h) => { const o = ohneKcal(); return L.essWoche(d, h, t => S.f.get(t)?.length ? o ? 1 : tagesSumme(t).kcal : null, t => o ? 0 : zielAm(t)?.kcal); };
 const essHilfe = '<p class="leise klein">Kräftig: höchstens 10&nbsp;% vom Ziel entfernt. Blass: weiter&nbsp;weg.</p>', ESTUFEN = [['w', 'Woche'], ['m', 'Monat'], ['j', 'Jahr']];
 const essMitte = l => { const v = l.filter(x => x.kcal > 0), m = k => v.reduce((a, x) => a + x[k], 0) / v.length; return v.length ? { n: v.length, kcal: m('kcal'), ziel: v.every(x => x.ziel) ? m('ziel') : 0, gut: v.filter(x => x.art === 'gut').length } : null; };
 function essMonatTage(m, h) { const l = []; let d = L.montag(`${m}-01`); while (d.slice(0, 7) <= m) { l.push(essW(d, h)); d = L.plus(d, 7); } return l; }
@@ -667,11 +616,8 @@ function essensplanAnsicht() {
     ${t.map((m, i) => { const x = L.addiere(m.t.map(y => L.naehr(y.p, y.g))); return `<section class="mahlzeit"><div class="zeile"><h3>${esc(m.n)}</h3><span class="z leise">${fmt(x.kcal)} kcal</span></div><p class="leise" style="margin:2px 0 8px"><b class="wann">${MZ[m.mz]}:</b> ${m.t.map(y => `<span class="ganz">${fmt(y.g, y.g < 20 ? 1 : 0)} g</span> ${esc(y.n)}`).join(', ')}</p><div class="zeile"><button class="knopf zwei kl" data-a="eplan-essen" data-n="${i}">Heute eintragen</button>${S.eplan.art === 'vorlage' ? `<button class="knopf leer kl" data-a="eplan-tausch" data-n="${i}">${sym('tausch', 's')}Tauschen</button>` : ''}</div></section>`; }).join('') || '<p class="leise" style="margin-top:14px">Für diesen Tag ist nichts geplant.</p>'}
     <div class="stapel block"><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit Claude neu erstellen</button><button class="knopf weg" data-a="eplan-neu">Neuer Plan aus Vorlagen</button></div>`;
 }
-const blsName = c => HAEUFIG.find(h => h.c === c)?.n || BLS.get(c)?.n || c;
 const alsPlan = tage => tage.map(t => t.map(m => ({ mz: m.mz, k: m.k, n: m.n, t: m.t.map(x => ({ c: x.c, g0: x.g0, r: x.r, g: x.g, n: blsName(x.c), p: BLS.get(x.c).p })) })));
 
-/* Ein Lebensmittel für Liste, Menge und Eintrag */
-const quelle = x => x.c ? 'bls' : x.code && !x.eigen ? 'off' : 'eigen', schluessel = x => x.c ? `b${x.c}` : x.eigen ? `e${x.id}` : `o${x.code}`;
 const zuletzt = () => Object.values(S.merk).sort((a, b) => b.t - a.t);
 function essenZeile(x, i, liste) {
   const m = S.merk[schluessel(x)];
@@ -781,15 +727,8 @@ function zielTafel() {
 }
 
 /* ---------- Wunschgewicht in Etappen ---------- */
-// Unter 18 gibt es das nicht. Ausschalten geht im Blatt, von selbst angeboten wird es bei Untergewicht nicht.
-const etAn = () => S.einst.etappen !== false && !(S.einst.person?.alter < ET.AB) && !baby(), etAnbieten = () => { const p = S.einst.person || {}, kg = kgJetzt(); return kg > 0 && !(p.cm > 120 && kg < ET.grenzen(p).unten); };
-const etPhase = () => S.einst.ziel ? S.einst.modus : null, etMass = () => ['reko', 'halten'].includes(etPhase());
 // Nimmt jemand schnell ab, sagt die App das einmal ruhig. Wer gerade krank war, bekommt den Satz nicht.
 const schnellSatz = h => !ET.zuSchnell(S.kg, h) || S.pausen.some(p => p.art === 'krank' && p.von <= h && (p.bis || h) >= L.plus(h, -21)) ? '' : ET.schnellText({ jung: S.einst.person?.alter < 18, gewollt: S.einst.ziel ? S.einst.modus === 'abnehmen' : !!S.etappe && S.etappe.ziel < S.etappe.start, check: S.einst.ziel && S.einst.auto !== false });
-// Was die Waage bei Krankheit zeigt, zählt für keine Etappe
-const kgEt = () => S.pausen.some(p => p.art === 'krank') ? S.kg.filter(x => !PS.krank(S.pausen, x.d)) : S.kg;
-// Für die Empfehlung: das Wunschgewicht und ob es geschafft ist. Mehr als 2 kg zurück zählt nicht mehr als geschafft.
-const etWunsch = () => { if (!etAn() || !S.etappe) return {}; const s = ET.stand(S.etappe, kgEt(), iso()); return { wunsch: S.etappe.ziel, geschafft: s.fertig && -s.r * s.weg <= 2 ? s.r : 0 }; };
 function etLage(h = iso()) {
   const p = S.einst.person || {}, e = S.etappe; if (!e || !(p.alter >= ET.AB && p.cm > 120)) return null;
   const s = ET.stand(e, kgEt(), h), g = ET.grenzen(p), v = S.einst.ziel ? empfehlung() : null, pz = PS.am(S.pausen, h);
@@ -830,11 +769,6 @@ function etListe({ s, art, ruht }) {
   const z = (art, bild, kg, t) => `<li class="r ${art}">${bild}<span class="t">${fmt(kg, 1)} kg${t ? `<span>${t}</span>` : ''}</span></li>`, da = s.da.slice(-12), o = art === 'leicht' ? [] : ET.vorne(s), viel = o.length > 5; if (!da.length && !o.length) return '';
   return `<section class="block"><h2>Deine Etappen</h2><ul class="liste etliste">${da.map(x => z('da', sym('haken'), x.kg, x.d === iso() ? 'heute geschafft' : `geschafft ${ET.datum(x.d, iso())}`)).join('')}${o.map((kg, i) => viel && i > 2 && i < o.length - 1 ? i === 3 ? `<li class="r"><i></i><span class="t leise">${mehrzahl(o.length - 4, 'weitere Etappe', 'weitere Etappen')}</span></li>` : '' : z(i ? '' : 'jetzt', i === o.length - 1 ? sym('fahne') : '<i></i>', kg, i === o.length - 1 && i ? 'dein Wunschgewicht' : i ? '' : ruht ? 'wartet' : s.fast ? 'fast geschafft' : `${s.klein != null ? 'nächster kleiner Schritt, ' : ''}noch ${fmt(Math.abs(s.m - kg), 1)} kg im Mittel`)).join('')}</ul>
     ${s.hinten > 2 || s.fertig && Math.abs(s.weg) > 2 ? '<button class="knopf zwei" style="margin-top:12px" data-a="etappe-neu">Ab heute neu einteilen</button>' : ''}</section>`;
-}
-// Der gelernte Verbrauch ist der Start. Ändern sich Schritte oder Trainings, wandert er um den Unterschied mit.
-function startKcal(p) {
-  const f = K.formel(persVoll(p)), a = S.einst.person; if (!S.verb?.kcal) return f;
-  const vorher = a?.schritte && p?.schritte ? K.formel(persVoll({ ...p, schritte: a.schritte, sport: a.sport, hart: a.hart, baby: a.baby })) : null; return S.verb.kcal + (f && vorher ? f - vorher : L.babyPlus(p) - L.babyPlus(a));
 }
 // Krankheit und Urlaub ohne Einträge verfälschen den Verbrauch: Diese Tage fehlen, und der Gewichtstrend wird davor und danach getrennt gerechnet
 // In Schwangerschaft und Stillzeit und eine Woche danach lernt die App nichts aus Essen und Gewicht
@@ -1218,7 +1152,6 @@ function vorschau(m) {
     ${d.neu.length ? `<section class="block"><h2>Unbekannte Übungen</h2><p class="leise" style="margin-bottom:10px">Ordne sie einem Gerät zu oder lass sie neu anlegen.</p>${d.neu.map((n, i) => `<label class="feld" style="margin-bottom:12px"><span>${esc(n)}</span><select data-i="zuordnen" data-n="${i}"><option value="">Neu anlegen</option>${Object.entries(GRUPPEN).map(([g, t]) => { const l = [...UM.values()].filter(u => u.gruppe === g); return l.length ? `<optgroup label="${t}">${l.map(u => `<option value="${u.id}" ${m.karte[n] === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label>`).join('')}</section>` : ''}
     <section class="block"><h2>Trainings</h2><ul class="uebersicht">${d.trainings.slice(0, 40).map(t => `<li><span>${L.tagMonat(t.datum)}${t.datum.slice(0, 4)} ${esc(t.name)}</span><span class="z">${t.ueb.reduce((a, u) => a + u.saetze.length, 0)} Sätze</span></li>`).join('')}</ul></section>`, f: '<button class="knopf" data-a="imp-ok">Daten übernehmen</button>' };
 }
-const tellerSumme = s => [['kcal', s.kcal], ['Eiweiß', s.e], ['Kohlenhydrate', s.k], ['Fett', s.f]].slice(ohneKcal() ? 1 : 0).map(([t, v]) => `<div${breitJung(t)}>${fmt(v)}<small>${t}</small></div>`).join('') + NW.zeile(s);
 
 document.addEventListener('touchstart', () => {}, { passive: true }); // Erst damit zeigt Safari auf dem iPhone gedrückte Knöpfe (:active)
 
@@ -1266,13 +1199,6 @@ const neuzeichnen = () => { zeichne(); if (V.blatt.length) blatt(); };
 const leisteNeu = (q, el, e) => { const f = el === document.activeElement || e?.detail === 0; zeichne(); if (f) ($(q) || $('.wtage [aria-pressed=true]'))?.focus({ preventScroll: true }); };
 
 /* ==================== Lebensmittel laden, Barcode, Online-Suche ==================== */
-let laden;
-function essenLaden() {
-  return laden ||= fetch('lebensmittel.json').then(r => { if (!r.ok) throw new Error(r.status); return r.json(); }).then(({ l }) => {
-    const x = L.ausBls(l);
-    blsSetzen(new Map(x.map(y => [y.c, y])));
-  }).catch(e => { laden = null; console.error(e); toast('Die Lebensmittelliste konnte nicht geladen werden.'); });
-}
 async function hole(url) {
   const a = new AbortController(), t = setTimeout(() => a.abort(), 12000);
   try { const r = await fetch(url, { signal: a.signal, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.status === 404) return null; if (!r.ok) throw new Error(`HTTP ${r.status}`); return await r.json(); } finally { clearTimeout(t); }
@@ -1401,10 +1327,6 @@ async function uebernehmen() {
   await Promise.all([sichere('kg'), sichere('ueig')]); alleZu(); V.tab = 'verlauf'; V.verlauf = trainings.length ? 'kraft' : 'gewicht'; V.spanne = '1j'; zeichne(true); toast(`${mehrzahl(trainings.length, 'Training', 'Trainings')} übernommen`);
 }
 const kfaSetzen = (d, v, s) => { S.kfa = [...S.kfa.filter(x => x.d !== d), { d, v, ...(s ? { s: 1 } : {}) }].sort((a, b) => a.d < b.d ? -1 : 1); sichere('kfa'); };
-// Angaben vom ersten Start: alles freiwillig, aber wenn, dann mögliche Werte
-const ICH = { alter: [10, 100, 'dein Alter in Jahren'], cm: [120, 230, 'deine Größe in cm'], kg: [25, 300, 'dein Gewicht in kg'] }, ichFalsch = () => Object.entries(ICH).find(([k, [a, b]]) => V.pl?.ich?.[k] != null && !(V.pl.ich[k] >= a && V.pl.ich[k] <= b));
-// Mann oder Frau muss sein, wenn es weitergeht: Davon hängen Kalorien, Körperfett und Figur ab
-const ichOk = r => { const f = ichFalsch(), g = V.frisch && !V.pl.schritt && r > 0 && !V.pl.ich.g; if (f) toast(`Prüf ${f[1][2]}.`); else if (g) toast('Tippe oben noch an, ob Mann oder Frau.'); return !f && !g; };
 function ichMerken() {
   const { g, alter, cm, kg } = V.pl?.ich || {}; if (ichFalsch() || ![g, alter, cm, kg].some(x => x != null)) return;
   S.einst.person = { ...S.einst.person, ...Object.fromEntries(Object.entries({ g, alter, cm, ...(V.pl.schritte ? { schritte: Number(V.pl.schritte) } : {}), ...(V.pl.ich.bauch > 40 ? { bauch: V.pl.ich.bauch, bauchD: iso() } : {}) }).filter(([, x]) => x != null)) }; if (alter) delete S.einst.person.alterD; sichere('einst'); if (kg) { gewichtSetzen(iso(), kg); sichere('kg'); } alterAnwenden();
@@ -2102,7 +2024,7 @@ Object.assign(A, {
 });
 
 /* ==================== Supplemente ==================== */
-const supplJung = () => S.einst.person?.alter > 0 && S.einst.person.alter < 18, supplVon = id => S.suppl.l.find(e => e.id === id), supplMenge = e => SU.mengeText(e, supplJung());
+const supplVon = id => S.suppl.l.find(e => e.id === id), supplMenge = e => SU.mengeText(e, supplJung());
 const supplUhr = () => { const d = new Date(); return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
 const supplHeute = d => SU.amTag(S.suppl, d, supplUhr()), supplLage = () => iso() + supplHeute(iso()).map(e => `${e.id}${e.an}${e.offenSeit}`);
 let supplBild = '';
