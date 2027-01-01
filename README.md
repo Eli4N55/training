@@ -43,6 +43,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `seite-abschluss.js` | Training beenden, Zusammenfassung, Bild zum Teilen und gespeicherte Trainings ändern |
 | `seite-wechsel.js` | Übung wechseln, verschieben und als Supersatz verbinden |
 | `seite-heute.js` | Heute: Startseite mit Tipps und Hinweisen |
+| `seite-einstellungen.js` | Einstellungen, Version, Sicherung speichern und einspielen |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
