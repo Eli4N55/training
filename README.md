@@ -35,6 +35,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `seite-planer.js` | Fragen vor dem neuen Plan, Zeitlimit und Training kürzen. Gerechnet wird in planer.js |
 | `pausenuhr.js` | Satzpause, Uhr für Übungen auf Zeit, Töne und die feste Leiste unten im Training |
 | `seite-plan.js` | Plan: Kalender, Wochenplan und Zyklus |
+| `hantel.js` | Hantel auf der Startseite: Woche und Training wählen, verschieben, vorab ändern |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
