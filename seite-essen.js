@@ -279,10 +279,11 @@ export function tagebuch() {
       .join('')}`;
 }
 export function essensplanAnsicht() {
-  if (!S.einst.ziel)
+  const z = S.einst.ziel;
+  if (!z && !S.eplan)
     return '<div class="stapel"><p>Der Essensplan richtet sich nach deinem Kalorienziel. Rechne es zuerst aus.</p><button class="knopf" data-a="blatt" data-w="ziel">Kalorienziel ausrechnen</button></div>';
   if (!S.eplan)
-    return `<div class="stapel"><p>Sieben Tage mit einfachen Gerichten, die Mengen passend zu ${fmt(S.einst.ziel.kcal)} kcal. Beim Eiweiß kann es an manchen Tagen mehr oder weniger als dein Ziel von ${S.einst.ziel.e} g sein. Was nicht passt, tauschst du aus.</p><button class="knopf" data-a="eplan-neu">Essensplan erstellen</button><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit KI nach deinen Wünschen</button></div>`;
+    return `<div class="stapel"><p>Sieben Tage mit einfachen Gerichten, die Mengen passend zu ${fmt(z.kcal)} kcal. Beim Eiweiß kann es an manchen Tagen mehr oder weniger als dein Ziel von ${z.e} g sein. Was nicht passt, tauschst du aus.</p><button class="knopf" data-a="eplan-neu">Essensplan erstellen</button><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit KI nach deinen Wünschen</button></div>`;
   const t = S.eplan.tage[V.pwt],
     s = L.addiere(t.flatMap(m => m.t.map(x => L.naehr(x.p, x.g))));
   return `<div class="wt" style="margin-bottom:16px">${L.KURZ.map(
@@ -296,14 +297,18 @@ export function essensplanAnsicht() {
           return `<section class="mahlzeit"><div class="zeile"><h3>${esc(m.n)}</h3><span class="z leise">${fmt(x.kcal)} kcal</span></div><p class="leise" style="margin:2px 0 8px"><b class="wann">${MZ[m.mz]}:</b> ${m.t
             .map(y => `<span class="ganz">${fmt(y.g, y.g < 20 ? 1 : 0)} g</span> ${esc(y.n)}`)
             .join(', ')}</p><div class="zeile"><button class="knopf zwei kl" data-a="eplan-essen" data-n="${i}">Heute eintragen</button>${
-            S.eplan.art === 'vorlage'
+            z && S.eplan.art === 'vorlage'
               ? `<button class="knopf leer kl" data-a="eplan-tausch" data-n="${i}">${sym('tausch', 's')}Tauschen</button>`
               : ''
           }</div></section>`;
         })
         .join('') || '<p class="leise" style="margin-top:14px">Für diesen Tag ist nichts geplant.</p>'
     }
-    <div class="stapel block"><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit KI neu erstellen</button><button class="knopf weg" data-a="eplan-neu">Neuer Plan aus Vorlagen</button></div>`;
+    <div class="stapel block"><button class="knopf zwei" data-a="coach" data-w="essensplan">Mit KI neu erstellen</button>${
+      z
+        ? '<button class="knopf weg" data-a="eplan-neu">Neuer Plan aus Vorlagen</button>'
+        : '<button class="knopf leer" data-a="blatt" data-w="ziel">Kalorienziel ausrechnen</button>'
+    }</div>`;
 }
 const alsPlan = tage =>
   tage.map(t =>

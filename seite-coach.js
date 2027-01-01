@@ -75,7 +75,7 @@ export function coachText(art, wunsch, gesamt) {
           : `${m.wert} von 100 (Volumen ${m.volumen.wert ?? '–'}, Progression ${m.progression.wert ?? '–'}, Körpergewicht ${m.gewicht.wert ?? '–'})`)(
         momentumJetzt()
       ),
-      ziel: z ? `${z.kcal} kcal, ${z.e} g Eiweiß, ${z.k} g Kohlenhydrate, ${z.f} g Fett` : '2500 kcal, 140 g Eiweiß',
+      ziel: z ? `${z.kcal} kcal, ${z.e} g Eiweiß, ${z.k} g Kohlenhydrate, ${z.f} g Fett` : '',
       zeit: S.einst.zeit,
       ss: !ssDarf() ? 'nie' : S.einst.ss && S.einst.zeit ? 'ja' : 'nein',
       suppl: SU.coachZeile(S.suppl, supplJung()),

@@ -54,10 +54,10 @@ export function text(art, d) {
     `${EIN_BLOCK}\n${block({ typ: 'trainingsplan', tage: [{ name: 'Oberkörper A', wochentag: 'Montag', uebungen: beispiel(d) }] })}`,
   ].join('\n\n');
   if (art === 'essensplan') return [
-    `Erstelle mir einen Essensplan für sieben Tage. Ziel pro Tag: ${d.ziel}.`,
+    `Erstelle mir einen Essensplan für sieben Tage. ${d.ziel ? `Ziel pro Tag: ${d.ziel}.` : 'Ein Kalorienziel habe ich noch nicht. Frag mich zuerst nach Alter, Größe, Gewicht und Bewegung und richte die Mengen an meinem Bedarf aus, ohne Kaloriendefizit.'}`,
     `Meine Wünsche: ${wunsch || 'einfach zu kochen, normale Zutaten aus dem Supermarkt'}`, ...(baby ? [baby] : []),
     ...(d.suppl ? [`Supplemente, die ich schon nehme: ${d.suppl}`] : []),
-    'Gib alle Zutaten roh gewogen in Gramm an, dazu die Nährwerte pro 100 g. Jeder Tag soll Kalorien und Eiweiß auf etwa 5 % genau treffen. Rechne das nach, bevor du antwortest.',
+    `Gib alle Zutaten roh gewogen in Gramm an, dazu die Nährwerte pro 100 g. Jeder Tag soll Kalorien und Eiweiß ${d.ziel ? 'auf etwa 5 % genau treffen' : 'gut abdecken'}. Rechne das nach, bevor du antwortest.`,
     `${EIN_BLOCK}\n${block({ typ: 'essensplan', tage: [{ wochentag: 'Montag', mahlzeiten: [{ mahlzeit: 'Frühstück', name: 'Haferflocken mit Quark', zutaten: [{ name: 'Haferflocken', gramm: 70, kcal_100: 348, eiweiss_100: 13.2, kh_100: 53.3, fett_100: 6.7 }] }] }] })}`,
     'Als Mahlzeit nur Frühstück, Mittagessen, Abendessen oder Snack verwenden.',
   ].join('\n\n');
