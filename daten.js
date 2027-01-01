@@ -108,7 +108,7 @@ export async function sichere(k, v = S[k]) {
     return true;
   } catch (e) {
     console.error(e);
-    toast('Speichern hat nicht geklappt. Ist der Handyspeicher voll? Mach gleich eine Sicherung in den Einstellungen.');
+    warnung('Speichern hat nicht geklappt. Ist der Handyspeicher voll? Mach gleich eine Sicherung in den Einstellungen.');
     return false;
   }
 }
@@ -125,7 +125,7 @@ export const sichereF = d => {
 export const loesche = k =>
   DB.loesche(k).catch(e => {
     console.error(e);
-    toast('Löschen hat nicht geklappt. Schließ die App ganz und versuch es noch einmal.');
+    warnung('Löschen hat nicht geklappt. Schließ die App ganz und versuch es noch einmal.');
   });
 export let spaeter;
 export const aktivBald = () => {
@@ -258,7 +258,15 @@ export function toastNeu(html, art = '') {
   toastSeit = performance.now();
   toastZeigen();
 }
+// Hat das Speichern nicht geklappt, darf „eingetragen“ gleich danach die Warnung nicht verdecken
+let gewarnt = -1e4;
+function warnung(t) {
+  gewarnt = -1e4;
+  toast(t);
+  gewarnt = performance.now();
+}
 export function toast(t, undo) {
+  if (performance.now() - gewarnt < 1500) return;
   zuruecknehmen = undo || null;
   toastNeu(`<span>${esc(t)}</span>${undo ? '<button data-a="undo">Rückgängig</button>' : ''}`);
   toastUhr = setTimeout(toastWeg, undo ? 6000 : 3500);
