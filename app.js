@@ -30,11 +30,12 @@ import * as TB from './teilbild.js';
 import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
-import { iso, fmt, zahl, $, $$, esc, neuId, sym, mehrzahl, tonnen, lichtAn, LEER, S, V, A, BL, TABS, H, I, W } from './zustand.js';
-import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, mitOrt, ortW, ortRaum, UM, BLS, suchIndex, uebungenNeu, vorbild, U, voll, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastZeigen, toastWeg, toastNeu, toast, toastAlt, frage, kgJetzt, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, geuebt, persVoll, jugend, ohneKcal, planAlter, alterAnwenden } from './daten.js';
-import { punkt, escN, breite, inselSeite, leisteOben, einstKnopf, segment, chip, feld, zahlfeld, klappe, was, wasSs, muskelText, ohneRir, uhrzeit, satzText, uebZeile, balken, MZ, MZANTEIL, MZSYM, mzJetzt, baby, BABYPAUSE, WAHLTON, figurTon, fbild, figurBilder, filmStopp, filmStart, koerperKlein, figurArt, monatPlus, farbNamen, regionVon, prozent, liste, zeileKnopf, stackKnopf, stellZeile, jungUeb, breitJung } from './bausteine.js';
+import { iso, fmt, zahl, $, $$, esc, neuId, sym, mehrzahl, tonnen, lichtAn, LEER, S, V, A, BL, TABS, I, W, H } from './zustand.js';
+import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, mitOrt, ortW, ortRaum, UM, BLS, suchIndex, uebungenNeu, vorbild, U, voll, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, frage, kgJetzt, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, geuebt, persVoll, jugend, ohneKcal, planAlter, alterAnwenden } from './daten.js';
+import { punkt, escN, breite, inselSeite, leisteOben, einstKnopf, segment, chip, feld, zahlfeld, klappe, was, wasSs, muskelText, ohneRir, uhrzeit, satzText, uebZeile, balken, MZ, MZANTEIL, MZSYM, mzJetzt, baby, BABYPAUSE, WAHLTON, figurTon, fbild, figurBilder, filmStart, koerperKlein, figurArt, monatPlus, farbNamen, regionVon, prozent, liste, zeileKnopf, stackKnopf, stellZeile, jungUeb, breitJung } from './bausteine.js';
 import { wochenstand, naechstes, sachtPeak, folgeSicht, engName, phaseAm, reserveKlar, akku, reserveZiel, reserveText, phasenMarke, phaseFuer, staerke, vorschlagFuer, wbVon, vorgabe, soHeute, vorKey, BEREICHE, bereiche, mitBereich, bereichStand, meinBereich, bereichAuf, bereichWahl, satzWahl, stufen, leichteWoche, phasenWochen, satzZahl, modusAm, sollMerken, dauer, filtere, neueUebung, ortPlan, ortUebung, aufwaermZeile, rekorde, tagIds, planStand, vorabVon, vorabMit, vorabAnders, startTag, istVorab, planTag, aktivNeu, ktEin, ktDa, ktRein, mitPaar, satzMit, ersatzPlan, alsErsatz, tempoAus, tempoJetzt, mitMinuten, dauerVon, dauerText, ssDarf, zeitStand, ssName, ssTag, ssKlasse, ssMarke, ssPlanChip, zielRir, satzRir, knapp, KNAPP, feldWert, nachgeregelt, live, fokusAn, pausenSetzen, nurKoerper, stufeFuer } from './vorschlag.js';
 import { mKontext, momentumJetzt, checkErster, checkFaellig, kgAm, kfaJetzt, abgelehnt, bauchJetzt, empfehlung, aktivStand, werteVon, zaehlWerte, tagesSumme, aktAm, gut, bonus, grundZiel, krankPlus, zielAm, aktZeile, bonusText, serien, serienTafel, flammeNeu, fehltWas, richtAm, mitListe, essenTage, naehrSchnitt, essW, blsName, quelle, schluessel, etAn, etAnbieten, etPhase, etMass, kgEt, etWunsch, startKcal, tellerSumme, essenLaden, ICH, ichFalsch, ichOk, supplJung } from './tageswerte.js';
+import { mitOrtFrage, ortWechsel, zeichne, blatt, oeffne, zu, alleZu, neuzeichnen, leisteNeu, hinweisWeg, planSpeichern, ortZurueck, ruhig, rettung } from './zeichnen.js';
 
 const VERSION = '3.2.9'; V.version = VERSION;
 
@@ -368,15 +369,6 @@ function geraeteListe() {
 }
 
 /* ---------- Mehrere Standorte ---------- */
-// Vor dem Training fragen, wo man ist. Wer noch nie gesagt hat, wo die alten Trainings waren, sagt erst das.
-function mitOrtFrage(weiter, p = {}) {
-  if (!orteAn()) return weiter(); V.ortWeiter = weiter; oeffne('ort', p); if (!S.einst.orte.gefragt && bisherige().length) oeffne('ortbisher');
-}
-function ortWechsel(id) {
-  const a = S.aktiv; if (!a || O.vonW(a, S.einst.orte) === id) return; a.ort = id;
-  if (!a.bearb) { S.einst.orte.jetzt = id; const l = a.ueb.map(e => e.saetze.some(s => s.ok) ? null : { id: e.fuer || e.id, s: e.s, von: e.von, bis: e.bis, p: e.p, ...(e.hand && !O.gebunden(U(e.fuer || e.id)) ? { hand: e.hand } : {}), ...SS.mit(e) }), neu = ortPlan(l.filter(Boolean)); a.ueb = a.ueb.map((e, i) => l[i] ? ortUebung(neu.shift()) : e); V.satz = null; sichere('einst'); }
-  sichere('aktiv'); zeichne(true); toast(`Du trainierst jetzt in ${ortHeisst(id)}`);
-}
 async function starte(tagId, datum = iso(), form, kurz) {
   if (S.aktiv && !await frage('Es läuft schon ein Training', `${S.aktiv.name} wird verworfen, wenn du ein neues startest.`, 'Neu starten')) return;
   const t = kurz || startTag(tagId, datum);
@@ -1157,46 +1149,6 @@ document.addEventListener('touchstart', () => {}, { passive: true }); // Erst da
 
 /* ==================== Zeichnen ==================== */
 Object.assign(TABS, { heute: ['Heute', 'hantel', heute], plan: ['Plan', 'kalender', planAnsicht], essen: ['Essen', 'besteck', essen], verlauf: ['Verlauf', 'verlauf', verlaufAnsicht], coach: ['Coach', 'blase', coach] });
-let vorher = '', woVorher = '', blattTiefe = 0;
-// Leisten zum Schieben: Nach einem Tipp wird die Seite neu gebaut. Die Leiste bleibt trotzdem, wo sie war, und die gewählte Taste ist ganz zu sehen
-const leisten = el => $$('.chips:not(.um)', el).map(e => [e.firstElementChild?.dataset.a, e.scrollLeft]);
-function leistenZurueck(el, alt) {
-  $$('.chips:not(.um)', el).forEach((e, i) => {
-    if (e.scrollWidth <= e.clientWidth) return; if (alt[i]?.[0] === e.firstElementChild?.dataset.a) e.scrollLeft = alt[i][1];
-    const k = $('[aria-pressed=true]', e); if (!k) return; const a = k.offsetLeft - e.offsetLeft, z = a + k.offsetWidth; if (a - 16 < e.scrollLeft) e.scrollLeft = a - 16; else if (z + 16 > e.scrollLeft + e.clientWidth) e.scrollLeft = z + 16 - e.clientWidth;
-  });
-}
-function zeichne(nachOben) {
-  const lauf = V.training && S.aktiv, k = lauf ? 'training' : V.tab, y = scrollY;
-  const ru = S.aktiv?.region || wochenstand(L.montag(iso())).find(t => t.datum === iso() && !t.aus && !t.w)?.t.region; document.documentElement.dataset.bereich = lauf || V.tab === 'heute' ? { r: 'g' }[ru] || ru || 'heute' : V.tab;
-  const tippt = H.satzTippt(), lst = leisten($('#inhalt')); $('#inhalt').toggleAttribute('data-fokus', !!lauf && H.fokusAn()); $('#inhalt').dataset.sicht = lauf ? 'training' : `${V.tab} ${V[V.tab] || ''}`.trim(); $('#inhalt').innerHTML = lauf ? H.trainingAnsicht() : TABS[V.tab][2](); tippt?.(); leistenZurueck($('#inhalt'), lst);
-  $('#leiste').hidden = !!lauf;
-  if (!lauf) $('#leiste').innerHTML = `<div>${Object.entries(TABS).map(([n, [t, s]]) => `<button data-a="tab" data-w="${n}" ${n === V.tab ? 'aria-current="page"' : ''}>${sym(s)}${t}</button>`).join('')}</div>`;
-  scrollTo(0, nachOben || k !== vorher ? 0 : y); vorher = k; const wo = [k, V.essen, V.plan, V.verlauf, V.etag, V.pwt, V.tag, V.monat, V.woche, V.offen].join(); if (wo !== woVorher) { woVorher = wo; toastAlt(); } H.pauseZeigen(); H.laufUhr(); figurBilder(); H.fokusPasst();
-  H.wischBereit(!!lauf || !!$('.uebung[data-v]')); $$('.ziehbar').forEach(H.ziehbar); if (!lauf && V.tab === 'essen') H.scanVorab();
-  // Alle Blätter zu: Der Fokus geht zurück auf den Knopf, der das erste geöffnet hat. Sonst springen Vorlesen und Tastatur an den Seitenanfang.
-  if (V.vor && !V.blatt.length) { const v = Object.entries(V.vor); V.vor = null; if (!$('#inhalt').contains(document.activeElement)) $$('#inhalt [data-a]').find(e => v.every(([k, x]) => e.dataset[k] === x))?.focus({ preventScroll: true }); }
-}
-function blatt(neu) {
-  const el = $('#blatt'), p = V.blatt.at(-1); if (neu || !p && el.open) V.bild++;
-  if (neu && p && V.blatt.length >= blattTiefe) toastAlt(); blattTiefe = V.blatt.length; // Beim Schließen bleibt die Meldung, dann ist man wieder da, wo es war
-  if (!p || p.typ !== 'scanner' || neu) H.kameraStopp();
-  filmStopp(); if (p?.typ !== 'kfa') H.menschWeg();
-  if (!p) { if (el.open) { el.close(); H.leisteRuht(); document.body.classList.remove('zu'); toastZeigen(); } return; }
-  const b = BL[p.typ](p), y = neu ? p.y || 0 : $('.rumpf', el)?.scrollTop || 0, lst = neu ? [] : leisten(el); delete p.y;
-  el.innerHTML = `<header><h2 id="blatt-titel" tabindex="-1">${esc(b.t)}</h2><button class="rund" data-a="zu" aria-label="${V.blatt.length > 1 ? 'Zurück' : 'Schließen'}">${sym(V.blatt.length > 1 ? 'zurueck' : 'kreuz')}</button></header><div class="rumpf">${b.r}</div><footer>${b.f || ''}</footer>`;
-  if (!el.open) { el.showModal(); document.body.classList.add('zu'); }
-  toastZeigen();
-  $('.rumpf', el).scrollTop = y; leistenZurueck(el, lst); if (neu) $('#blatt-titel').focus({ preventScroll: true });
-  if (neu) b.nach?.(p);
-  b.immer?.(p); figurBilder();
-}
-const oeffne = (typ, p = {}) => { const o = V.blatt.at(-1); if (!o) V.vor = V.knopf?.closest('#inhalt') ? { ...V.knopf.dataset } : null; if (o) o.y ??= $('#blatt .rumpf')?.scrollTop; V.blatt.push({ typ, ...p }); blatt(true); };
-const zu = (n = 1) => { V.blatt.splice(-n); blatt(true); };
-const alleZu = () => { V.blatt = []; blatt(); H.nachladen(); };
-const neuzeichnen = () => { zeichne(); if (V.blatt.length) blatt(); };
-// Wochenleiste: Wer mit Tastatur oder Vorlesen unterwegs ist, bleibt nach dem Neuzeichnen auf seinem Knopf. Nach einem Tipp mit dem Finger ist nichts zu tun.
-const leisteNeu = (q, el, e) => { const f = el === document.activeElement || e?.detail === 0; zeichne(); if (f) ($(q) || $('.wtage [aria-pressed=true]'))?.focus({ preventScroll: true }); };
 
 /* ==================== Lebensmittel laden, Barcode, Online-Suche ==================== */
 async function hole(url) {
@@ -1403,10 +1355,6 @@ function zusammen(k, neuAn) {
   }
   return p;
 }
-
-/* ==================== Aktionen ==================== */
-const hinweisWeg = k => { S.einst.weg[k] = 1; sichere('einst'); };
-const planSpeichern = () => { sichere('plan'); blatt(); zeichne(); };
 
 /* ---------- Woche umstellen ---------- */
 // lage merkt sich nur, was in diesem Blatt schon verschoben wurde. Erst „Übernehmen“ speichert. Geschaffte Trainings bleiben an ihrem Tag.
@@ -1830,7 +1778,6 @@ Object.assign(A, {
   ansehen: () => { DB.nurLesen(); V.nur = true; V.not = false; uebernimm(new Map()); zeichne(true); essenLaden(); toast('Nur zum Ansehen: Was du jetzt einträgst, wird nicht gespeichert.'); },
   trotzdem: () => { sessionStorage.setItem('browser', '1'); los(); },
 });
-const ortZurueck = () => { V.blatt.pop(); blatt(true); zeichne(); };
 const persNeu = modus => ({ g: 'm', ...(S.einst.person || {}), kg: kgJetzt() ? Math.round(kgJetzt() * 10) / 10 : S.einst.person?.kg, kfa: S.kfa.at(-1)?.v, modus: modus || S.einst.modus || 'reko' });
 // Phase oder Gerät geändert: Übungen ohne erledigten Satz im laufenden Training neu vorschlagen
 // Neue Gewichte am Gerät: Der Vorschlag rechnet neu, aber was von Hand eingetragen wurde, bleibt stehen
@@ -2505,11 +2452,6 @@ addEventListener('resize', () => fokusPasst());
 runterwischen($('#inhalt'), { an: () => fokusAn() && !V.blatt.length && !$('#inhalt').classList.contains('eng'), nicht: 'input', rolle: '.finfo.voll', weg: () => A['ueb-zu']() });
 
 /* ---------- Nichts springt ---------- */
-// Neu zeichnen, ohne dass q auf dem Bildschirm wandert
-function ruhig(q, ev) {
-  const o = $(q), vor = o?.getBoundingClientRect().top, f = o && (o === document.activeElement || ev?.detail === 0); zeichne(); const z = $(q); if (!z) return;
-  if (vor != null) scrollBy(0, z.getBoundingClientRect().top - vor); if (f) z.focus({ preventScroll: true });
-}
 const satzSehen = () => !fokusAn() && $('.satz.auf')?.scrollIntoView({ block: 'nearest' });
 // Der Kopf der offenen Übung steht oben, beim Supersatz der ganze Block. Auf kleinen Handys geht es so weit, dass auch der Satz ganz zu sehen ist.
 function uebOben(sanft) {
@@ -2912,11 +2854,6 @@ function schrittZurueck() {
 G.zurueckTaste({ tiefe, schritt: schrittZurueck, flaechen: [$('#inhalt'), $('#blatt'), rueckfrage, uhrEl] }); G.tastatur();
 // Hat der Browser das Blatt selbst geschlossen (zweimal Escape oder Zurück ohne Tipp dazwischen), kommt das Blatt darunter wieder
 $('#blatt').addEventListener('close', () => { if (V.blatt.length && !$('#blatt').open) blatt(true); });
-// Lesefehler oder beschädigte Daten: vor allem nichts schreiben, sonst ersetzt ein leerer Stand die echten Einträge
-function rettung() {
-  V.not = true; alleZu(); $('#leiste').hidden = true;
-  $('#inhalt').innerHTML = `<div class="stapel" style="padding-top:6vh"><h1>Deine Daten lassen sich nicht öffnen</h1><p>Sie liegen noch auf dem Handy. Schließ die App ganz und öffne sie neu. Klappt es dann immer noch nicht, speichere erst eine Sicherung und spiel danach eine ältere ein.</p><button class="knopf" data-a="neuladen">Noch einmal versuchen</button><button class="knopf zwei" data-a="sichern">Sicherung speichern</button><label class="knopf zwei">Sicherung einspielen<input type="file" data-i="einspielen" accept=".json,application/json" hidden></label><button class="knopf leer" data-a="ansehen">Ohne Speichern ansehen</button><button class="knopf weg" data-a="alles-weg">Alle Daten löschen</button></div>`;
-}
 async function los() {
   try { uebernimm(await DB.alles()); zeichne(true); } catch (e) { console.error(e); return rettung(); }
   if (!S.einst.weg.start && !S.einst.weg.planer && !S.einst.ziel && !S.plan.wunsch && !S.aktiv && !alleW().length && !S.f.size && !S.kg.length) V.frisch = true; if (V.frisch) oeffne('planer'); else if (!S.einst.bereich && !S.einst.weg.bereich && S.plan.tage.length && !S.aktiv && jugend() !== 2) { S.einst.weg.bereich = 1; sichere('einst'); oeffne('bereich'); } essenLaden().then(restNeu); if (!V.blatt.length) setTimeout(rbMelden, 700); navigator.storage?.persist?.().catch(() => {});
