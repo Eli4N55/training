@@ -1,6 +1,6 @@
 import * as L from './logik.js';
 import { UEBUNGEN, MUSKELN, REGIONEN, GRUPPEN, ARTEN, NAMENSHILFE } from './uebungen.js';
-import { START_PLAN, HAEUFIG, MAHLZEITEN, STUECK } from './vorlagen.js';
+import { HAEUFIG, MAHLZEITEN, STUECK } from './vorlagen.js';
 import * as DB from './speicher.js';
 import * as G from './geraet.js';
 import * as B from './bild.js';
@@ -8,7 +8,7 @@ import * as C from './coach.js';
 import * as SU from './suppl.js';
 import * as SS from './supersatz.js';
 import * as AB from './ablauf.js';
-import { wischen, wegwischen, runterwischen, ziehen, uebergang, greifen } from './wischen.js';
+import { wischen, runterwischen, ziehen, uebergang, greifen } from './wischen.js';
 import * as T from './steigerung.js';
 import * as M from './momentum.js';
 import * as K from './kalorien.js';
@@ -31,98 +31,9 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 import { iso, fmt, zahl, $, $$, esc, neuId, sym, mehrzahl, tonnen, lichtAn, LEER, S, V, A, BL, TABS, H, I, W } from './zustand.js';
+import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, mitOrt, ortW, ortRaum, UM, BLS, blsSetzen, suchIndex, uebungenNeu, vorbild, U, voll, finde, alleW, da, sichere, sichereW, sichereF, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastZeigen, toastWeg, toastNeu, toast, toastAlt, frage, kgJetzt, mSpeicher, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, geuebt, persVoll, jugend, ohneKcal, planAlter, jungGenug, alterAnwenden } from './daten.js';
 
 const VERSION = '3.2.9'; V.version = VERSION;
-
-/* ==================== Zustand und Speicher ==================== */
-// Mehrere Standorte: S.gew, S.unotiz und S.uaus zeigen immer den Standort, um den es gerade geht. Die vom Stamm liegen in STAMM, die anderen in S.orte.
-const STAMM = { gew: S.gew, unotiz: S.unotiz, uaus: S.uaus }, orteDa = () => S.einst.orte?.l.length > 1, orteAn = () => orteDa() && S.einst.orte.an;
-const ortJetzt = () => { const o = S.einst.orte; return !orteDa() ? null : V.ortX ?? (S.aktiv ? O.vonW(S.aktiv, o) : o.an ? o.jetzt : O.stamm(o)); }, ortHeisst = (id = ortJetzt()) => O.name(S.einst.orte, id);
-const fremd = () => { const x = ortJetzt(); return x && x !== O.stamm(S.einst.orte) ? S.orte[x] ||= O.raum() : null; };
-for (const k of Object.keys(STAMM)) Object.defineProperty(S, k, { enumerable: true, configurable: true, get: () => (fremd() || STAMM)[k], set: v => { (fremd() || STAMM)[k] = v; } });
-const mitOrt = (ort, f) => { const alt = V.ortX; V.ortX = ort; try { return f(); } finally { V.ortX = alt; } };
-// Nur Trainings, mit denen diese Übung verglichen werden darf
-const ortW = (id, ort = ortJetzt()) => orteDa() ? O.nur(alleW(), U(id), ort, S.einst.orte) : alleW();
-const ortRaum = (id = ortJetzt()) => S.orte[id] ||= O.raum();
-let UM = new Map(), BLS = new Map(), IDX = null; const blsSetzen = m => { BLS = m; IDX = null; }; const suchIndex = () => IDX ||= L.index([...BLS.values()]); // wird erst bei der ersten Suche gebaut
-
-function uebungenNeu() { UM = new Map([...UEBUNGEN, ...S.ueig].map(u => [u.id, u])); }
-// Ein kopiertes Gerät merkt sich in „wie“, von welcher Übung es kommt. Figur und Ausführung sind dann die vom Original.
-const vorbild = id0 => { const id = O.teile(id0)[0], w = UM.get(id)?.wie; return w && UEBUNGEN.some(u => u.id === w) ? w : id; };
-const U = id => UM.get(id) || (String(id).includes('@') && (([a, o]) => UM.has(a) && { ...UM.get(a), id, name: `${UM.get(a).name} (${ortHeisst(o)})` })(O.teile(id))) || { id, name: 'Unbekannte Übung', gruppe: 'ei', art: 'ges', prim: [], sek: [], schritt: 2.5, von: 8, bis: 12, pause: 120, hinweis: '' };
-const voll = u => `${u.name} (${GRUPPEN[u.gruppe]})`;
-const finde = n => n ? L.uebungFinden(n, [...UM.values()], NAMENSHILFE, voll) : null;
-const alleW = () => [...S.w.values()];
-const da = () => [...UM.values()].filter(u => !S.uaus.includes(u.id));
-
-// Ändert sich das Ziel, kommt es mit Datum in S.einst.ziele. Nur hier, egal ob es vom Check-in, von Hand, vom Alter oder über „Rückgängig“ kommt.
-function zielMerken() { const e = S.einst, l = Array.isArray(e.ziele) ? e.ziele : K.zieleAlt(e, S.check); e.ziele = e.ziel ? K.zieleDazu(l, e.ziel, e.modus, iso()) : l; }
-async function sichere(k, v = S[k]) {
-  if (k === 'einst') zielMerken();
-  if (k !== 'aktiv') mSpeicher = null; if (k in STAMM && fremd()) { k = 'orte'; v = S.orte; }
-  try { await DB.schreibe(k, v); return true; } catch (e) { console.error(e); toast('Speichern hat nicht geklappt. Ist der Handyspeicher voll? Mach gleich eine Sicherung in den Einstellungen.'); return false; }
-}
-const sichereW = w => { S.w.set(w.id, w); return sichere(`w:${w.id}`, w); };
-const sichereF = d => { const t = S.f.get(d); if (t?.length) return sichere(`f:${d}`, t); S.f.delete(d); return loesche(`f:${d}`); };
-const loesche = k => DB.loesche(k).catch(e => { console.error(e); toast('Löschen hat nicht geklappt. Schließ die App ganz und versuch es noch einmal.'); });
-let spaeter; const aktivBald = () => { clearTimeout(spaeter); spaeter = setTimeout(() => sichere('aktiv'), 350); };
-
-function uebernimm(m) {
-  V.ortX = null; Object.assign(S, { einst: {}, aktiv: null }); Object.assign(S, LEER(), { w: new Map(), f: new Map() });
-  for (const [k, v] of m) {
-    if (k.startsWith('w:')) S.w.set(v.id, v); else if (k.startsWith('f:')) S.f.set(k.slice(2), v);
-    else if (k === 'einst') S.einst = { ...S.einst, ...v, weg: { ...(v.weg || {}) } }; else if (k in STAMM) STAMM[k] = v; else if (k in S) S[k] = v;
-  }
-  S.suppl = SU.pruefe(S.suppl); S.pausen = PS.pruefe(S.pausen); S.einst.orte = O.pruefe(S.einst.orte); S.orte = Object.fromEntries(Object.entries(S.orte || {}).map(([k, v]) => [k, O.raum(v)]));
-  S.einst.zeit = D.zeitOk(S.einst.zeit); S.einst.ss = S.einst.ss === true;
-  S.etappe = ET.pruefe(S.etappe); S.mahl = MA.mahlPruefe(S.mahl); S.einst.mzab = MA.zeitenPruefe(S.einst.mzab);
-  uebungenNeu();
-  // Bis Version 2.2 hatte der Zyklus eine eigene Woche Overreaching
-  { const alt = !(S.zyk?.v >= 3); S.zyk = T.zyklusNeu(S.zyk); if (alt && m.size) sichere('zyk'); }
-  // Aus Version 1: neues Farbschema und Ziel als Modus
-  if (!(S.einst.v >= 2)) { if (S.einst.farbe === 'kreide') S.einst.farbe = 'bunt'; S.einst.modus ||= { mehr: 'aufbau', halten: 'halten', weniger: 'abnehmen' }[S.einst.person?.ziel] || 'reko'; S.einst.v = 2; if (m.size) sichere('einst'); }
-  S.einst.ziele = Array.isArray(S.einst.ziele) ? K.zielePruefe(S.einst.ziele) : K.zieleAlt(S.einst, S.check);
-  // Auch aus einer Sicherung: unter 18 kein Abnehmen, kein Ziel unter dem Minimum
-  { const e = S.einst, z = e.ziel, p = e.person && { ...e.person, kg: kgJetzt() }, g = L.umsatzTeile(p || {})?.grund, n = g && Math.ceil((L.istBaby(p) ? K.mindestens(p) : Math.min(g, K.mindestens(p))) / 10) * 10; if ((p?.alter < 18 || L.istBaby(p)) && e.modus === 'abnehmen') e.modus = 'halten'; if (z?.kcal < n) e.ziel = { ...z, kcal: n, k: z.k + Math.round((n - z.kcal) / 4) }; }
-  // Bis Version 2.0 gab es statt der Schritte drei grobe Stufen
-  if (S.einst.person?.alltag) { const { alltag, ...p } = S.einst.person; S.einst.person = { ...(alltag === 'gemischt' ? { schritte: 9500 } : alltag === 'schwer' ? { hart: true } : {}), ...p }; }
-  V.frisch = !m.size;
-  if (!S.plan) { S.plan = { seit: iso(), tage: START_PLAN.tage.map(t => ({ ...t, ueb: t.ueb.map(([id, s]) => { const u = U(id); return { id, s, von: u.von, bis: u.bis, p: u.pause }; }) })) }; sichere('plan'); }
-  // Bis Version 2.1.0 waren die Satzpausen kürzer
-  if (!(S.einst.v >= 3)) { S.plan = pausenNeu(S.plan); S.einst.v = 3; if (m.size) { sichere('plan'); sichere('einst'); } }
-  if (!(S.einst.v >= 4)) { if (S.einst.farbe === 'bunt') S.einst.farbe = 'blau'; S.einst.v = 4; if (m.size) sichere('einst'); }
-  if (!(S.einst.v >= 5)) { S.einst.farbe = { gelb: 'orange', bunt: 'blau' }[S.einst.farbe] || S.einst.farbe; S.einst.v = 5; if (m.size) sichere('einst'); } // Seit 3.2.0 gibt es acht Farben, jede in Abstufungen
-  S.gut = JU.pruefe(S.gut); S.halb = K.halbPruefe(S.halb, iso()); alterAnwenden(!!m.size);
-  document.documentElement.dataset.farbe = S.einst.farbe; lichtAn(S.einst.licht || 'dunkel');
-}
-// Hebt nur Pausen an, die noch auf dem früheren Vorgabewert stehen. Von Hand geänderte bleiben.
-const pausenNeu = plan => ({ ...plan, tage: plan.tage.map(t => ({ ...t, ueb: t.ueb.map(x => x.p > 0 && x.p === U(x.id).pauseAlt ? { ...x, p: U(x.id).pause } : x) })) });
-
-/* ==================== Meldungen und Rückfragen ==================== */
-let toastUhr, toastSeit = 0, tippSeit = 0, zuruecknehmen = null; const toastEl = $('#toast'), rueckgaengigWeg = () => { zuruecknehmen = null; };
-const toastZeigen = () => { const o = $('#blatt').open ? $('#blatt') : document.body; if (toastEl.parentNode !== o || toastEl !== o.lastElementChild) o.append(toastEl); toastEl.style.setProperty('--fuss', `${$('#blatt > footer')?.offsetHeight || 0}px`); };
-const toastWeg = () => { clearTimeout(toastUhr); zuruecknehmen = null; toastEl.hidden = true; };
-function toastNeu(html, art = '') { const el = toastEl; clearTimeout(toastUhr); el.className = art; el.style.transform = el.style.opacity = ''; el.innerHTML = html; el.hidden = false; toastSeit = performance.now(); toastZeigen(); }
-function toast(t, undo) {
-  zuruecknehmen = undo || null; toastNeu(`<span>${esc(t)}</span>${undo ? '<button data-a="undo">Rückgängig</button>' : ''}`);
-  toastUhr = setTimeout(toastWeg, undo ? 6000 : 3500);
-}
-// Wer weitergeht, braucht die Meldung von eben nicht mehr. Sonst liegt sie im nächsten Blatt genau auf dem Knopf, den man dort sucht.
-// Eine, die derselbe Tipp gerade erst ausgelöst hat, bleibt. Der Hinweis auf eine neue Version auch, der wartet nur, bis das Blatt wieder zu ist.
-const toastAlt = () => { if (!toastEl.hidden && toastSeit < tippSeit && !toastEl.classList.contains('neu')) toastWeg(); };
-['pointerdown', 'click', 'keydown'].forEach(k => document.addEventListener(k, () => { tippSeit = performance.now(); }, true));
-wegwischen(toastEl, () => { clearTimeout(toastUhr); zuruecknehmen = null; toastUhr = setTimeout(toastWeg, 220); });
-function frage(titel, text, ja, art = '', zwei = '') { // Antwort: true, false oder 'zwei' für den zweiten Weg
-  if (/lösch|verwerf|ersetz/i.test(ja)) art += ' rot';
-  return new Promise(ok => {
-    const d = $('#frage');
-    d.innerHTML = `<h2 id="frage-titel">${esc(titel)}</h2><p>${esc(text)}</p>${zwei ? `<div class="stapel"><button class="knopf ${art}" data-ja>${esc(ja)}</button><button class="knopf zwei" data-zwei>${esc(zwei)}</button><button class="knopf leer" data-nein>Abbrechen</button></div>` : `<div class="paar"><button class="knopf zwei" data-nein>Abbrechen</button><button class="knopf ${art}" data-ja>${esc(ja)}</button></div>`}`;
-    const zu = v => { d.onclick = d.oncancel = null; if (d.open) d.close(); V.bild++; ok(v); };
-    d.onclick = e => { if (e.target.closest('[data-ja]')) zu(true); else if (e.target.closest('[data-zwei]')) zu('zwei'); else if (e.target.closest('[data-nein]') || e.target === d) zu(false); };
-    d.oncancel = e => { e.preventDefault(); zu(false); };
-    d.showModal(); V.bild++;
-  });
-}
 
 /* ==================== Bausteine ==================== */
 const punkt = t => t.endsWith('.') ? t : `${t}.`, escN = t => esc(t).replace(/(^| )([^\s<>]{1,12} \S{1,2})$/, '$1<span class="ganz">$2</span>'); // „Oberkörper A“ bricht nicht vor dem A um
@@ -177,7 +88,7 @@ const baby = () => L.istBaby(S.einst.person), BABYPAUSE = 'In Schwangerschaft un
 const sachtPeak = () => !S.zyk.peakHand && T.sacht({ alter: S.einst.person?.alter, stufe: S.plan?.wunsch?.stufe, tage: S.plan?.seit ? L.abstand(S.plan.seit, iso()) : 0 });
 // In Schwangerschaft und Stillzeit geht niemand ans Limit. Die beiden schweren Wochen heißen dann auch normal
 const sanft = a => baby() && (a === 'over' || a === 'peak') ? 'normal' : a, folgeSicht = () => T.folge(S.zyk).map(sanft), engName = a => T.PHASEN[a].eng || T.PHASEN[a].kurz;
-const phaseAm = d => { const ph = jungPhase(T.phase(S.zyk.start && L.montag(d) < S.zyk.start ? { an: false, pausen: pausenBloecke() } : zykMit(), d)); ph.art = sanft(ph.art); return T.mindReserve(ph, baby() ? 3 : ph.art === 'peak' && sachtPeak() ? 1 : 0); }, kgJetzt = () => L.glatt(S.kg).at(-1)?.m ?? S.einst.person?.kg;
+const phaseAm = d => { const ph = jungPhase(T.phase(S.zyk.start && L.montag(d) < S.zyk.start ? { an: false, pausen: pausenBloecke() } : zykMit(), d)); ph.art = sanft(ph.art); return T.mindReserve(ph, baby() ? 3 : ph.art === 'peak' && sachtPeak() ? 1 : 0); };
 // Auf der Startkarte steht klein unter dem Begriff, was er heißt: in den ersten zwölf Trainings immer, danach nur in besonderen Wochen
 const reserveKlar = ph => ph.art === 'normal' && alleW().filter(w => w.ende && !w.start0).length > 11 ? '' : ph.art === 'deload' ? 'Leichte Woche zum Erholen' : ph.rir === 0 ? 'Gib alles, aber sauber' : `Hör auf, wenn noch ${ph.rir === 1 ? 'eine ginge' : `${ph.rir} gingen`}`;
 // Kleine Batterie: so viel bleibt in Reserve. Leer heißt nichts mehr drin, voll heißt vier oder mehr
@@ -439,7 +350,6 @@ function waehle(mo, id, fokus) {
 }
 
 /* ---------- Momentum ---------- */
-let mSpeicher = null; const momentumMerken = x => { mSpeicher = x; };
 // Modus an dem Tag und wann er begonnen hat
 const mDamals = d => ({ modus: modusAm(d), seit: K.wechselTage(S.einst).filter(x => x <= d).sort().at(-1) });
 const mKontext = (datum = iso()) => ({ getrennt: orteDa() ? O.getrennt(alleW(), UM, S.einst.orte) : {}, ws: alleW(), plan: S.plan, map: UM, zyklus: zykMit(), versch: S.versch, gewichte: S.kg, ...mDamals(datum), damals: mDamals, datum, heuteOffen: datum === iso(), jung: jugend(), baby: baby(), geuebt: geuebt() });
@@ -668,9 +578,6 @@ function neueUebung(id, p) {
 }
 
 /* ---------- Mehrere Standorte ---------- */
-const bisherige = () => alleW().filter(w => w.ende && !w.start0).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : (b.start || 0) - (a.start || 0));
-const ortVerteilung = () => S.einst.orte.l.map(x => [ortHeisst(x.id), bisherige().filter(w => O.vonW(w, S.einst.orte) === x.id).length]).filter(([, n]) => n).map(([t, n]) => `${esc(t)}: ${n}`).join(', ');
-const ortFertig = () => { mSpeicher = null; return Promise.all([sichere('einst'), sichere('orte')]); };
 // Vor dem Training fragen, wo man ist. Wer noch nie gesagt hat, wo die alten Trainings waren, sagt erst das.
 function mitOrtFrage(weiter, p = {}) {
   if (!orteAn()) return weiter(); V.ortWeiter = weiter; oeffne('ort', p); if (!S.einst.orte.gefragt && bisherige().length) oeffne('ortbisher');
@@ -690,7 +597,6 @@ function ortWechsel(id) {
   if (!a.bearb) { S.einst.orte.jetzt = id; const l = a.ueb.map(e => e.saetze.some(s => s.ok) ? null : { id: e.fuer || e.id, s: e.s, von: e.von, bis: e.bis, p: e.p, ...(e.hand && !O.gebunden(U(e.fuer || e.id)) ? { hand: e.hand } : {}), ...SS.mit(e) }), neu = ortPlan(l.filter(Boolean)); a.ueb = a.ueb.map((e, i) => l[i] ? ortUebung(neu.shift()) : e); V.satz = null; sichere('einst'); }
   sichere('aktiv'); zeichne(true); toast(`Du trainierst jetzt in ${ortHeisst(id)}`);
 }
-const ortKnopf = (id, x = '') => `<button class="chip ortchip" data-a="ort-auf" ${x}>${esc(ortHeisst(id))}${sym('runter', 's')}</button>`;
 async function starte(tagId, datum = iso(), form, kurz) {
   if (S.aktiv && !await frage('Es läuft schon ein Training', `${S.aktiv.name} wird verworfen, wenn du ein neues startest.`, 'Neu starten')) return;
   const t = kurz || startTag(tagId, datum);
@@ -1123,9 +1029,6 @@ function etListe({ s, art, ruht }) {
   return `<section class="block"><h2>Deine Etappen</h2><ul class="liste etliste">${da.map(x => z('da', sym('haken'), x.kg, x.d === iso() ? 'heute geschafft' : `geschafft ${ET.datum(x.d, iso())}`)).join('')}${o.map((kg, i) => viel && i > 2 && i < o.length - 1 ? i === 3 ? `<li class="r"><i></i><span class="t leise">${mehrzahl(o.length - 4, 'weitere Etappe', 'weitere Etappen')}</span></li>` : '' : z(i ? '' : 'jetzt', i === o.length - 1 ? sym('fahne') : '<i></i>', kg, i === o.length - 1 && i ? 'dein Wunschgewicht' : i ? '' : ruht ? 'wartet' : s.fast ? 'fast geschafft' : `${s.klein != null ? 'nächster kleiner Schritt, ' : ''}noch ${fmt(Math.abs(s.m - kg), 1)} kg im Mittel`)).join('')}</ul>
     ${s.hinten > 2 || s.fertig && Math.abs(s.weg) > 2 ? '<button class="knopf zwei" style="margin-top:12px" data-a="etappe-neu">Ab heute neu einteilen</button>' : ''}</section>`;
 }
-// Ohne eigene Angabe zählen die Trainingstage aus dem Plan
-const geuebt = () => S.plan.wunsch ? S.plan.wunsch.stufe === 'geuebt' : alleW().filter(w => w.ende && !w.start0).length >= 50;
-const persVoll = p => p && { ...p, sport: p.sport ?? S.plan.tage.length, geuebt: geuebt() };
 // Der gelernte Verbrauch ist der Start. Ändern sich Schritte oder Trainings, wandert er um den Unterschied mit.
 function startKcal(p) {
   const f = K.formel(persVoll(p)), a = S.einst.person; if (!S.verb?.kcal) return f;
@@ -2565,19 +2468,7 @@ document.addEventListener('submit', e => { if (e.target.dataset.f === 'suppl') {
 document.addEventListener('visibilitychange', () => { if (document.hidden) { if (supplSpaeter) supplSichern(); } else if (V.tab === 'heute' && !(V.training && S.aktiv) && S.suppl.l.length && supplBild !== supplLage()) zeichne(); });
 
 /* ==================== Kinder und Jugendliche ==================== */
-// Die Regeln und Gründe stehen in jung.js. 0 erwachsen oder unbekannt, 1 mit 16 und 17, 2 unter 16
-const jugend = () => JU.stufe(S.einst.person?.alter), ohneKcal = p => JU.ohneKcal(p ? { ...S.einst, person: p } : S.einst), planAlter = () => V.pl?.ich?.alter ?? S.einst.person?.alter;
 const jungPhase = ph => { const r = JU.RESERVE[jugend()]; return r ? { ...ph, rir: Math.max(r, ph.rir), min: r } : ph; }, jungUeb = p => jugend() === 2 ? JU.uebung(p, U(p.id), S.plan?.wunsch?.stufe === 'geuebt') : p;
-// Unter 18 nie ein Defizit, egal woher das Ziel kommt: aus einer Sicherung, aus der Zeit vor der Altersangabe oder nach einem falschen Alter. Dann hebt die App es an.
-function jungGenug(e) {
-  const p = e.person, z = e.ziel; if (!z || !JU.stufe(p?.alter)) return e;
-  const kg = Math.min(kgJetzt() || Infinity, p.kg || Infinity), n = K.mindestens(persVoll({ ...p, kg: kg < Infinity ? kg : undefined })); return z.kcal >= n ? e : { ...e, ziel: { ...z, kcal: n, k: (z.k || 0) + Math.round((n - (z.kcal || 0)) / 4) } };
-}
-// Stellt Plan, Wochenphasen und Kalorienziel auf das Alter ein und beim Älterwerden wieder zurück. Bei Erwachsenen ändert sich nichts.
-function alterAnwenden(merken = true) {
-  const a = S.einst.person?.alter, neu = { einst: jungGenug(JU.einst(S.einst, iso())), zyk: JU.zyklus(S.zyk, a), plan: jugend() === 2 ? JU.plan(S.plan, U) : S.plan };
-  for (const k in neu) if (JSON.stringify(neu[k]) !== JSON.stringify(S[k])) { S[k] = neu[k]; if (merken) sichere(k); }
-}
 const zuVieleTage = n => JU.stufe(planAlter()) === 2 && n > JU.TAGE && (toast('Unter 16 reichen zwei bis drei Tage in der Woche.'), true);
 // Wer den Plan erst später machen will, bekommt unter 16 nicht den Startplan für Erwachsene
 function jungPlan() { S.plan = { tage: tagIds(PL.erstelle({ tage: [0, 3], aus: S.uaus, alter: S.einst.person.alter }, UM)), seit: iso() }; S.versch = {}; sichere('plan'); sichere('versch'); }
