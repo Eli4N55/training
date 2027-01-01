@@ -19,6 +19,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `zustand.js` | Gemeinsamer Zustand: S wird gespeichert, V gilt nur für die Anzeige. Dazu kleine Helfer, die alle Seiten brauchen |
 | `daten.js` | Speichern und Laden, Standorte, Übungen finden, Meldungen und Rückfragen |
 | `bausteine.js` | Bausteine für alle Seiten: Zeilen, Felder, Balken, Bilder und die 3D-Figur |
+| `vorschlag.js` | Was heute dran ist: Wochenphase, Plan für ein Training, Vorschläge und Dauer. Gerechnet wird in steigerung.js und dauer.js |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
