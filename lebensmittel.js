@@ -315,7 +315,8 @@ function scanVorab() {
       });
   window.requestIdleCallback ? requestIdleCallback(los, { timeout: 2500 }) : setTimeout(los, 600);
 }
-function kameraFehler(e, p) {
+// o: eigene Texte und eigenes Ziel, wenn nicht der Barcode vom Essen, sondern der QR-Code eines Freundes gesucht wird
+function kameraFehler(e, p, o) {
   console.warn(e);
   const x = $('#kamerainfo');
   if (V.blatt.at(-1) !== p || !x) return;
@@ -328,10 +329,10 @@ function kameraFehler(e, p) {
             : G.INSTALLIERT
               ? 'Halte das App-Symbol gedrückt, tippe auf App-Info, dann auf Berechtigungen, und erlaube die Kamera.'
               : 'Tippe auf das Zeichen links neben der Adresse, dann auf Berechtigungen, und erlaube die Kamera.'
-        } Bis dahin geht „Foto nehmen“ oder die Nummer.`
-      : 'Die Kamera lässt sich hier nicht öffnen. Nimm ein Foto vom Barcode oder tippe die Nummer ein.';
+        } ${o.ohne || 'Bis dahin geht „Foto nehmen“ oder die Nummer.'}`
+      : o.zu || 'Die Kamera lässt sich hier nicht öffnen. Nimm ein Foto vom Barcode oder tippe die Nummer ein.';
 }
-async function kameraStart(p) {
+export async function kameraStart(p, o = {}) {
   kameraStopp();
   const v = $('.kamera video'),
     info = t => {
@@ -341,17 +342,18 @@ async function kameraStart(p) {
   try {
     const { starte: an } = await import('./scanner.js');
     const stopp = await an(v, {
+      qr: !!o.qr,
       da: () => {
         $('.kamera')?.classList.add('an');
-        info('Halte den Barcode etwa eine Handlänge vor die Kamera.');
+        info(o.hilfe || 'Halte den Barcode etwa eine Handlänge vor die Kamera.');
       },
       fehler: e => {
         kameraAus = null;
-        kameraFehler(e, p);
+        kameraFehler(e, p, o);
       },
       gefunden: c => {
         kameraAus = null;
-        gescannt(c);
+        (o.gefunden || gescannt)(c);
       },
       zeitUm: () => {
         kameraAus = null;
@@ -371,7 +373,7 @@ async function kameraStart(p) {
     if (V.blatt.at(-1) !== p) stopp();
     else kameraAus = stopp;
   } catch (e) {
-    kameraFehler(e, p);
+    kameraFehler(e, p, o);
   }
 }
 function mengeAuf(x, mz, start) {

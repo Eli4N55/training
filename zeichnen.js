@@ -109,7 +109,7 @@ export function blatt(neu) {
   if (neu || (!p && el.open)) V.bild++;
   if (neu && p && V.blatt.length >= blattTiefe) toastAlt();
   blattTiefe = V.blatt.length; // Beim Schließen bleibt die Meldung, dann ist man wieder da, wo es war
-  if (!p || p.typ !== 'scanner' || neu) H.kameraStopp();
+  if (!p || !['scanner', 'fdazu'].includes(p.typ) || neu) H.kameraStopp();
   filmStopp();
   if (p?.typ !== 'kfa') H.menschWeg();
   if (!p) {
@@ -153,6 +153,7 @@ export const alleZu = () => {
   V.blatt = [];
   blatt();
   H.nachladen();
+  H.linkZeigen();
 };
 export const neuzeichnen = () => {
   zeichne();

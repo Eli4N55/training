@@ -33,9 +33,11 @@ import './seite-training.js';
 import './seite-abschluss.js';
 import './seite-wechsel.js';
 import { heute, restNeu } from './seite-heute.js';
+import { freundeSeite, ausLink, linkZeigen } from './seite-freunde.js';
+import { melden } from './abgleich.js';
 import './seite-einstellungen.js';
 
-const VERSION = '3.2.10';
+const VERSION = '3.3.0';
 V.version = VERSION;
 
 /* ==================== Handy quer, Uhr und andere Ereignisse ==================== */
@@ -69,13 +71,14 @@ document.addEventListener('visibilitychange', () => {
 
 document.addEventListener('touchstart', () => {}, { passive: true }); // Erst damit zeigt Safari auf dem iPhone gedrückte Knöpfe (:active)
 
-/* ==================== Die fünf Bereiche ==================== */
+/* ==================== Die sechs Bereiche ==================== */
 Object.assign(TABS, {
   heute: ['Heute', 'hantel', heute],
   plan: ['Plan', 'kalender', planAnsicht],
   essen: ['Essen', 'besteck', essen],
   verlauf: ['Verlauf', 'verlauf', verlaufAnsicht],
   coach: ['Coach', 'blase', coach],
+  freunde: ['Freunde', 'freunde', freundeSeite],
 });
 
 /* ==================== Aktionen ==================== */
@@ -111,6 +114,7 @@ Object.assign(A, {
     V.supplda = '';
     V.auf = {};
     zeichne(true);
+    if (w === 'freunde') linkZeigen();
   },
   blatt: ({ w, id }) => {
     if (w === 'bereich') V.ber = null;
@@ -383,7 +387,7 @@ let tagJetzt = iso();
 function installHinweis() {
   $('#leiste').hidden = true;
   $('#inhalt').innerHTML =
-    `<div class="stapel" style="padding-top:6vh"><h1>Leg Training auf deinen Home-Bildschirm</h1><p class="leise">Erst danach eintragen. Der Browser und die App auf dem Home-Bildschirm haben getrennte Speicher.</p></div>${installSchritte()}<button class="knopf leer" data-a="trotzdem">Nur im Browser ansehen</button>`;
+    `<div class="stapel" style="padding-top:6vh"><h1>Leg Training auf deinen Home-Bildschirm</h1><p class="leise">Erst danach eintragen. Der Browser und die App auf dem Home-Bildschirm haben getrennte Speicher.</p></div>${installSchritte()}${ausLink() ? '<p class="hinweis" style="margin-top:16px">Du hast den Code eines Freundes geöffnet. Öffne danach die App und tippe auf Freunde, Hinzufügen, Nachricht einfügen.</p>' : ''}<button class="knopf leer" data-a="trotzdem">Nur im Browser ansehen</button>`;
 }
 
 /* ---------- Je nach Handy: Installieren und Zurück-Taste, siehe geraet.js ---------- */
@@ -472,6 +476,8 @@ async function los() {
     oeffne('bereich');
   }
   essenLaden().then(restNeu);
+  linkZeigen();
+  melden();
   if (!V.blatt.length) setTimeout(rbMelden, 700);
   navigator.storage?.persist?.().catch(() => {});
   try {
@@ -483,6 +489,11 @@ async function los() {
     /* ohne Bestätigung */
   }
 }
+// Ein Link von einem Freund, siehe seite-freunde.js
+ausLink();
+addEventListener('hashchange', () => {
+  if (ausLink()) linkZeigen();
+});
 if (G.IOS && !G.INSTALLIERT && !sessionStorage.getItem('browser')) installHinweis();
 else los();
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {

@@ -10,8 +10,12 @@ export function vorbereiten() {
 }
 const OPT = { formats: ['EAN13', 'EAN8', 'UPCA'], tryHarder: true, tryRotate: true, tryInvert: false, maxNumberOfSymbols: 1 };
 
-async function lies(bild) {
+// QR-Codes von Freunden haben eigene Einstellungen. So sucht der Scan fürs Essen nur nach Strichcodes und bleibt gleich schnell.
+const OPTQR = { formats: ['QRCode'], tryHarder: true, tryRotate: true, tryInvert: true, maxNumberOfSymbols: 1 };
+
+async function lies(bild, qr) {
   const { readBarcodes } = await vorbereiten();
+  if (qr) return (await readBarcodes(bild, OPTQR)).find(r => r.isValid !== false && r.text)?.text || null;
   for (const r of await readBarcodes(bild, OPT)) {
     const c = String(r.text || '').replace(/\D/g, '');
     if (r.isValid !== false && eanOk(c)) return c.length === 12 ? `0${c}` : c;
@@ -19,7 +23,7 @@ async function lies(bild) {
   return null;
 }
 
-export async function ausFoto(datei) {
+export async function ausFoto(datei, qr = false) {
   await vorbereiten();
   const url = URL.createObjectURL(datei);
   try {
@@ -28,14 +32,14 @@ export async function ausFoto(datei) {
       const f = Math.min(1, kante / Math.max(img.naturalWidth, img.naturalHeight));
       const c = document.createElement('canvas'); c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f);
       const x = c.getContext('2d', { willReadFrequently: true }); x.drawImage(img, 0, 0, c.width, c.height);
-      const code = await lies(x.getImageData(0, 0, c.width, c.height)); if (code) return code;
+      const code = await lies(x.getImageData(0, 0, c.width, c.height), qr); if (code) return code;
     }
     return null;
   } finally { URL.revokeObjectURL(url); }
 }
 
 // Zuerst das Bild, dann der Rest: Zoom, Licht und Lesen kommen nebenbei dazu, sobald sie fertig sind.
-export async function starte(video, { gefunden, zeitUm, licht, da, fehler }) {
+export async function starte(video, { gefunden, zeitUm, licht, da, fehler, qr = false }) {
   if (!navigator.mediaDevices?.getUserMedia) throw Object.assign(new Error('Keine Kamera'), { name: 'NotFoundError' });
   const holen = navigator.mediaDevices.getUserMedia({
     audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 720 }, frameRate: { ideal: 24, max: 30 } },
@@ -49,7 +53,7 @@ export async function starte(video, { gefunden, zeitUm, licht, da, fehler }) {
     if (k.torch) licht?.(async () => { lampe = !lampe; await spur.applyConstraints({ advanced: [{ torch: lampe }] }).catch(() => {}); return lampe; });
     // Doppelter Zoom: So passt der Abstand zur Schärfe der Hauptkamera. Erst wenn das Bild läuft, sonst bremst er auf dem iPhone womöglich den Start
     if (video.readyState < 2) await new Promise(ok => video.addEventListener('playing', ok, { once: true }));
-    if (!aus && k.zoom?.max >= 2) await spur.applyConstraints({ advanced: [{ zoom: 2 }] }).catch(() => {});
+    if (!aus && !qr && k.zoom?.max >= 2) await spur.applyConstraints({ advanced: [{ zoom: 2 }] }).catch(() => {});
   })();
   const c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
   const ende = Date.now() + 60000; let letzter = null;
@@ -59,13 +63,13 @@ export async function starte(video, { gefunden, zeitUm, licht, da, fehler }) {
     if (Date.now() > ende) { stopp(); zeitUm?.(); return; }
     const b = video.videoWidth, h = video.videoHeight;
     if (b && h) {
-      const qb = Math.round(b * 0.92), qh = Math.round(Math.min(h * 0.6, b * 0.6)), f = Math.min(1, 1000 / qb);
+      const qb = Math.round(qr ? Math.min(b, h) : b * 0.92), qh = qr ? qb : Math.round(Math.min(h * 0.6, b * 0.6)), f = Math.min(1, 1000 / qb);
       c.width = Math.round(qb * f); c.height = Math.round(qh * f);
       x.drawImage(video, (b - qb) / 2, (h - qh) / 2, qb, qh, 0, 0, c.width, c.height);
       try {
-        const code = await lies(x.getImageData(0, 0, c.width, c.height));
-        // Zwei gleiche Lesungen hintereinander, damit kein falscher Code durchrutscht
-        if (code && code === letzter && !aus) { stopp(); gefunden(code); return; }
+        const code = await lies(x.getImageData(0, 0, c.width, c.height), qr);
+        // Zwei gleiche Lesungen hintereinander, damit kein falscher Code durchrutscht. Ein QR-Code prüft sich selbst, da reicht eine.
+        if (code && (qr || code === letzter) && !aus) { stopp(); gefunden(code); return; }
         letzter = code || letzter;
       } catch { /* nächstes Bild */ }
     }

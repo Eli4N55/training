@@ -24,6 +24,9 @@ import { modusName, pausenName, kalender, wochenplan, auszeitStand } from './sei
 import { vCardio, vMomentum, vKraft, vGewicht } from './seite-verlauf.js';
 import { trainingAnsicht } from './seite-training.js';
 import { heute } from './seite-heute.js';
+import * as FR from './freunde.js';
+import { abmelden } from './abgleich.js';
+import { freundeSeite, freundeNeu } from './seite-freunde.js';
 
 Object.assign(BL, {
   einstellungen() {
@@ -137,7 +140,7 @@ Object.assign(BL, {
     )}
     ${gruppe(
       'Deine Daten',
-      `<p class="leise">Alle Einträge liegen nur auf diesem Gerät. ${
+      `<p class="leise">Alle Einträge liegen nur auf diesem Gerät. ${S.freunde.ich?.auto && S.freunde.ich.fach ? 'Nur dein Stand für Freunde liegt verschlüsselt auf einem Server.' : 'Freunde sehen nur, was in deinem Code steht.'} ${
         e.sicherung ? `Letzte Sicherung <b class="wann">${punkt(L.relativ(e.sicherung))}</b>` : 'Es gibt noch keine Sicherung.'
       }</p><div class="stapel"><button class="knopf" data-a="sichern">Sicherung speichern</button><label class="knopf zwei">Sicherung einspielen<input type="file" data-i="einspielen" accept=".json,application/json" hidden></label></div>`,
       liste([
@@ -231,6 +234,7 @@ const probe = () => {
     vGewicht,
     vEssen,
     vCardio,
+    freundeSeite,
     BL.einstellungen,
     BL.suppl,
     BL.checkin,
@@ -250,6 +254,8 @@ const unberuehrt = () =>
   !S.einst.ziel &&
   !S.suppl.l.length &&
   !Object.keys(S.gut).length &&
+  !S.freunde.ich &&
+  !S.freunde.l.length &&
   !['kg', 'kfa', 'akt', 'eigen', 'mahl', 'ueig', 'pausen'].some(k => S[k].length);
 const istStand = o => o?.app === 'training' && !!o.daten && typeof o.daten === 'object' && !!o.daten.plan?.tage;
 async function standDazu(o) {
@@ -259,6 +265,7 @@ async function standDazu(o) {
   if ('gut' in k) k.gut = JU.pruefe(k.gut);
   if ('halb' in k) k.halb = K.halbPruefe(k.halb, iso());
   if ('etappe' in k) k.etappe = ET.pruefe(k.etappe);
+  if ('freunde' in k) k.freunde = FR.pruefeAlles(k.freunde);
   for (const [n, v] of Object.entries(k)) if (n.startsWith('w:') && v && typeof v === 'object') v.id = n.slice(2); // sonst könnte eine fremde Datei ein eigenes Training treffen
   const n = Object.keys(k).filter(x => x.startsWith('w:')).length,
     t = Object.keys(k).filter(x => x.startsWith('f:')).length,
@@ -299,6 +306,10 @@ async function standDazu(o) {
   let alt;
   try {
     alt = [...(await DB.alles())];
+    const hier = alt.find(([n]) => n === 'freunde')?.[1];
+    if (hier && !('freunde' in k))
+      k.freunde = hier; // Ältere Sicherungen kennen noch keine Freunde. Dann bleiben die vom Handy.
+    else if (hier && wie === 'alles') k.freunde = FR.einspielen(k.freunde, FR.vomHandy(hier));
     if (wie === 'alles') await DB.ersetzeAlles(Object.entries(k));
     else await DB.schreibeAlle(zusammen(k, o.art === 'uebernahme'));
     uebernimm(await DB.alles());
@@ -386,7 +397,8 @@ function zusammen(k, neuAn) {
       e.mzab ||= v.mzab;
       if (v.orte) e.orte ||= v.orte;
       p.push([n, e]);
-    } else if (n === 'orte')
+    } else if (n === 'freunde') p.push([n, FR.dazu(v, S.freunde)]);
+    else if (n === 'orte')
       p.push([
         n,
         Object.fromEntries(
@@ -445,14 +457,16 @@ Object.assign(A, {
       ))
     )
       return;
+    const fern = await abmelden();
     DB.nurLesen((V.nur = false));
     await DB.ersetzeAlles([]);
     V.not = false;
+    freundeNeu();
     uebernimm(new Map());
     alleZu();
     V.tab = 'heute';
     zeichne(true);
-    toast('Alles gelöscht');
+    toast(fern ? 'Alles gelöscht' : 'Alles gelöscht. Dein verschlüsselter Stand für Freunde verschwindet spätestens nach 120 Tagen.');
   },
   version: versionSuchen,
 });

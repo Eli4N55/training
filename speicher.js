@@ -1,4 +1,4 @@
-// Speicher auf dem Gerät (IndexedDB). Es wird nichts ins Netz geschickt.
+// Speicher auf dem Gerät (IndexedDB). Hier wird nichts ins Netz geschickt, das macht für „Freunde“ nur postfach.js.
 const NAME = 'training', LADEN = 'daten';
 let verbindung = null;
 
@@ -18,6 +18,8 @@ function oeffne() {
 // iOS trennt die Verbindung manchmal im Hintergrund, deshalb ein zweiter Versuch
 // Zweites Fenster offen (Rechner, Android): nach jedem Speichern Bescheid geben
 const funk = globalThis.BroadcastChannel ? new BroadcastChannel('training-daten') : null; export const beiAenderung = f => { if (funk) funk.onmessage = f; };
+// Nach jedem Speichern, zum Beispiel damit Freunde einen neuen Stand bekommen
+let horcher = null; export const beiSchreiben = f => { horcher = f; };
 let gesperrt = false; export const nurLesen = (an = true) => { gesperrt = an; };
 async function tue(modus, f, nochmal = true) {
   if (gesperrt && modus === 'readwrite') return;
@@ -25,7 +27,7 @@ async function tue(modus, f, nochmal = true) {
     const db = await oeffne();
     return await new Promise((ok, nein) => {
       const t = db.transaction(LADEN, modus), q = f(t.objectStore(LADEN));
-      t.oncomplete = () => { if (modus === 'readwrite') funk?.postMessage(1); ok(Array.isArray(q) ? q.map(x => x.result) : q?.result); };
+      t.oncomplete = () => { if (modus === 'readwrite') { funk?.postMessage(1); horcher?.(); } ok(Array.isArray(q) ? q.map(x => x.result) : q?.result); };
       t.onerror = () => nein(t.error); t.onabort = () => nein(t.error || new Error('Abgebrochen'));
     });
   } catch (e) {

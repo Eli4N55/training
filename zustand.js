@@ -5,6 +5,7 @@ import * as L from './logik.js';
 import * as B from './bild.js';
 import * as SU from './suppl.js';
 import * as T from './steigerung.js';
+import * as FR from './freunde.js';
 
 // Sammelobjekte, gefüllt von den einzelnen Seiten
 export const A = {},
@@ -62,6 +63,7 @@ export const LEER = () => ({
     zeit: 0,
     ss: false,
   }, // zeit: Minuten je Training, 0 heißt egal
+  freunde: FR.leer(), // eigenes Profil und Stände der Freunde, siehe freunde.js
   etappe: null, // Wunschgewicht mit Etappen, siehe etappen.js
   plan: null,
   versch: {},

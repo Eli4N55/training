@@ -13,6 +13,7 @@ import * as PS from './pause.js';
 import * as JU from './jung.js';
 import * as O from './standort.js';
 import * as MA from './mahlzeit.js';
+import * as FR from './freunde.js';
 import { iso, $, esc, sym, lichtAn, LEER, S, V } from './zustand.js';
 
 /* ==================== Speicher ==================== */
@@ -149,6 +150,7 @@ export function uebernimm(m) {
   S.orte = Object.fromEntries(Object.entries(S.orte || {}).map(([k, v]) => [k, O.raum(v)]));
   S.einst.zeit = D.zeitOk(S.einst.zeit);
   S.einst.ss = S.einst.ss === true;
+  S.freunde = FR.vomHandy(S.freunde);
   S.etappe = ET.pruefe(S.etappe);
   S.mahl = MA.mahlPruefe(S.mahl);
   S.einst.mzab = MA.zeitenPruefe(S.einst.mzab);

@@ -27,7 +27,7 @@ export const inselSeite = () => {
   document.documentElement.dataset.insel = w === 90 ? 'links' : w === 270 || w === -90 ? 'rechts' : '';
 };
 export const leisteOben = () => (quer.matches ? innerHeight : $('#pause').getBoundingClientRect().top);
-// Steht in allen fünf Bereichen oben rechts
+// Steht in allen sechs Bereichen oben rechts
 export const einstKnopf = () =>
   `<button class="rund voll einstk" data-a="blatt" data-w="einstellungen" aria-label="Einstellungen">${sym('regler')}</button>`;
 export const segment = (a, w, l) =>
