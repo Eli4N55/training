@@ -1,4 +1,4 @@
-// Uhr für Übungen, die man in Sekunden hält (Plank, Seitstütz). Hier wird nur gerechnet, gezeichnet wird in app.js.
+// Uhr für Übungen, die man in Sekunden hält (Plank, Seitstütz). Hier wird nur gerechnet, gezeichnet wird in pausenuhr.js.
 // Alles hängt an einem Zeitstempel: Ab u.ab wird gezählt, davor läuft der Vorlauf. So stimmt die Zeit auch nach dem Sperren.
 
 // 5 Sekunden, um das Handy wegzulegen und in Position zu gehen. Umdrehen beim Seitstütz dauert etwas länger.
