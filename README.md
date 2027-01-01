@@ -26,6 +26,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `seite-jung.js` | Ansichten unter 18 Jahren. Die Regeln stehen in jung.js |
 | `seite-kalorien.js` | Kalorienziel, Verbrauch und Wochen-Check-in. Gerechnet wird in kalorien.js |
 | `lebensmittel.js` | Lebensmittel suchen, scannen und mit Menge eintragen |
+| `seite-essen.js` | Essen: Tagebuch, Essensplan, Monat und Jahr |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
