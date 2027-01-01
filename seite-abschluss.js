@@ -14,7 +14,7 @@ import { gesamtText } from './seite-planer.js';
 import { wachbleiben } from './pausenuhr.js';
 import { kannWeiter, alsLive, alsAktiv, endeVon } from './seite-plan.js';
 import { teilVorschau, werteReihe, werteVomTraining } from './hantel.js';
-import { weiterMachen } from './seite-training.js';
+import { weiterMachen } from './seite-uebung.js';
 
 /* ==================== Blätter ==================== */
 Object.assign(BL, {

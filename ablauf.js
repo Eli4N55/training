@@ -1,5 +1,5 @@
 // Ablauf im laufenden Training: welcher Satz dran ist, welche Übung danach kommt und was zusammenklappt.
-// Reine Rechnung ohne Anzeige, gezeichnet wird in seite-training.js. l ist die Liste der Übungen (aktiv.ueb).
+// Reine Rechnung ohne Anzeige, gezeichnet wird in seite-uebung.js. l ist die Liste der Übungen (aktiv.ueb).
 import { partner, dran as paarDran } from './supersatz.js';
 import { fmt } from './logik.js';
 

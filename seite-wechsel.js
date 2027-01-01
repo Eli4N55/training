@@ -29,7 +29,7 @@ import { gruppenChips } from './seite-geraete.js';
 import { wachbleiben } from './pausenuhr.js';
 import { kannWeiter, alsLive } from './seite-plan.js';
 import { loeschFrage, ausPlan } from './hantel.js';
-import { ssMenue, ssSetzen, ssDazu, uebNeu } from './seite-training.js';
+import { ssMenue, ssSetzen, ssDazu, uebNeu } from './seite-uebung.js';
 
 Object.assign(BL, {
   waehle(p) {
