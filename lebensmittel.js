@@ -651,15 +651,17 @@ Object.assign(W, {
     const f = el.files[0];
     el.value = '';
     if (!f) return;
+    const hier = V.blatt.at(-1);
     $('#kamerainfo').textContent = 'Das Foto wird gelesen …';
     try {
       const { ausFoto } = await import('./scanner.js'),
         c = await ausFoto(f);
+      if (V.blatt.at(-1) !== hier) return; // inzwischen geschlossen
       if (c) gescannt(c);
       else $('#kamerainfo').textContent = 'Auf dem Foto ist kein Barcode zu erkennen. Geh näher heran oder tippe die Nummer ein.';
     } catch (e) {
       console.warn(e);
-      $('#kamerainfo').textContent = 'Das Foto ließ sich nicht lesen. Tippe die Nummer ein.';
+      if (V.blatt.at(-1) === hier) $('#kamerainfo').textContent = 'Das Foto ließ sich nicht lesen. Tippe die Nummer ein.';
     }
   },
 });

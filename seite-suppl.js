@@ -328,7 +328,7 @@ Object.assign(I, {
     const e = supplVon(V.blatt.at(-1).id);
     if (!e) return;
     if (k === 'm') {
-      const z = zahl(/^\s*[1-9]\d{0,2}(\.\d{3})+\s*$/.test(v) ? v.replace(/\./g, '') : v);
+      const z = L.zahlGross(v);
       e.m = z > 0 && z <= 1e5 ? z : null;
       delete e.v;
     } else if (k === 'n') {

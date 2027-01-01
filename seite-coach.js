@@ -171,7 +171,7 @@ Object.assign(I, {
   },
   cgesamt: v => {
     const p = V.blatt.at(-1),
-      z = zahl(v);
+      z = L.zahlGross(v);
     p.gesamt = z > 0 ? z : '';
     $('#ctext').textContent = coachText(p.art, p.wunsch, p.gesamt);
   },

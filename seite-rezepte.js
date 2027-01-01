@@ -616,7 +616,7 @@ Object.assign(I, {
     V.rez.neu = true;
   },
   rezg: (v, { n }) => {
-    const g = zahl(v);
+    const g = L.zahlGross(v);
     V.rez.t[n].g = g > 0 && g <= 20000 ? g : 0;
     V.rez.neu = true;
     rezNeu();

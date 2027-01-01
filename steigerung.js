@@ -111,7 +111,7 @@ export function bezug(ws, id, tag, datum, ohne, wert) {
 }
 
 // Seit wie vielen Wochen gibt es bei gleichem Gewicht keine Wiederholung mehr? Verglichen wird nur mit demselben Trainingstag. Unter zwei Wochen 0.
-// Leichte Wochen, Wiedereinstieg, Krafttest beim Start und Einheiten mit Muskelkater zählen nicht. Weniger Wiederholungen mit dafür mehr Reserve sind kein Stillstand.
+// Leichte Wochen, Wiedereinstieg, Krafttest beim Start und Einheiten mit Muskelkater zählen nicht. Gleich viele oder weniger Wiederholungen mit dafür mehr Reserve sind kein Stillstand.
 export function stehtSeit(ws, id, ref, datum, ohne) {
   if (!ref || ref.start || ref.tage > 20) return 0;
   const l = ws.filter(w => w.ende && !w.start0 && w.id !== ohne && w.datum <= ref.datum && w.tag === ref.tag && !['deload', 'einstieg'].includes(w.phase)).sort((a, b) => a.datum < b.datum ? 1 : a.datum > b.datum ? -1 : (b.start || 0) - (a.start || 0));
@@ -120,7 +120,7 @@ export function stehtSeit(ws, id, ref, datum, ohne) {
   for (const w of l) {
     if (w.id === ref.id) continue; const e = uebIn(w, id), s = e?.saetze.filter(x => x.ok && x.w > 0); if (!s?.length || e.schon) continue;
     if (abstand(w.datum, davor) > 20 || kg(s) !== K) break; const n = Math.min(s.length, neu.length), dw = summe(neu, n, x => x.w) - summe(s, n, x => x.w);
-    if (dw > 0 || dw < 0 && dw + summe(neu, n, x => x.rir ?? 0) - summe(s, n, x => x.rir ?? 0) > 0) break;
+    if (dw > 0 || dw + summe(neu, n, x => x.rir ?? 0) - summe(s, n, x => x.rir ?? 0) > 0) break;
     seit = davor = w.datum;
   }
   const t = seit ? abstand(seit, datum) : 0; return t >= 13 ? Math.max(2, Math.round(t / 7)) : 0;

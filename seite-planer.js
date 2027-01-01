@@ -164,13 +164,14 @@ Object.assign(BL, {
           .filter(k => !fok.has(k) && !(k === 'po' && fok.has('quads')))
           .map(k => v[k])
       ),
+      mehrere = p.ziele.length > 1 || ['schulter', 'arme', 'beine'].includes(p.ziele[0]), // „Schultern kommen“, aber „Rücken kommt“
       meist = p.ziele.every(z => PL.ZIELE[z][1].some(k => v[k] >= rest));
     return {
       t: 'Dein Plan',
       r: `${kopf}<p>${
         p.ziele.length
-          ? `<b>${esc(p.ziele.map(z => PL.ZIELE[z][0]).join(', '))}</b> ${p.ziele.length > 1 ? 'kommen' : 'kommt'} zuerst${
-              meist ? ` und ${p.ziele.length > 1 ? 'bekommen' : 'bekommt'} die meisten Sätze` : ' dran'
+          ? `<b>${esc(p.ziele.map(z => PL.ZIELE[z][0]).join(', '))}</b> ${mehrere ? 'kommen' : 'kommt'} zuerst${
+              meist ? ` und ${mehrere ? 'bekommen' : 'bekommt'} die meisten Sätze` : ' dran'
             }.`
           : 'Der ganze Körper wird gleichmäßig trainiert.'
       }</p>${zeitErgebnis(p, T)}${plStart(p)}${

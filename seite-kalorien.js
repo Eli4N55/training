@@ -51,7 +51,13 @@ import { jungEiweiss, jungSchalter, jungWert, jungZiel } from './seite-jung.js';
 
 // Wann ist der nächste Check-in? Ohne Automatik gibt es keinen festen Termin.
 const checkTermin = h => {
-  const am = L.plus([S.check?.letzter, checkErster()].filter(Boolean).sort().at(-1) || h, 7),
+  const am = L.plus(
+      [S.check?.letzter, checkErster()]
+        .filter(d => d && d <= h)
+        .sort()
+        .at(-1) || h,
+      7
+    ),
     ab = PS.checkAb(S.pausen, h) || h;
   return am < ab ? ab : am;
 };
@@ -581,7 +587,8 @@ Object.assign(A, {
       z = w === 'phase' ? c.phase.neu : w === 'neu' ? c.neu : c.alt;
     if (w === 'phase') setzeModus(c.phase.neu.modus);
     else if (c.phase?.neu) S.einst.nein = { m: c.phase.neu.modus, d: iso(), immer: S.einst.modus === 'halten' };
-    const anders = w === 'neu' && c.modus !== S.einst.modus;
+    const anders = w === 'neu' && c.modus !== S.einst.modus,
+      vor = S.einst.ziel || {};
     if (anders) {
       const { nein } = S.einst;
       setzeModus(c.modus);
@@ -600,8 +607,10 @@ Object.assign(A, {
     toast(
       w === 'phase' || anders
         ? `${K.MODI[S.einst.modus].name}: ${fmt(z.kcal)} kcal`
-        : w === 'neu'
-          ? `Neues Ziel: ${fmt(z.kcal)} kcal`
+        : w === 'neu' && MAKRO.some(k => Math.round(z[k]) !== Math.round(vor[k]))
+          ? Math.round(z.kcal) === Math.round(vor.kcal)
+            ? `Weiter ${fmt(z.kcal)} kcal, die Nährstoffe sind neu verteilt`
+            : `Neues Ziel: ${fmt(z.kcal)} kcal`
           : 'Dein Ziel bleibt, wie es ist'
     );
   },
@@ -645,7 +654,7 @@ Object.assign(I, {
   },
   zielneu: (v, { k }) => {
     const z = zielStand().w || {};
-    V.zielneu = { ...Object.fromEntries(MAKRO.map(m => [m, z[m]])), [k]: zahl(v) };
+    V.zielneu = { ...Object.fromEntries(MAKRO.map(m => [m, z[m]])), [k]: L.zahlGross(v) };
     $$('[data-a=zielwahl]').forEach(b => b.setAttribute('aria-pressed', 'false'));
     $('#zielhinweis').innerHTML = zielHinweis(V.zielneu, L.umsatzTeile(persVoll(V.pers)));
   },

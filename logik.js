@@ -28,6 +28,8 @@ export function zahl(t) {
   const s = String(t ?? '').slice(0, 40).replace(/\s/g, '').replace(',', '.');
   return /^-?(\d+\.?\d*|\.\d+)$/.test(s) ? parseFloat(s) : NaN;
 }
+// Gramm und kcal: „1.500“ ist hier tausendfünfhundert, so schreibt es auch die App. Bei kg und km geht das nicht, dort ist 1.125 eine Kommazahl.
+export const zahlGross = t => zahl(/^\s*[1-9]\d{0,2}(\.\d{3})+(,\d*)?\s*$/.test(t) ? t.replace(/\./g, '') : t);
 const formate = {};
 export const fmt = (n, d = 0) => n == null || Number.isNaN(n) ? '–'
   : (formate[d] ||= new Intl.NumberFormat('de-DE', { maximumFractionDigits: d })).format(Math.abs(n) < 0.5 / 10 ** d ? 0 : n).replace(/^-(?=0$)/, '');

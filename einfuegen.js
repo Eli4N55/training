@@ -385,7 +385,7 @@ Object.assign(A, {
 
 Object.assign(I, {
   tellerg: (v, { n }) => {
-    const z = zahl(v),
+    const z = L.zahlGross(v),
       d = V.imp.d;
     d[n].g = z >= 0 ? z : 0;
     $('#tellersumme').innerHTML = tellerSumme(L.addiere(d.map(y => L.naehr(y.tab && y.bls ? y.bls.p : y.p, y.g))));

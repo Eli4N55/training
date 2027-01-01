@@ -272,7 +272,7 @@ export const QUELLEN = [
 
 /* ---------- Wöchentlicher Check-in ---------- */
 export function checkinFaellig(e, heute, erster) { // e: { letzter, tag }
-  const ab = [e?.letzter, erster].filter(Boolean).sort().at(-1); return !!ab && abstand(ab, heute) >= 7; // erster: Tag des letzten neuen Ziels. Auch danach vergeht erst eine Woche.
+  const l = [e?.letzter, erster].filter(Boolean), ab = l.filter(d => d <= heute).sort().at(-1); return ab ? abstand(ab, heute) >= 7 : l.length > 0; // Tage nach heute stammen von einer falsch gestellten Uhr. // erster: Tag des letzten neuen Ziels. Auch danach vergeht erst eine Woche.
 }
 export function checkinText(v, modus, altes, neu) {
   const l = [];
