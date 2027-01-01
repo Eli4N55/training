@@ -79,6 +79,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `kaertchen.js` | Freunde: das Kärtchen mit Bild, Name und QR-Code, zum Zeigen und Verschicken |
 | `postfach.js`, `server/worker.js` | Freunde von selbst aktualisieren: Verschlüsselung auf dem Handy und der kleine Server dazu |
 | `qr.js` | Zeichnet den QR-Code |
+| `wrangler.jsonc` | Einstellungen für Cloudflare: baut aus `server/worker.js` den Server für Freunde, sobald `main` sich ändert |
 | `vorlagen.js` | Startplan, häufige Lebensmittel, Mahlzeiten für den Essensplan |
 | `coach.js` | Texte für Claude |
 | `style.css` | Aussehen |
