@@ -11,22 +11,20 @@ import { runterwischen } from './wischen.js';
 import * as T from './steigerung.js';
 import * as K from './kalorien.js';
 import * as ET from './etappen.js';
-import * as D from './dauer.js';
 import * as EZ from './ersatz.js';
 import * as BF from './befinden.js';
 import * as PS from './pause.js';
 import * as AW from './auswaerts.js';
 import * as JU from './jung.js';
-import * as KB from './koerper.js';
 import * as O from './standort.js';
 import * as MA from './mahlzeit.js';
-import { iso, fmt, $, $$, esc, neuId, sym, mehrzahl, lichtAn, LEER, S, V, BL, TABS, A, I, W, H } from './zustand.js';
-import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, ortRaum, UM, BLS, U, alleW, da, sichere, sichereW, loesche, spaeter, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, frage, kgJetzt, momentumMerken, jugend, ohneKcal } from './daten.js';
-import { punkt, escN, inselSeite, einstKnopf, segment, chip, feld, klappe, MZ, mzJetzt, baby, fbild, figurBilder, figurArt, liste, zeileKnopf, stackKnopf, jungUeb } from './bausteine.js';
-import { wochenstand, naechstes, phaseAm, reserveKlar, akku, reserveText, phasenMarke, vorschlagFuer, soHeute, bereichStand, meinBereich, leichteWoche, satzZahl, filtere, neueUebung, rekorde, vorabMit, istVorab, planTag, mitPaar, satzMit, ersatzPlan, alsErsatz, dauerText, ssDarf, zeitStand, ssName, ssTag, live, fokusAn, nurKoerper } from './vorschlag.js';
-import { momentumJetzt, checkFaellig, abgelehnt, empfehlung, aktivStand, tagesSumme, aktAm, gut, krankPlus, zielAm, aktZeile, bonusText, serien, serienTafel, flammeNeu, essenLaden, supplJung } from './tageswerte.js';
+import { iso, fmt, $, $$, esc, neuId, sym, mehrzahl, lichtAn, LEER, S, V, TABS, BL, A, I, W, H } from './zustand.js';
+import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, ortRaum, BLS, U, alleW, da, sichere, spaeter, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, frage, kgJetzt, momentumMerken, jugend, ohneKcal } from './daten.js';
+import { punkt, escN, inselSeite, einstKnopf, segment, chip, feld, klappe, MZ, mzJetzt, baby, fbild, figurBilder, liste, zeileKnopf, stackKnopf, jungUeb } from './bausteine.js';
+import { wochenstand, naechstes, phaseAm, reserveKlar, akku, reserveText, phasenMarke, vorschlagFuer, soHeute, bereichStand, meinBereich, leichteWoche, satzZahl, filtere, neueUebung, vorabMit, istVorab, planTag, mitPaar, satzMit, ersatzPlan, alsErsatz, dauerText, ssDarf, zeitStand, ssName, ssTag, live, fokusAn, nurKoerper } from './vorschlag.js';
+import { momentumJetzt, checkFaellig, abgelehnt, empfehlung, aktivStand, tagesSumme, aktAm, gut, krankPlus, zielAm, aktZeile, bonusText, serienTafel, essenLaden, supplJung } from './tageswerte.js';
 import { zeichne, blatt, oeffne, zu, alleZu, neuzeichnen, hinweisWeg, planSpeichern, rettung } from './zeichnen.js';
-import { kfaKnopf, kfaFehlt, etappeKurz, etAngebot, etJung, etVorschau, zahlPers } from './seite-koerper.js';
+import { kfaKnopf, kfaFehlt, etappeKurz, etAngebot } from './seite-koerper.js';
 import { alterTafel } from './seite-jung.js';
 import { vEssen } from './seite-kalorien.js';
 import { waehleListe, gescannt, kameraStopp, alsEintrag, jeText } from './lebensmittel.js';
@@ -38,12 +36,13 @@ import './einfuegen.js';
 import { geraete, gruppenChips } from './seite-geraete.js';
 import { laufText, gesamtText, laufUhr } from './seite-planer.js';
 import { uhrTakt, pauseMerken, pauseZeigen, wachbleiben, uhrEl, uhrSek, uhrHell, uhrZeigen, uhrTipp, uhrWeg } from './pausenuhr.js';
-import { held, uebKurz, planAnsicht, modusName, pausenName, kalender, kannWeiter, alsLive, alsAktiv, endeVon, zyklusFrage, wochenplan, auszeitStand, auszeitKnopf } from './seite-plan.js';
-import { gleich, gewaehlt, loeschFrage, ausPlan, vorabSpaet, wocheOben, teilVorschau, werteReihe, werteVomTraining, tagKarte } from './hantel.js';
+import { held, uebKurz, planAnsicht, modusName, pausenName, kalender, kannWeiter, alsLive, zyklusFrage, wochenplan, auszeitStand, auszeitKnopf } from './seite-plan.js';
+import { gleich, gewaehlt, loeschFrage, ausPlan, vorabSpaet, wocheOben, tagKarte } from './hantel.js';
 import { auszeitHeld, einstiegTafel } from './seite-auszeit.js';
 import { momentumKurz, vCardio, rbKarte, rbMelden, verlaufAnsicht, vMomentum, vKraft, vGewicht } from './seite-verlauf.js';
 import './seite-krafttest.js';
-import { trainingAnsicht, ssMenue, ssSetzen, ssDazu, gleite, wischStart, fokusPasst, uebNeu, weiterMachen } from './seite-training.js';
+import { trainingAnsicht, ssMenue, ssSetzen, ssDazu, gleite, wischStart, fokusPasst, uebNeu } from './seite-training.js';
+import './seite-abschluss.js';
 
 const VERSION = '3.2.9'; V.version = VERSION;
 
@@ -192,23 +191,9 @@ Object.assign(BL, {
   waehle(p) {
     return { t: p.titel || 'Übung wählen', immer: ersatzLauf, r: `${ersatzTeil(p)}${tauscht(p) && p.emp?.length && !p.alles ? '' : `<div class="stapel"><label class="suche">${sym('lupe')}<input type="search" data-i="wsuche" value="${esc(p.q || '')}" placeholder="Gerät oder Muskel suchen" autocomplete="off" aria-label="Gerät oder Muskel suchen"></label>${gruppenChips('wgruppe', p.g || '')}${p.m ? `<div class="chips um">${chip('wmuskel', '', `Nur ${MUSKELN[p.m][0]}`, true)}</div>` : ''}</div><div id="wliste" style="margin-top:8px">${waehleListe(p)}</div><button class="knopf zwei" style="margin-top:14px" data-a="blatt" data-w="uebneu">Eigenes Gerät anlegen</button>`}` };
   },
-// Einmal nach dem Beenden: erst die Flamme, dann baut sich der Körper auf, dann die Muskeln mit ihren Sätzen. Darunter die ganze Übersicht
-  abschluss({ id }) {
-    const w = S.w.get(id), p = V.blatt.at(-1), neu = !p.da; if (!w) return { t: 'Training', r: '' }; p.da = 1;
-    const fl = flammeNeu(p), n = p.flamme, t = KB.trainiert(w, UM), rk = rekorde(w), da = t.haupt.length || t.hilft.length; p.flamme = 0; const rest = BL.training({ id }).r; p.flamme = n;
-    return { t: `${w.name} geschafft`, r: `<div class="abschluss ${neu ? 'neu' : ''} ${fl ? '' : 'ohnef'}" style="--fest:${341 + (fl ? 104 : 0) + (rk.length ? 72 : 0) + Math.ceil(t.haupt.length / 2) * 34 + (t.hilft.length ? 12 + 20 * Math.ceil(KB.inWorten(t.hilft).length / 38) : 0) + (t.ohne.length ? 28 : 0)}px">${fl}<div class="kacheln">${werteVomTraining(w).map(([z, e]) => `<p><b>${z}</b>${e}</p>`).join('')}</div>${rk.length ? `<div class="goldig">${sym('stern')}<p><b>${rk.length === 1 ? 'Neuer Bestwert' : `${rk.length} neue Bestwerte`}</b><span>${esc(rk.join(', '))}</span></p></div>` : ''}${KB.trainingsBild(t, { ...figurArt(), tipp: 1 })}
-      <p class="mutipp leise klein" aria-live="polite">${da ? 'Sätze je Muskel. Tippe auf einen für die Übungen.' : t.cardio.length && !t.ohne.length ? `Heute war Ausdauer dran: ${esc(t.cardio.join(', '))}.` : 'Zu diesem Training sind keine Muskeln eingetragen.'}</p>
-      <div class="mliste">${KB.muskelSaetze(t)}${t.ohne.length ? `<p class="leise klein">Ohne Muskelangabe: ${esc(t.ohne.join(', '))}.</p>` : ''}</div>
-      <button class="knopf zwei kl" data-a="alle-saetze">Alle Sätze ansehen</button></div><div class="absaetze">${rest}</div>`, f: `<div class="paar"><button class="knopf zwei" data-a="bild-teilen" data-id="${id}">Als Bild teilen</button><button class="knopf" data-a="zu">Fertig</button></div>` };
-  },
-  teilen: p => ({ t: 'Mit Freunden teilen', r: `${segment('teil-art', p.art, [['muskeln', 'Nur Muskeln'], ['zahlen', 'Mit Übungen']])}<div class="teilrahmen"><img class="teilbild" alt="Vorschau vom Bild zum Teilen" hidden></div>`, f: '<button class="knopf" data-a="teil-los" disabled>Teilen</button>', immer: teilVorschau }),
   uebmenue({ n }) {
     const e = S.aktiv.ueb[n], u = U(e.id);
     return { t: u.name, r: `<div class="stapel"><button class="knopf" data-a="ueb-tausch" data-n="${n}">Gerät besetzt? Anderes nehmen</button>${ssMenue(e, n)}<button class="knopf zwei" data-a="geraet" data-id="${e.id}">${sym('figur', 's')}Ausführung und Gewichte</button></div><section class="block">${feld('Deine Einstellung am Gerät', 'unotiz', S.unotiz[e.id], `data-id="${e.id}" maxlength="80" placeholder="z. B. Sitz 4, Lehne 2"`)}</section><div class="stapel block">${stackKnopf(e, n)}<div class="paar"><button class="knopf zwei" data-a="ueb-zug" data-n="${n}" data-r="-1" ${n > 0 ? '' : 'disabled'}>Nach oben</button><button class="knopf zwei" data-a="ueb-zug" data-n="${n}" data-r="1" ${n < S.aktiv.ueb.length - 1 ? '' : 'disabled'}>Nach unten</button></div><button class="knopf weg" data-a="ueb-raus" data-n="${n}">Übung löschen</button></div>` };
-  },
-  fertig() {
-    const w = S.aktiv, n = satzZahl(w), g = w.ueb.reduce((a, e) => a + e.saetze.length, 0), rk = rekorde(w), to = L.tonnage(w, UM);
-    return { t: w.bearb ? 'Änderungen speichern' : 'Training beenden', r: `${werteReihe([...(w.nach || w.bearb ? [] : [gesamtText(w) ? [gesamtText(w), 'Gesamtzeit'] : werteVomTraining({ ...w, ende: endeVon(w) })[0]]), [`${n}<small> von ${g}</small>`, 'Sätze'], ...(to >= 50 ? [(x => [x, x === '1' ? 'Tonne' : 'Tonnen'])(fmt(to / 1000, 1))] : [])])}${n < g ? '<p class="leise" style="margin-top:12px">Offene Sätze werden nicht gespeichert.</p>' : ''}${rk.length ? `<div class="hinweis block"><b>Neue Bestwerte</b><br>${rk.map(esc).join('<br>')}</div>` : ''}<button class="knopf weg" style="margin-top:28px" data-a="verwerfen">${w.bearb || w.wieder ? 'Änderungen verwerfen' : 'Training löschen'}</button>`, f: `<div class="stapel"><button class="knopf" data-a="speichern-training" ${n ? '' : 'disabled'}>Training speichern</button><button class="knopf zwei" data-a="zu">Weiter ${w.bearb ? 'bearbeiten' : 'trainieren'}</button></div>` };
   },
 });
 
@@ -336,44 +321,10 @@ Object.assign(A, {
     const plan = structuredClone(S.plan), offen = V.offen; a.ueb.splice(n, 1); if (V.offen >= 0) V.offen = Math.min(V.offen, a.ueb.length - 1); if (V.offen >= 0 && live(a) && !AB.offen(a.ueb[V.offen])) V.offen = a.ueb.findIndex(AB.offen); V.satz = V.waehl = null; if (wie === 'plan') { ausPlan(tag, e.id); sichere('plan'); } sichere('aktiv'); alleZu(); zeichne();
     toast(`${U(e.id).name} ${wie === 'plan' ? 'ist aus dem Plan raus' : 'gelöscht'}`, () => { if (S.aktiv === a) { a.ueb.splice(n, 0, e); V.offen = offen; sichere('aktiv'); } if (wie === 'plan') { S.plan = plan; sichere('plan'); } zeichne(); });
   },
-  beenden: () => { V.flamme = serien(iso()).training; oeffne('fertig'); KB.vorab(figurArt()); },
-  'speichern-training': async () => {
-    if (!S.aktiv) return; // Zweimal schnell getippt: Es ist schon gespeichert
-    const a = S.aktiv, w = { ...a, ueb: a.ueb.map((e, i) => ({ id: e.id, ...(SS.partner(a.ueb, i) < 0 ? {} : SS.mit(e)), ...(e.schon ? { schon: true } : {}), ...(e.weg ? { weg: 1 } : {}), saetze: e.saetze.filter(s => s.ok).map(({ kg, w: r, rir }) => ({ kg, w: r, ...(rir == null ? {} : { rir }), ok: true })) })).filter(e => e.saetze.length), ende: a.bearb ? a.endeAlt : a.nach ? a.start + 1 : endeVon(a) }; delete w.bearb; delete w.endeAlt; delete w.letzt; delete w.pe; delete w.wieder;
-    // Hat das Speichern nicht geklappt, bleibt das Training offen
-    w.schaetz = a.bearb || a.nach ? 0 : Math.round(D.fertigSek(a.ueb, U, id => U(id).pause)); // siehe tempo() in dauer.js
-    const davor = S.w.get(w.id); if (!await sichereW(w)) { if (davor) S.w.set(w.id, davor); else S.w.delete(w.id); return; } S.aktiv = null; V.timer = null; V.training = false; await sichere('aktiv'); alleZu(); V.tab = 'heute'; zeichne(true); wachbleiben(); oeffne(a.bearb || a.nach ? 'training' : 'abschluss', { id: w.id });
-  },
-// Aus Versehen gestartet: Ohne Sätze ist es gleich weg, mit Sätzen fragt die App erst. Beides lässt sich zurücknehmen.
-  verwerfen: async () => {
-    const alt = S.aktiv; if (!alt) return; const b = alt.bearb || alt.wieder; if (satzZahl(alt) && !await frage(b ? 'Änderungen verwerfen?' : 'Training löschen?', b ? 'Das gespeicherte Training bleibt, wie es war.' : 'Die eingetragenen Sätze gehen verloren.', b ? 'Verwerfen' : 'Löschen')) return;
-    S.aktiv = null; V.timer = V.satz = V.gestoppt = null; V.training = false; sichere('aktiv'); alleZu(); zeichne(true); wachbleiben();
-    if (!b) toast('Training gelöscht', () => { if (S.aktiv) return; S.aktiv = alt; V.training = true; sichere('aktiv'); zeichne(true); weiterMachen(); wachbleiben(); });
-  },
-  training: ({ id }) => oeffne('training', { id }),
-  'alle-saetze': () => $('.absaetze').scrollIntoView({ block: 'start' }),
-// Das Bild entsteht schon in der Vorschau. Das iPhone teilt nur, wenn zwischen Tipp und Teilen nichts mehr gerechnet wird.
-  'bild-teilen': ({ id }) => oeffne('teilen', { id, art: 'muskeln' }),
-  'teil-art': ({ w }) => { const p = V.blatt.at(-1); if (p?.typ !== 'teilen' || p.art === w) return; p.art = w; $$('[data-a=teil-art]').forEach(b => b.setAttribute('aria-pressed', b.dataset.w === w)); teilVorschau(p); },
-  'teil-los': async () => {
-    const datei = V.teil?.datei; if (!datei) return;
-    try { if (navigator.canShare?.({ files: [datei] })) return await navigator.share({ files: [datei] }); } catch (e) { if (e.name === 'AbortError') return; }
-    const a = document.createElement('a'); a.href = URL.createObjectURL(datei); a.download = datei.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); toast('Das Bild liegt in deinen Downloads');
-  },
-  'training-weiter': ({ id }) => {
-    if (S.aktiv) return toast('Es läuft schon ein Training.'); const w = S.w.get(id); if (!kannWeiter(w)) return toast('Das Training ist schon zu lange her. Du kannst es bearbeiten.');
-    S.aktiv = alsLive(alsAktiv(structuredClone(w)), w.ende); V.training = true; V.offen = -1; V.timer = V.satz = V.zu = V.gestoppt = V.waehl = null; V.fauf = false; sichere('aktiv'); alleZu(); zeichne(true); wachbleiben(); oeffne('waehle', { zweck: 'dazu' });
-  },
-  bearbeiten: async ({ id, n }) => { if (S.aktiv && !await frage('Es läuft gerade ein Training', `${S.aktiv.name} wird verworfen, wenn du ein altes bearbeitest.`, 'Bearbeiten')) return; const w = structuredClone(S.w.get(id)); S.aktiv = { ...alsAktiv(w), bearb: true, endeAlt: w.ende, ende: undefined }; V.training = true; V.offen = Number(n) || 0; V.timer = V.satz = V.zu = V.gestoppt = null; V.fauf = false; sichere('aktiv'); alleZu(); zeichne(true); },
-  'training-weg': ({ id }) => { const w = S.w.get(id); S.w.delete(id); momentumMerken(null); loesche(`w:${id}`); alleZu(); zeichne(); toast('Training gelöscht', () => { sichereW(w); zeichne(); }); },
   neuladen: () => location.reload(),
   version: versionSuchen,
   ansehen: () => { DB.nurLesen(); V.nur = true; V.not = false; uebernimm(new Map()); zeichne(true); essenLaden(); toast('Nur zum Ansehen: Was du jetzt einträgst, wird nicht gespeichert.'); },
   trotzdem: () => { sessionStorage.setItem('browser', '1'); los(); },
-});
-
-Object.assign(I, {
-  etwas: (v, { k }) => { V.et[k] = zahlPers(v, k); $('#etvor').innerHTML = etVorschau(); $('#etrest').hidden = etJung(); $('[data-a=etappe-ok]').textContent = etJung() ? 'Schließen' : 'Speichern'; },
 });
 
 Object.assign(W, {
