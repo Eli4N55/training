@@ -1,4 +1,4 @@
-// Coach: der Text für Claude. Die Textbausteine stehen in coach.js.
+// Coach: der Text für die KI. Die Textbausteine stehen in coach.js.
 import * as L from './logik.js';
 import { MUSKELN } from './uebungen.js';
 import * as C from './coach.js';
@@ -18,9 +18,9 @@ import { oeffne } from './zeichnen.js';
 import { jungText } from './seite-jung.js';
 
 export function coach() {
-  return `<div class="kopf"><h1>Coach</h1>${einstKnopf()}</div><p style="margin-bottom:16px">Die App schreibt den Text, deine Claude-App antwortet. So läuft alles über dein eigenes Konto.</p>${
+  return `<div class="kopf"><h1>Coach</h1>${einstKnopf()}</div><p style="margin-bottom:16px">Die App schreibt den Text für dich. Füg ihn in eine KI-App deiner Wahl ein, dort kommt die Antwort.</p>${
     jugend()
-      ? '<div class="hinweis" style="margin-bottom:12px">Claude ist für Erwachsene gedacht. Mach das hier zusammen mit deinen Eltern.</div>'
+      ? '<div class="hinweis" style="margin-bottom:12px">Viele KI-Apps sind nicht für dein Alter gedacht. Mach das hier zusammen mit deinen Eltern.</div>'
       : ''
   }
     <ul class="liste">${Object.entries(C.THEMEN)
@@ -29,8 +29,8 @@ export function coach() {
         ([k, t]) =>
           `<li><button class="r" data-a="coach" data-w="${k}"><span class="t">${t.titel}<span>${t.kurz}</span></span>${sym('weiter', 's')}</button></li>`
       )
-      .join('')}${zeileKnopf('auswaerts', 'Auswärts gegessen', 'Kurz beschreiben, Claude schätzt', 'data-t="text"')}</ul>
-    <button class="knopf zwei" style="margin-top:16px" data-a="blatt" data-w="einfuegen">Antwort von Claude einfügen</button>`;
+      .join('')}${zeileKnopf('auswaerts', 'Auswärts gegessen', 'Kurz beschreiben, die KI schätzt', 'data-t="text"')}</ul>
+    <button class="knopf zwei" style="margin-top:16px" data-a="blatt" data-w="einfuegen">Antwort einfügen</button>`;
 }
 export function coachText(art, wunsch, gesamt) {
   if (art === 'auswaerts') return AW.text({ was: wunsch, ...gesamt });
@@ -124,10 +124,10 @@ Object.assign(BL, {
         navigator.share
           ? '<button class="knopf leer kl" style="margin-top:8px;width:100%" data-a="c-teilen">Oder direkt teilen</button>'
           : ''
-      }</li><li>Öffne deine Claude-App, füge den Text ein${foto} und schick alles ab.</li>${
+      }</li><li>Öffne deine KI-App, füge den Text ein${foto} und schick alles ab.</li>${
         T.antwort
           ? '<li>Kopiere die ganze Antwort und komm hierher zurück.<button class="knopf zwei" style="margin-top:8px" data-a="blatt" data-w="einfuegen">Antwort einfügen</button></li>'
-          : '<li>Lies die Antwort in Claude. Hier musst du nichts einfügen.</li>'
+          : '<li>Lies die Antwort dort. Hier musst du nichts einfügen.</li>'
       }</ol>
       <h3 style="margin:10px 0 8px">Das wird kopiert</h3><div class="vorschau" id="ctext" tabindex="0">${esc(coachText(art, wunsch, gesamt))}</div>`,
     };
@@ -142,7 +142,7 @@ Object.assign(A, {
     const p = V.blatt.at(-1);
     try {
       await navigator.clipboard.writeText(coachText(p.art, p.wunsch, p.gesamt));
-      toast('Text kopiert. Jetzt in Claude einfügen.');
+      toast('Text kopiert. Jetzt in deiner KI-App einfügen.');
     } catch {
       $('#ctext').closest('details')?.setAttribute('open', '');
       const r = document.createRange();

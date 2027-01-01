@@ -598,7 +598,7 @@ Object.assign(BL, {
   alt: () => ({
     t: 'Bisherige Daten',
     r: `<p style="margin-bottom:14px">So kommen deine Trainings aus der bisherigen App hierher:</p>${liste([
-      zeileKnopf('coach', 'Screenshots mit Claude auslesen', 'Für alte Trainings und Körpergewicht', 'data-w="altdaten"'),
+      zeileKnopf('coach', 'Screenshots mit KI auslesen', 'Für alte Trainings und Körpergewicht', 'data-w="altdaten"'),
       zeileKnopf('blatt', 'Startgewichte eintragen', 'Schnell: letztes Gewicht je Übung', 'data-w="startwerte"'),
       zeileKnopf('blatt', 'Tabelle einfügen', 'Zeilen mit Datum; Übung; kg; Wiederholungen', 'data-w="einfuegen"'),
     ])}<p class="leise klein" style="margin-top:16px">Du kannst beim Support der alten App auch eine Kopie deiner Daten anfordern. Eine Tabelle daraus lässt sich hier einfügen.</p>`,

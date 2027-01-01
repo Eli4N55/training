@@ -1,4 +1,4 @@
-// Antwort von Claude: eingefügten Text prüfen, zeigen und übernehmen
+// Antwort der KI: eingefügten Text prüfen, zeigen und übernehmen
 import * as L from './logik.js';
 import { GRUPPEN } from './uebungen.js';
 import * as DB from './speicher.js';
@@ -77,8 +77,8 @@ function vorschau(m) {
                     `Tabelle: ${esc(z.bls.n)}, ${fmt(z.bls.p.kcal)} kcal`,
                     z.tab,
                     'data-t="1"'
-                  )}${z.p ? chip('tellertab', i, `Claude: ${fmt(z.p.kcal)} kcal`, !z.tab, 'data-t=""') : ''}</div>`
-                : `<p class="leise klein">${z.of ? 'Offizielle Werte, sagt Claude' : 'Nährwerte von Claude geschätzt'}</p>`
+                  )}${z.p ? chip('tellertab', i, `KI: ${fmt(z.p.kcal)} kcal`, !z.tab, 'data-t=""') : ''}</div>`
+                : `<p class="leise klein">${z.of ? 'Offizielle Werte, sagt die KI' : 'Nährwerte von der KI geschätzt'}</p>`
             }</li>`
         )
         .join(
@@ -148,7 +148,7 @@ async function pruefe(text) {
     };
   const antwort = AW.ohneAuftrag(text);
   if (antwort !== text && !antwort.includes('{'))
-    return nein('Das ist noch dein Text für Claude. Füg ihn in der Claude-App ein und kopier dann die Antwort.');
+    return nein('Das ist noch dein Text für die KI. Füg ihn in deiner KI-App ein und kopier dann die Antwort.');
   let o = L.jsonAusText(antwort);
   if (Array.isArray(o)) o = o.length && o[0]?.datum ? { trainings: o } : { tage: o };
   if (!o) o = L.csvAltdaten(text);
@@ -157,11 +157,11 @@ async function pruefe(text) {
       !text.trim()
         ? 'Das Feld ist noch leer.'
         : /"(zutaten|tage|trainings)"/.test(antwort)
-          ? 'Der Datenblock ist beschädigt oder abgeschnitten. Kopiere die ganze Antwort von Claude noch einmal.'
+          ? 'Der Datenblock ist beschädigt oder abgeschnitten. Kopiere die ganze Antwort noch einmal.'
           : `Darin steckt kein Datenblock. ${
               antwort.includes('?')
-                ? 'Hat Claude etwas gefragt? Antworte dort kurz und kopier dann die neue Antwort.'
-                : 'Kopiere die ganze Antwort von Claude, auch den grauen Kasten.'
+                ? 'Hat die KI etwas gefragt? Antworte dort kurz und kopier dann die neue Antwort.'
+                : 'Kopiere die ganze Antwort, auch den grauen Kasten.'
             }`
     );
   const typ =

@@ -37,7 +37,7 @@ import { freundeSeite, ausLink, linkZeigen } from './seite-freunde.js';
 import { melden } from './abgleich.js';
 import './seite-einstellungen.js';
 
-const VERSION = '3.3.0';
+const VERSION = '3.3.1';
 V.version = VERSION;
 
 /* ==================== Handy quer, Uhr und andere Ereignisse ==================== */
@@ -77,8 +77,8 @@ Object.assign(TABS, {
   plan: ['Plan', 'kalender', planAnsicht],
   essen: ['Essen', 'besteck', essen],
   verlauf: ['Verlauf', 'verlauf', verlaufAnsicht],
-  coach: ['Coach', 'blase', coach],
   freunde: ['Freunde', 'freunde', freundeSeite],
+  coach: ['Coach', 'blase', coach],
 });
 
 /* ==================== Aktionen ==================== */

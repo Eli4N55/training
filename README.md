@@ -28,9 +28,9 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `lebensmittel.js` | Lebensmittel suchen, scannen und mit Menge eintragen |
 | `seite-essen.js` | Essen: Tagebuch, Essensplan, Monat und Jahr |
 | `seite-suppl.js` | Supplemente zum Abhaken. Mengen und Hinweise stehen in suppl.js |
-| `seite-coach.js` | Coach: der Text für Claude. Die Textbausteine stehen in coach.js |
+| `seite-coach.js` | Coach: der Text für die KI. Die Textbausteine stehen in coach.js |
 | `seite-rezepte.js` | Rezepte, eigene Zeiten für Mahlzeiten und auswärts essen |
-| `einfuegen.js` | Antwort von Claude: eingefügten Text prüfen, zeigen und übernehmen |
+| `einfuegen.js` | Antwort der KI: eingefügten Text prüfen, zeigen und übernehmen |
 | `seite-geraete.js` | Geräte und Übungen, Standorte und Training ohne Geräte |
 | `seite-planer.js` | Fragen vor dem neuen Plan, Zeitlimit und Training kürzen. Gerechnet wird in planer.js |
 | `pausenuhr.js` | Satzpause, Uhr für Übungen auf Zeit, Töne und die feste Leiste unten im Training |
@@ -57,7 +57,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `kalorien.js` | Verbrauch, Ziele, Phasenwechsel und Wochen-Check-in |
 | `etappen.js` | Etappenziele auf dem Weg zum Wunschgewicht |
 | `jung.js` | Eigene Regeln unter 18 Jahren |
-| `auswaerts.js` | Auswärts essen schätzen, mit und ohne Claude |
+| `auswaerts.js` | Auswärts essen schätzen, mit und ohne KI |
 | `aktiv.js` | Aktivitäten, Cardio und Serien am Stück |
 | `planer.js` | Trainingsplan nach Wunsch, auch mit Zeitlimit und ohne Geräte |
 | `dauer.js` | Wie lange ein Training dauert, eigenes Tempo |
@@ -80,7 +80,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `postfach.js`, `server/worker.js` | Freunde von selbst aktualisieren: Verschlüsselung auf dem Handy und der kleine Server dazu |
 | `qr.js` | Zeichnet den QR-Code |
 | `vorlagen.js` | Startplan, häufige Lebensmittel, Mahlzeiten für den Essensplan |
-| `coach.js` | Texte für Claude |
+| `coach.js` | Texte für die KI |
 | `style.css` | Aussehen |
 
 Nach jeder Änderung die `VERSION` an zwei Stellen hochzählen: in `app.js` und in `sw.js`, zum Beispiel auf `2.9.1` und `training-2.9.1`. Erst dann holt sich das Handy die neuen Dateien und zeigt „Eine neue Version ist da“. Die Einträge bleiben dabei erhalten.
