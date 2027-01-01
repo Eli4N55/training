@@ -41,6 +41,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `seite-krafttest.js` | Krafttest im laufenden Training. Gerechnet wird in krafttest.js |
 | `seite-training.js` | Laufendes Training: Sätze, Supersatz und Wischen |
 | `seite-abschluss.js` | Training beenden, Zusammenfassung, Bild zum Teilen und gespeicherte Trainings ändern |
+| `seite-wechsel.js` | Übung wechseln, verschieben und als Supersatz verbinden |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
