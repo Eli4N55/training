@@ -522,6 +522,8 @@ Object.assign(A, {
         ['kgVor', 30, 300, 'dein Gewicht vor der Schwangerschaft'],
       ].find(([k, a, b]) => p[k] != null && !(p[k] >= a && p[k] <= b));
     if (falsch) return toast(`Prüf ${falsch[3]}.`);
+    if (p.alter < 18 && !(p.cm && p.kg))
+      return toast('Unter 18 braucht die App deine Größe und dein Gewicht, damit dein Ziel nicht zu niedrig ist.');
     if (!z || MAKRO.some(k => !(z[k] >= 0)) || !(z.kcal > 0 && z.kcal <= 8000))
       return toast('Trag Kalorien und Nährstoffe als Zahlen ein.');
     // Auch von Hand nie unter das Minimum und unter 18 kein Defizit

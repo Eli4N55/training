@@ -125,7 +125,8 @@ export function wieBisher(alt, kcal, kg, modus, jeKg = MODI[modus].eiweiss) {
 // Darunter leiden auf Dauer Hormone, Knochen und Abwehr. Das sind Richtwerte, eine scharfe Grenze gibt es nicht (IOC 2023, Relative Energy Deficiency in Sport).
 export const ENERGIE = { w: 30, m: 25 };
 const schlank = p => p.kg / (p.cm / 100) ** 2 < 25 || p.kfa > 3 && p.kfa < kfaNormal(p.g, p.alter)[1], bedarf = p => ENERGIE[p.g === 'w' ? 'w' : 'm'] * p.kg * (1 - (p.kfa > 3 && p.kfa < 60 ? p.kfa : kfaFormel(p) ?? 25) / 100);
-export const mindestens = p => { const t = p && umsatzTeile(p), fest = p?.g === 'w' ? 1200 : 1500; return t && (t.jung || istBaby(p)) ? r10(t.umsatz * 0.9) : t && schlank(p) ? Math.max(fest, r10(bedarf(p) + t.training)) : fest; };
+// Unter 18 ohne Größe oder Gewicht gilt der Richtwert der DGE für 15 bis 18 Jahre mit wenig Bewegung, nicht das Minimum für Erwachsene.
+export const mindestens = p => { const t = p && umsatzTeile(p), fest = p?.alter < 18 ? p.g === 'w' ? 2000 : 2600 : p?.g === 'w' ? 1200 : 1500; return t && (t.jung || istBaby(p)) ? r10(t.umsatz * 0.9) : t && schlank(p) ? Math.max(fest, r10(bedarf(p) + t.training)) : fest; };
 // So viele kcal vom Sport neben dem Krafttraining dürfen an einem Tag ungegessen bleiben, ohne dass es für den Körper knapp wird. Mit Reserven am Körper und unter 18 rechnet nur der übliche Anteil.
 export const sportFrei = (p, kcal) => { const t = p && umsatzTeile(p); return !t || t.jung || istBaby(p) || !(kcal > 0) || !schlank(p) ? Infinity : Math.max(0, kcal - bedarf(p) - t.training); };
 export function neuesZiel({ v, modus, kg, cm, alter, altes, person, frei = false }) {
