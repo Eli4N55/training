@@ -29,19 +29,20 @@ import * as O from './standort.js';
 import * as RB from './rueckblick.js';
 import * as MA from './mahlzeit.js';
 import { iso, fmt, zahl, $, $$, esc, neuId, sym, mehrzahl, tonnen, lichtAn, LEER, S, V, A, BL, TABS, I, W, H } from './zustand.js';
-import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, ortW, ortRaum, UM, BLS, uebungenNeu, vorbild, U, finde, alleW, da, sichere, sichereW, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, frage, kgJetzt, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, jugend, ohneKcal, planAlter, alterAnwenden } from './daten.js';
+import { STAMM, orteDa, orteAn, ortJetzt, ortHeisst, ortW, ortRaum, UM, BLS, uebungenNeu, vorbild, U, alleW, da, sichere, sichereW, loesche, spaeter, aktivBald, uebernimm, pausenNeu, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, frage, kgJetzt, momentumMerken, bisherige, ortVerteilung, ortFertig, ortKnopf, jugend, ohneKcal, planAlter } from './daten.js';
 import { punkt, escN, breite, inselSeite, leisteOben, einstKnopf, segment, chip, feld, zahlfeld, klappe, was, wasSs, muskelText, ohneRir, uhrzeit, satzText, uebZeile, MZ, mzJetzt, baby, WAHLTON, figurTon, fbild, figurBilder, filmStart, koerperKlein, figurArt, monatPlus, farbNamen, regionVon, prozent, liste, zeileKnopf, stackKnopf, stellZeile, jungUeb } from './bausteine.js';
 import { wochenstand, naechstes, sachtPeak, folgeSicht, engName, phaseAm, reserveKlar, akku, reserveText, phasenMarke, staerke, vorschlagFuer, wbVon, vorgabe, soHeute, vorKey, BEREICHE, bereiche, mitBereich, bereichStand, meinBereich, bereichAuf, bereichWahl, satzWahl, stufen, leichteWoche, satzZahl, modusAm, sollMerken, dauer, filtere, neueUebung, ortPlan, ortUebung, aufwaermZeile, rekorde, tagIds, planStand, vorabVon, vorabMit, vorabAnders, startTag, istVorab, planTag, aktivNeu, ktEin, ktDa, ktRein, mitPaar, satzMit, ersatzPlan, alsErsatz, tempoAus, tempoJetzt, mitMinuten, dauerVon, dauerText, ssDarf, zeitStand, ssName, ssTag, ssKlasse, ssMarke, ssPlanChip, zielRir, satzRir, knapp, KNAPP, feldWert, nachgeregelt, live, fokusAn, pausenSetzen, nurKoerper, stufeFuer } from './vorschlag.js';
-import { mKontext, momentumJetzt, checkFaellig, abgelehnt, empfehlung, aktivStand, tagesSumme, aktAm, gut, grundZiel, krankPlus, zielAm, aktZeile, bonusText, serien, serienTafel, flammeNeu, tellerSumme, essenLaden, ichFalsch, ichOk, supplJung } from './tageswerte.js';
+import { mKontext, momentumJetzt, checkFaellig, abgelehnt, empfehlung, aktivStand, tagesSumme, aktAm, gut, grundZiel, krankPlus, zielAm, aktZeile, bonusText, serien, serienTafel, flammeNeu, essenLaden, ichOk, supplJung } from './tageswerte.js';
 import { mitOrtFrage, ortWechsel, zeichne, blatt, oeffne, zu, alleZu, neuzeichnen, hinweisWeg, planSpeichern, ortZurueck, ruhig, rettung } from './zeichnen.js';
-import { kfaKnopf, kfaFehlt, etappeKurz, etAngebot, etappenTafel, etJung, etVorschau, gewichtSetzen, persNeu, zahlPers } from './seite-koerper.js';
+import { kfaKnopf, kfaFehlt, etappeKurz, etAngebot, etappenTafel, etJung, etVorschau, persNeu, zahlPers } from './seite-koerper.js';
 import { zuVieleTage, jungPlan, jungBand, jungWarum, alterTafel } from './seite-jung.js';
 import { vEssen, naechsteVorgabe, setzeModus } from './seite-kalorien.js';
-import { waehleListe, gescannt, kameraStopp, alsEintrag, tabellenWert, jeText } from './lebensmittel.js';
+import { waehleListe, gescannt, kameraStopp, alsEintrag, jeText } from './lebensmittel.js';
 import { halbTafel, kalorien, essen, letzteMz, tagebuch, essensplanAnsicht } from './seite-essen.js';
 import { supplLage, supplBild, supplTafel, supplSpaeter, supplSichern, supplEigenes } from './seite-suppl.js';
 import { coach } from './seite-coach.js';
-import { awTeller, awSpanne, awMerk, awNeu, awImp, tellerEintragen, rezWeg, mzabStand } from './seite-rezepte.js';
+import { awNeu, rezWeg, mzabStand } from './seite-rezepte.js';
+import { ichMerken } from './einfuegen.js';
 
 const VERSION = '3.2.9'; V.version = VERSION;
 
@@ -762,78 +763,13 @@ Object.assign(BL, {
     return { t: u.name, r: `${spannenChips()}${p.length ? `<p><span class="gross">${fmt(p.at(-1).v, 1)}</span> <span class="leise">${e === 'kg' ? 'kg geschätztes Maximum' : u.ohne && e === 'Wdh.' ? 'Wiederholungen bis zum Limit, geschätzt' : e}${a == null ? '' : `, ${u.ohne && e === 'Wdh.' ? (d => `${d > 0 ? '+' : ''}${fmt(d, 1)}`)(p.at(-1).v - p[0].v) : prozentFarbig(a)}`}</span></p>${e === 'kg' ? '<p class="leise klein">So viel würdest du wohl genau einmal schaffen. Gerechnet aus deinem besten Satz.' + (L.MITKOERPER.includes(u.art) ? ' Dein Körpergewicht ist mitgerechnet.' : '') + '</p>' : ''}${p.length > 1 ? B.linie('kraft', p.map(x => ({ d: x.d, v: x.v, t: satzText(u, x.satz) })), { b: breite(), farbe: B.regionFarbe(regionVon(u)), einheit: e }) : '<p class="leise" style="margin-top:12px">Ab dem zweiten Eintrag siehst du hier eine Kurve.</p>'}
       <ul class="liste block">${[...alle].reverse().slice(0, 60).map(x => `<li class="r"><span class="t"><b class="wann">${L.langDatum(x.d)}</b>${x.leicht ? ` <span class="marke" style="display:inline">${x.ein ? 'Wiedereinstieg' : x.schon ? 'Geschont' : 'Deload'}</span>` : ''}${x.start ? '<span>Startwert</span>' : `<span>${x.saetze.map(s => satzText(u, s)).join(', ')}</span>`}</span><span class="w">${fmt(x.v, 1)}<small>${e}</small></span></li>`).join('')}</ul>` : `<p>${alle.length ? 'In diesem Zeitraum gibt es nur leichte Trainings. Deload, Wiedereinstieg und Trainings, bei denen du müde warst oder Muskelkater hattest, zählen für die Kurve nicht.' : u.art === 'hilfe' && !S.kg.length ? 'Dafür braucht die App dein Körpergewicht.' : 'In diesem Zeitraum gibt es keine Einträge.'}</p>`}` };
   },
-  einfuegen: p => ({ t: 'Antwort einfügen', r: `<div class="stapel"><button class="knopf" data-a="ablage">Aus der Zwischenablage einfügen</button><label class="feld"><span>Oder hier hineinkopieren</span><textarea data-i="antwort" rows="8" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false">${esc(p.text || '')}</textarea></label>${p.fehler ? `<div class="hinweis warn">${esc(p.fehler)}</div>` : ''}</div>`, f: '<button class="knopf zwei" data-a="pruefen">Text prüfen</button>' }),
-  vorschau: () => vorschau(V.imp),
 });
 
 /* ---------- Vorschau für eingefügte Daten ---------- */
-function vorschau(m) {
-  const d = m.d;
-  if (m.typ === 'trainingsplan') return { t: 'Neuer Trainingsplan', r: `${d.tage.map(t => `<section style="margin-bottom:22px"><h2>${esc(t.name)}</h2><p class="leise">${L.TAGE[t.wtag]}${dauerText(t.ueb, ', ')}</p><ul class="uebersicht" style="margin-top:8px">${t.ueb.map((p, i) => `<li class="${ssKlasse(t.ueb, i)}"><span>${ssMarke(t.ueb, i)}${esc(p.id ? U(p.id).name : p.name)}${p.id ? '' : ' <span class="marke">neu</span>'}</span><span class="z">${p.s} × ${p.von}–${p.bis}</span></li>`).join('')}</ul></section>`).join('')}<p class="leise">Der Plan ersetzt deinen bisherigen. Deine Trainings bleiben erhalten.</p>`, f: '<button class="knopf" data-a="imp-ok">Plan übernehmen</button>' };
-  if (m.typ === 'essensplan') return { t: 'Neuer Essensplan', r: `${d.map((t, i) => { const s = L.addiere(t.flatMap(x => x.t.map(z => L.naehr(z.p, z.g)))); return t.length ? `<section style="margin-bottom:18px"><div class="zeile"><h3>${L.TAGE[i]}</h3><span class="z leise">${fmt(s.kcal)} kcal, ${fmt(s.e)} g Eiweiß</span></div><p class="leise">${t.map(x => esc(x.n)).join(', ')}</p></section>` : ''; }).join('')}<p class="leise">Die Summen rechnet die App selbst nach. Nährwerte kommen aus der Lebensmittelliste, wenn die Zutat dort eindeutig ist.</p>`, f: '<button class="knopf" data-a="imp-ok">Essensplan übernehmen</button>' };
-  if (m.typ === 'teller') { const s = L.addiere(d.map(z => L.naehr(z.tab && z.bls ? z.bls.p : z.p, z.g))); return { t: 'Teller prüfen', r: `<p class="leise" style="margin-bottom:10px">Passe die Gramm an, wenn etwas nicht stimmt.</p>${m.weg ? `<div class="hinweis warn" style="margin-bottom:10px">${mehrzahl(m.weg, 'Zutat war', 'Zutaten waren')} unvollständig und ${m.weg === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : ''}<ul class="liste">${d.map((z, i) => `<li style="padding:12px 0"><div class="zeile"><span>${esc(z.n)}${z.un ? ' <i class="marke fok">unsicher</i>' : ''}</span><input data-i="tellerg" data-n="${i}" class="z" style="width:84px;height:44px;text-align:right;background:var(--eisen2);border:0;border-radius:9px;padding:0 10px;font-size:20px" inputmode="decimal" value="${String(z.g).replace('.', ',')}" aria-label="Gramm ${esc(z.n)}"><span class="leise">g</span></div>${z.bls ? `<div class="chips um tchips" style="margin-top:8px">${chip('tellertab', i, `Tabelle: ${esc(z.bls.n)}, ${fmt(z.bls.p.kcal)} kcal`, z.tab, 'data-t="1"')}${z.p ? chip('tellertab', i, `Claude: ${fmt(z.p.kcal)} kcal`, !z.tab, 'data-t=""') : ''}</div>` : `<p class="leise klein">${z.of ? 'Offizielle Werte, sagt Claude' : 'Nährwerte von Claude geschätzt'}</p>`}</li>`).join('')}</ul><div class="vier" style="margin:18px 0" id="tellersumme">${tellerSumme(s)}</div><div id="awspanne">${awSpanne(awTeller(m))}</div><div class="chips um">${Object.entries(MZ).map(([k, t]) => chip('impmz', k, t, m.mz === k)).join('')}</div>${awMerk(m, m.name, d.length > 1)}`, f: '<button class="knopf" data-a="imp-ok">Alles eintragen</button>' }; }
-  const sz = d.trainings.reduce((a, t) => a + t.ueb.reduce((b, u) => b + u.saetze.length, 0), 0), da0 = d.trainings.map(t => t.datum).sort();
-  return { t: 'Alte Daten prüfen', r: `<p><span class="gross">${d.trainings.length}</span> <span class="leise">${d.trainings.length === 1 ? 'Training' : 'Trainings'} mit ${sz} Sätzen${da0.length ? `, ${L.tagMonat(da0[0])}${da0[0].slice(0, 4)} bis ${L.tagMonat(da0.at(-1))}${da0.at(-1).slice(0, 4)}` : ''}</span></p><p style="margin-top:8px">${mehrzahl(d.gewicht.length, 'Eintrag', 'Einträge')} zum Körpergewicht.</p>${d.weg ? `<div class="hinweis warn" style="margin-top:12px">${mehrzahl(d.weg, 'Angabe war', 'Angaben waren')} unvollständig oder unmöglich und ${d.weg === 1 ? 'fehlt' : 'fehlen'} hier.</div>` : ''}${m.unklar ? `<div class="hinweis warn" style="margin-top:12px">Der erste Satz ist als <b>${esc(m.unklar)}</b> gelesen. Stimmt das nicht, trenn die Spalten mit Semikolon statt Komma und füg die Tabelle neu ein.</div>` : ''}
-    ${d.neu.length ? `<section class="block"><h2>Unbekannte Übungen</h2><p class="leise" style="margin-bottom:10px">Ordne sie einem Gerät zu oder lass sie neu anlegen.</p>${d.neu.map((n, i) => `<label class="feld" style="margin-bottom:12px"><span>${esc(n)}</span><select data-i="zuordnen" data-n="${i}"><option value="">Neu anlegen</option>${Object.entries(GRUPPEN).map(([g, t]) => { const l = [...UM.values()].filter(u => u.gruppe === g); return l.length ? `<optgroup label="${t}">${l.map(u => `<option value="${u.id}" ${m.karte[n] === u.id ? 'selected' : ''}>${esc(u.name)}</option>`).join('')}</optgroup>` : ''; }).join('')}</select></label>`).join('')}</section>` : ''}
-    <section class="block"><h2>Trainings</h2><ul class="uebersicht">${d.trainings.slice(0, 40).map(t => `<li><span>${L.tagMonat(t.datum)}${t.datum.slice(0, 4)} ${esc(t.name)}</span><span class="z">${t.ueb.reduce((a, u) => a + u.saetze.length, 0)} Sätze</span></li>`).join('')}</ul></section>`, f: '<button class="knopf" data-a="imp-ok">Daten übernehmen</button>' };
-}
-
 document.addEventListener('touchstart', () => {}, { passive: true }); // Erst damit zeigt Safari auf dem iPhone gedrückte Knöpfe (:active)
 
 /* ==================== Zeichnen ==================== */
 Object.assign(TABS, { heute: ['Heute', 'hantel', heute], plan: ['Plan', 'kalender', planAnsicht], essen: ['Essen', 'besteck', essen], verlauf: ['Verlauf', 'verlauf', verlaufAnsicht], coach: ['Coach', 'blase', coach] });
-
-/* ==================== Eingefügten Text prüfen und übernehmen ==================== */
-async function pruefe(text) {
-  const p = V.blatt.at(-1), nein = t => { p.text = text; p.fehler = t; blatt(); };
-  const antwort = AW.ohneAuftrag(text); if (antwort !== text && !antwort.includes('{')) return nein('Das ist noch dein Text für Claude. Füg ihn in der Claude-App ein und kopier dann die Antwort.');
-  let o = L.jsonAusText(antwort); if (Array.isArray(o)) o = o.length && o[0]?.datum ? { trainings: o } : { tage: o };
-  if (!o) o = L.csvAltdaten(text);
-  if (!o) return nein(!text.trim() ? 'Das Feld ist noch leer.' : /"(zutaten|tage|trainings)"/.test(antwort) ? 'Der Datenblock ist beschädigt oder abgeschnitten. Kopiere die ganze Antwort von Claude noch einmal.' : `Darin steckt kein Datenblock. ${antwort.includes('?') ? 'Hat Claude etwas gefragt? Antworte dort kurz und kopier dann die neue Antwort.' : 'Kopiere die ganze Antwort von Claude, auch den grauen Kasten.'}`);
-  const typ = o.typ || (o.trainings || o.gewicht ? 'altdaten' : o.zutaten ? 'teller' : o.tage?.[0]?.uebungen ? 'trainingsplan' : o.tage ? 'essensplan' : '');
-  if (typ === 'trainingsplan') { const d = L.lesePlan(o, finde, id => U(id).art === 'cardio'); if (!d.tage.length) return nein('Im Datenblock steht kein Training.'); V.imp = { typ, d }; }
-  else if (typ === 'altdaten') { const d = L.leseAltdaten(o, finde); if (!d.trainings.length && !d.gewicht.length) return nein('Im Datenblock stehen keine lesbaren Trainings oder Gewichte.'); V.imp = { typ, d, karte: Object.create(null), unklar: o.unklar }; }
-  else if (typ === 'teller' || typ === 'essensplan') {
-    await essenLaden(); if (!BLS.size) return nein('Die Lebensmittelliste fehlt noch. Öffne die App einmal mit Internet.');
-    if (typ === 'teller') { const d = L.leseZutaten(o.zutaten).map(z => { const b = tabellenWert(z); return { ...z, bls: b, tab: !!b && !(z.et && z.p) && !(o.name && z.p && Math.abs(b.p.kcal - z.p.kcal) > z.p.kcal * AW.NAH) }; }).filter(z => z.p || z.bls); if (!d.length) return nein('Im Datenblock stehen keine Zutaten.'); V.imp = { typ, d, ...awImp(o, d) }; }
-    else { const d = L.leseEssensplan(o); if (!d) return nein('Im Datenblock steht kein Essensplan.'); d.forEach(t => t.forEach(m => { m.t = m.t.map(z => { const b = tabellenWert(z); return { n: z.n, g: z.g, p: b?.p || z.p, ...(b ? { c: b.c } : {}) }; }).filter(z => z.p); })); V.imp = { typ, d }; }
-  } else return nein('Diesen Datenblock kennt die App nicht.');
-  p.text = text; p.fehler = ''; oeffne('vorschau');
-}
-function eigeneUebung(name, art = 'ges') {
-  const u = { id: `ei-${neuId()}`, name, gruppe: 'ei', art, prim: [], sek: [], schritt: 2.5, von: 8, bis: 12, pause: 120, hinweis: '' };
-  S.ueig.push(u); uebungenNeu(); return u.id;
-}
-async function uebernehmen() {
-  const { typ, d, karte = {} } = V.imp;
-  if (typ === 'trainingsplan') {
-    const alt = S.plan, versch = S.versch, neu = Object.create(null), id = p => p.id || (neu[p.name] ||= eigeneUebung(p.name));
-    S.plan = { tage: tagIds(d.tage.map(t => { const ueb = t.ueb.map(p => ({ id: id(p), s: p.s, von: p.von, bis: p.bis, p: p.p, ...SS.mit(p) })), r = { o: 0, u: 0 }; ueb.forEach(p => { const g = regionVon(U(p.id)); if (g in r) r[g] += p.s; }); return { name: t.name, region: r.o > r.u * 2 ? 'o' : r.u > r.o * 2 ? 'u' : 'g', wtag: t.wtag, ueb }; })), seit: iso() }; S.versch = {}; alterAnwenden(false);
-    await Promise.all([sichere('plan'), sichere('versch'), sichere('ueig')]); alleZu(); V.tab = 'plan'; V.plan = 'wochenplan'; zeichne(true); toast('Neuer Plan übernommen', () => { S.plan = alt; S.versch = versch; sichere('plan'); sichere('versch'); zeichne(); }); return;
-  }
-  if (typ === 'essensplan') { const alt = S.eplan; S.eplan = { art: 'claude', tage: d }; await sichere('eplan'); alleZu(); V.tab = 'essen'; V.essen = 'plan'; zeichne(true); toast('Essensplan übernommen', alt && (() => { S.eplan = alt; sichere('eplan'); zeichne(); })); return; }
-  if (typ === 'teller') return tellerEintragen(V.imp);
-  const neu = Object.create(null), map = u => u.id || karte[u.name] || (neu[u.name] ||= eigeneUebung(u.name)), zaehler = {}, paare = [], zahlen = l => JSON.stringify(l.map(u => u.saetze.map(s => [s.kg, s.w])));
-  let trainings = d.trainings.map(t => ({ ...t, id: `alt-${t.datum}-${zaehler[t.datum] = (zaehler[t.datum] || 0) + 1}` })), gewicht = d.gewicht;
-  // Steht an einem Tag schon etwas anderes, entscheidet der Mensch. Von selbst wird nichts ersetzt.
-  const tAnders = t => S.w.has(t.id) && zahlen(S.w.get(t.id).ueb) !== zahlen(t.ueb), gAnders = g => S.kg.some(x => x.d === g.d && x.kg !== g.kg), nt = trainings.filter(tAnders).length, ng = gewicht.filter(gAnders).length;
-  if (nt + ng) {
-    const a = await frage('Da steht schon etwas', `${[nt && mehrzahl(nt, 'Training', 'Trainings'), ng && mehrzahl(ng, 'Gewicht', 'Gewichte')].filter(Boolean).join(' und ')} ${nt + ng === 1 ? 'hat' : 'haben'} am selben Tag in der App andere Zahlen. Was soll gelten?`, 'Das Neue', '', 'Was schon da ist'); if (!a) return;
-    if (a === 'zwei') { trainings = trainings.filter(t => !tAnders(t)); gewicht = gewicht.filter(g => !gAnders(g)); }
-  }
-  for (const t of trainings) {
-    const { id } = t, st = L.vonIso(t.datum).getTime();
-    const r = { o: 0, u: 0 }, ueb = t.ueb.map(u => ({ id: map(u), saetze: u.saetze.map(s => ({ ...s })) })); ueb.forEach(e => { const g = regionVon(U(e.id)); if (g in r) r[g] += e.saetze.length; });
-    const w = { id, tag: null, name: t.name, region: r.o > r.u * 2 ? 'o' : r.u > r.o * 2 ? 'u' : 'g', datum: t.datum, start: st, ende: st + 36e5, alt: true, ueb }; S.w.set(id, w); paare.push(DB.schreibe(`w:${id}`, w));
-  }
-  for (const g of gewicht) gewichtSetzen(g.d, g.kg);
-  try { await Promise.all(paare); } catch (e) { console.error(e); return toast('Speichern hat nicht geklappt. Versuch es noch einmal.'); }
-  await Promise.all([sichere('kg'), sichere('ueig')]); alleZu(); V.tab = 'verlauf'; V.verlauf = trainings.length ? 'kraft' : 'gewicht'; V.spanne = '1j'; zeichne(true); toast(`${mehrzahl(trainings.length, 'Training', 'Trainings')} übernommen`);
-}
-function ichMerken() {
-  const { g, alter, cm, kg } = V.pl?.ich || {}; if (ichFalsch() || ![g, alter, cm, kg].some(x => x != null)) return;
-  S.einst.person = { ...S.einst.person, ...Object.fromEntries(Object.entries({ g, alter, cm, ...(V.pl.schritte ? { schritte: Number(V.pl.schritte) } : {}), ...(V.pl.ich.bauch > 40 ? { bauch: V.pl.ich.bauch, bauchD: iso() } : {}) }).filter(([, x]) => x != null)) }; if (alter) delete S.einst.person.alterD; sichere('einst'); if (kg) { gewichtSetzen(iso(), kg); sichere('kg'); } alterAnwenden();
-}
 
 /* ==================== Sicherung ==================== */
 async function sichern() {
@@ -1182,11 +1118,6 @@ Object.assign(A, {
   bearbeiten: async ({ id, n }) => { if (S.aktiv && !await frage('Es läuft gerade ein Training', `${S.aktiv.name} wird verworfen, wenn du ein altes bearbeitest.`, 'Bearbeiten')) return; const w = structuredClone(S.w.get(id)); S.aktiv = { ...alsAktiv(w), bearb: true, endeAlt: w.ende, ende: undefined }; V.training = true; V.offen = Number(n) || 0; V.timer = V.satz = V.zu = V.gestoppt = null; V.fauf = false; sichere('aktiv'); alleZu(); zeichne(true); },
   'training-weg': ({ id }) => { const w = S.w.get(id); S.w.delete(id); momentumMerken(null); loesche(`w:${id}`); alleZu(); zeichne(); toast('Training gelöscht', () => { sichereW(w); zeichne(); }); },
   kraft: ({ id }) => oeffne('kraft', { id }),
-  ablage: async () => { try { const t = await navigator.clipboard.readText(); V.blatt.at(-1).text = t; pruefe(t); } catch { toast('Halte den Finger ins Textfeld und tippe auf Einfügen.'); } },
-  pruefen: () => pruefe($('[data-i=antwort]').value),
-  tellertab: ({ w, t }) => { V.imp.d[w].tab = !!t; blatt(); },
-  impmz: ({ w }) => { V.imp.mz = w; blatt(); },
-  'imp-ok': uebernehmen,
   neuladen: () => location.reload(),
   version: versionSuchen,
   ansehen: () => { DB.nurLesen(); V.nur = true; V.not = false; uebernimm(new Map()); zeichne(true); essenLaden(); toast('Nur zum Ansehen: Was du jetzt einträgst, wird nicht gespeichert.'); },
@@ -1219,8 +1150,6 @@ Object.assign(I, {
   etwas: (v, { k }) => { V.et[k] = zahlPers(v, k); $('#etvor').innerHTML = etVorschau(); $('#etrest').hidden = etJung(); $('[data-a=etappe-ok]').textContent = etJung() ? 'Schließen' : 'Speichern'; },
   unotiz: (v, { id }) => { if (v.trim()) S.unotiz[id] = v; else delete S.unotiz[id]; clearTimeout(notizUhr); notizUhr = setTimeout(() => sichere('unotiz'), 400); },
   uneu: (v, { k }) => { V.uneu[k] = v; },
-  tellerg: (v, { n }) => { const z = zahl(v), d = V.imp.d; d[n].g = z >= 0 ? z : 0; $('#tellersumme').innerHTML = tellerSumme(L.addiere(d.map(y => L.naehr(y.tab && y.bls ? y.bls.p : y.p, y.g)))); $('#awspanne').innerHTML = awSpanne(awTeller(V.imp)); },
-  antwort: v => { V.blatt.at(-1).text = v; },
 });
 
 Object.assign(W, {
@@ -1238,7 +1167,6 @@ Object.assign(W, {
   ton: el => { S.einst.ton = el.checked; sichere('einst'); },
   wach: el => { S.einst.wach = el.checked; sichere('einst'); wachbleiben(); },
   einspielen: el => { const f = el.files[0]; el.value = ''; if (f) einspielen(f); },
-  zuordnen: el => { V.imp.karte[V.imp.d.neu[el.dataset.n]] = el.value; },
 });
 
 /* ==================== Krafttest ==================== */
