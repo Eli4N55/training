@@ -22,6 +22,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `vorschlag.js` | Was heute dran ist: Wochenphase, Plan für ein Training, Vorschläge und Dauer. Gerechnet wird in steigerung.js und dauer.js |
 | `tageswerte.js` | Werte für einen Tag: gegessen, Ziel, Aktivitäten, Serien und Momentum |
 | `zeichnen.js` | Baut die Seite und die Blätter auf, öffnet und schließt sie |
+| `seite-koerper.js` | Gewicht, Körperfett, Aktivitäten und Etappen auf dem Weg zum Wunschgewicht |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
