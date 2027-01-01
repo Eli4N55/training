@@ -32,6 +32,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `seite-rezepte.js` | Rezepte, eigene Zeiten für Mahlzeiten und auswärts essen |
 | `einfuegen.js` | Antwort von Claude: eingefügten Text prüfen, zeigen und übernehmen |
 | `seite-geraete.js` | Geräte und Übungen, Standorte und Training ohne Geräte |
+| `seite-planer.js` | Fragen vor dem neuen Plan, Zeitlimit und Training kürzen. Gerechnet wird in planer.js |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
