@@ -15,6 +15,8 @@ export function zurueckTaste({ tiefe, schritt, flaechen }) {
     if (soll < da()) { weg = performance.now(); history.go(soll - da()); } else for (let i = da(); i < soll;) history.pushState({ tiefe: ++i }, '');
   };
   addEventListener('popstate', () => {
+    // Ein Link mit # in die offene App meldet sich auch hier, ist aber kein „Zurück“. Sein Eintrag bekommt die Tiefe von jetzt.
+    if (!history.state && location.hash) { history.replaceState({ tiefe: tiefe() }, ''); return; }
     if (weg) weg = 0; else for (let t = tiefe(); t > da();) { schritt(); const n = tiefe(); if (n >= t) break; t = n; }
     abgleich();
   });

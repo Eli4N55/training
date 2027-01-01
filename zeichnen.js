@@ -148,12 +148,19 @@ export const oeffne = (typ, p = {}) => {
 export const zu = (n = 1) => {
   V.blatt.splice(-n);
   blatt(true);
+  // Erst danach: Manche Aktion speichert noch oder öffnet gleich das nächste Blatt
+  if (!V.blatt.length) setTimeout(nachBlatt);
 };
+// Was warten musste, solange ein Blatt offen war: der Stand aus einem anderen Fenster und der Link eines Freundes
+function nachBlatt() {
+  if (V.blatt.length) return;
+  H.nachladen();
+  H.linkZeigen();
+}
 export const alleZu = () => {
   V.blatt = [];
   blatt();
-  H.nachladen();
-  H.linkZeigen();
+  nachBlatt();
 };
 export const neuzeichnen = () => {
   zeichne();

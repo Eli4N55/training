@@ -4,11 +4,23 @@ import * as G from './geraet.js';
 import * as B from './bild.js';
 import { runterwischen } from './wischen.js';
 import { iso, $, $$, sym, S, V, TABS, A, I, W, BL, H } from './zustand.js';
-import { alleW, sichere, spaeter, uebernimm, zuruecknehmen, rueckgaengigWeg, toastWeg, toastNeu, toast, jugend } from './daten.js';
+import {
+  alleW,
+  sichere,
+  spaeter,
+  uebernimm,
+  eintraegeNeu,
+  zuruecknehmen,
+  rueckgaengigWeg,
+  toastWeg,
+  toastNeu,
+  toast,
+  jugend,
+} from './daten.js';
 import { inselSeite, figurBilder } from './bausteine.js';
 import { fokusAn } from './vorschlag.js';
 import { essenLaden } from './tageswerte.js';
-import { zeichne, blatt, oeffne, zu, neuzeichnen, hinweisWeg, rettung } from './zeichnen.js';
+import { zeichne, blatt, oeffne, zu, alleZu, neuzeichnen, hinweisWeg, rettung } from './zeichnen.js';
 import './seite-koerper.js';
 import './seite-jung.js';
 import './seite-kalorien.js';
@@ -322,23 +334,50 @@ document.addEventListener('visibilitychange', () => {
     nachladen();
     pauseZeigen();
     wachbleiben();
-    if (tagJetzt !== iso()) {
-      tagJetzt = iso();
-      V.tag = V.etag = tagJetzt;
-      V.woche = L.montag(tagJetzt);
-      V.monat = tagJetzt.slice(0, 7);
-      V.pwt = L.wtag(tagJetzt);
-      neuzeichnen();
-    }
+    tagWechsel(true);
+    mitternacht();
   }
 });
+// Ein neuer Tag hat begonnen. Wer zurückkommt (alles), sieht überall heute. Bleibt die App über Mitternacht offen, wandert nur mit, was auf heute stand.
+function tagWechsel(alles) {
+  const alt = tagJetzt;
+  if (alt === iso()) return;
+  tagJetzt = iso();
+  const neu = (k, f) => {
+    if (alles || V[k] === f(alt)) V[k] = f(tagJetzt);
+  };
+  neu('tag', d => d);
+  neu('etag', d => d);
+  neu('woche', L.montag);
+  neu('monat', d => d.slice(0, 7));
+  neu('pwt', L.wtag);
+  if (V.menge && !V.menge.id && V.menge.d === alt) V.menge.d = tagJetzt;
+  zeichne();
+  if (V.blatt.length) blatt(['fcode', 'fdazu', 'scanner'].includes(V.blatt.at(-1).typ)); // Karte und Kamera starten nur mit true neu
+}
+let nachts;
+function mitternacht() {
+  clearTimeout(nachts);
+  if (document.hidden) return;
+  nachts = setTimeout(
+    () => {
+      if (!document.activeElement?.matches('input, textarea')) tagWechsel(); // Wer gerade tippt, wird nicht gestört. Dann wechselt der Tag beim nächsten Tipp.
+      mitternacht();
+    },
+    new Date().setHours(24, 0, 1, 0) - Date.now()
+  );
+}
+document.addEventListener('click', () => tagWechsel(), true);
 // Hat ein anderes Fenster gespeichert, hier neu laden. Sonst überschreibt dieses die Einträge mit seinem alten Stand
 let veraltet = false;
 const nachladen = async () => {
-  if (!veraltet || document.hidden || V.blatt.length || V.not) return;
-  veraltet = false;
+  if (!veraltet || document.hidden || V.not) return;
   try {
-    uebernimm(await DB.alles());
+    const m = await DB.alles();
+    if (V.blatt.length && eintraegeNeu(m)) return; // veraltet bleibt stehen, nach dem Schließen kommt der Rest
+    veraltet = false;
+    uebernimm(m);
+    if (V.blatt.length) alleZu();
     zeichne();
   } catch (e) {
     console.error(e);
@@ -489,6 +528,7 @@ async function los() {
     /* ohne Bestätigung */
   }
 }
+mitternacht();
 // Ein Link von einem Freund, siehe seite-freunde.js
 ausLink();
 addEventListener('hashchange', () => {

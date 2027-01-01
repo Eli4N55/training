@@ -223,6 +223,20 @@ export function uebernimm(m) {
   document.documentElement.dataset.farbe = S.einst.farbe;
   lichtAn(S.einst.licht || 'dunkel');
 }
+// Ein anderes Fenster hat gespeichert, hier ist aber noch ein Blatt offen: Essen, Trainings und Messwerte kommen sofort dazu, sonst überschreibt das Blatt sie. Der Rest folgt, wenn es zu ist.
+// Ergebnis false: Das laufende Training hat sich geändert, dann passt das offene Blatt nicht mehr.
+export function eintraegeNeu(m) {
+  const teil = p => [...m].filter(([k]) => k.startsWith(p)),
+    a = m.get('aktiv') || null,
+    anders = a?.id !== S.aktiv?.id || (a?.letzt || 0) > (S.aktiv?.letzt || 0);
+  if (anders && V.training && S.aktiv) return false;
+  if (anders) S.aktiv = a;
+  S.w = new Map(teil('w:').map(([, v]) => [v.id, v]));
+  S.f = new Map(teil('f:').map(([k, v]) => [k.slice(2), v]));
+  for (const k of ['kg', 'kfa', 'akt']) if (m.has(k)) S[k] = m.get(k);
+  mSpeicher = null;
+  return true;
+}
 // Hebt nur Pausen an, die noch auf dem früheren Vorgabewert stehen. Von Hand geänderte bleiben.
 export const pausenNeu = plan => ({
   ...plan,
