@@ -57,7 +57,7 @@ import {
 import { zeichne, blatt, oeffne, zu, planSpeichern } from './zeichnen.js';
 import { jungBand } from './seite-jung.js';
 import { geraete } from './seite-geraete.js';
-import { listeZuLang, zeitHinweis, zeitImBlatt } from './seite-planer.js';
+import { listeZuLang, zeitHinweis, zeitImBlatt, ruheGrenze } from './seite-planer.js';
 
 export const held = (art, id, text, unten) =>
   `<section class="held ${{ r: 'g' }[art] || art}">${id ? fbild(id, 'heldbild', '') : ''}<div class="heldtext">${text
@@ -339,7 +339,8 @@ export const alsAktiv = w => ({
     return { s: e.saetze.length, von: p?.von ?? u.von, bis: p?.bis ?? u.bis, p: u.pause, rir: w.rir, ...e };
   }),
 });
-export const endeVon = a => (a.letzt > a.start && Date.now() - a.letzt > 27e5 ? a.letzt + 6e4 : Date.now());
+// Hat jemand das Beenden vergessen, gilt der letzte Satz. Die Grenze ist dieselbe wie bei der Uhr im Kopf
+export const endeVon = a => (a.letzt > a.start && Date.now() - a.letzt > ruheGrenze(a) ? a.letzt + 6e4 : Date.now());
 function zyklusBand() {
   const z = S.zyk,
     ph = phaseAm(iso());

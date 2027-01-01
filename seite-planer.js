@@ -381,10 +381,11 @@ Object.assign(W, {
 
 /* ---------- Uhr im Kopf ---------- */
 // Wie lange schon und wie lange noch. Nach 45 Minuten ohne Satz hat wohl jemand das Beenden vergessen, dann steht hier nichts. Ist noch Cardio offen, zählt dessen Zeit dazu.
+export const ruheGrenze = a =>
+  27e5 + 6e4 * Math.max(0, ...a.ueb.flatMap(e => (U(e.id).art === 'cardio' ? e.saetze.map(s => (s.ok ? 0 : s.w || 0)) : [])));
 const uhrRuht = a => {
-  const jetzt = Date.now(),
-    lang = Math.max(0, ...(a?.ueb || []).flatMap(e => (U(e.id).art === 'cardio' ? e.saetze.map(s => (s.ok ? 0 : s.w || 0)) : [])));
-  return !a || a.nach || a.bearb || jetzt < a.start || jetzt - Math.max(a.start, a.letzt || 0) > 27e5 + lang * 6e4;
+  const jetzt = Date.now();
+  return !a || a.nach || a.bearb || jetzt < a.start || jetzt - Math.max(a.start, a.letzt || 0) > ruheGrenze(a);
 };
 export function laufText(a = S.aktiv) {
   if (uhrRuht(a)) return '';
