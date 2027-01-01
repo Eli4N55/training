@@ -15,6 +15,8 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 
 | Datei | Inhalt |
 | --- | --- |
+| `app.js` | Start, Leiste unten und was beim Tippen passiert |
+| `zustand.js` | Gemeinsamer Zustand: S wird gespeichert, V gilt nur für die Anzeige. Dazu kleine Helfer, die alle Seiten brauchen |
 | `uebungen.js` | Geräte und Übungen |
 | `erklaerung.js` | Ausführung, häufige Fehler und Atmung |
 | `posen.js`, `figur.js` | Bewegungen und Geräte der 3D-Figur, Zeichner |
