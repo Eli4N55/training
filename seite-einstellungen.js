@@ -302,16 +302,29 @@ async function standDazu(o) {
             )
           ];
   if (!wie) return;
+  const nur = V.nur;
   DB.nurLesen((V.nur = false));
-  let alt;
+  let alt,
+    geschrieben = false;
   try {
     alt = [...(await DB.alles())];
     const hier = alt.find(([n]) => n === 'freunde')?.[1];
     if (hier && !('freunde' in k))
       k.freunde = hier; // Ältere Sicherungen kennen noch keine Freunde. Dann bleiben die vom Handy.
     else if (hier && wie === 'alles') k.freunde = FR.einspielen(k.freunde, FR.vomHandy(hier));
-    if (wie === 'alles') await DB.ersetzeAlles(Object.entries(k));
-    else await DB.schreibeAlle(zusammen(k, o.art === 'uebernahme'));
+    else if (k.freunde) k.freunde = { ...k.freunde, gesendet: undefined }; // Was die Datei als gesendet kennt, kann auf dem Server inzwischen fehlen
+    if (wie === 'alles' && k.einst && /^\d{4}-\d\d-\d\d$/.test(o.datum))
+      k.einst = { ...k.einst, sicherung: o.datum < iso() ? o.datum : iso() };
+    const paare = wie === 'alles' ? Object.entries(k) : zusammen(k, o.art === 'uebernahme');
+    try {
+      await (wie === 'alles' ? DB.ersetzeAlles(paare) : DB.schreibeAlle(paare));
+      geschrieben = true;
+    } catch (e) {
+      // Es wird alles oder nichts geschrieben: Die Daten auf dem Handy sind noch da, es gibt nichts zurückzuholen
+      console.error(e);
+      DB.nurLesen((V.nur = nur));
+      return toast('Das Einspielen hat nicht geklappt. Ist der Handyspeicher voll? Auf deinem Handy ist alles wie vorher.');
+    }
     uebernimm(await DB.alles());
     momentumMerken(null);
     probe();
@@ -320,7 +333,7 @@ async function standDazu(o) {
     console.error(e);
     try {
       if (alt) {
-        await DB.ersetzeAlles(alt);
+        if (geschrieben) await DB.ersetzeAlles(alt);
         uebernimm(new Map(alt));
         momentumMerken(null);
       }
@@ -423,7 +436,9 @@ function zusammen(k, neuAn) {
     } // Das eigene Wunschgewicht gewinnt
     else if (n === 'soll') p.push([n, sollDazu(v, k)]);
     else if (n === 'suppl') p.push([n, SU.dazu(v, S.suppl)]);
-    else if (n === 'pausen') p.push([n, PS.pruefe(jeId(v, S.pausen))]);
+    else if (n === 'eplan') {
+      if (v?.tage && !S.eplan && jugend() !== 2) p.push([n, v]);
+    } else if (n === 'pausen') p.push([n, PS.pruefe(jeId(v, S.pausen))]);
     else if (n === 'gut') p.push([n, { ...v, ...S.gut }]);
     else if (n === 'halb') p.push([n, { ...v, ...S.halb }]);
     else if (n === 'uaus') p.push([n, [...new Set([...v, ...STAMM.uaus])]]);
@@ -457,9 +472,16 @@ Object.assign(A, {
       ))
     )
       return;
-    const fern = await abmelden();
+    const fern = await abmelden(),
+      nur = V.nur;
     DB.nurLesen((V.nur = false));
-    await DB.ersetzeAlles([]);
+    try {
+      await DB.ersetzeAlles([]);
+    } catch (e) {
+      console.error(e);
+      DB.nurLesen((V.nur = nur));
+      return toast('Löschen hat nicht geklappt, deine Daten sind noch da. Schließ die App ganz und versuch es noch einmal.');
+    }
     V.not = false;
     freundeNeu();
     uebernimm(new Map());
