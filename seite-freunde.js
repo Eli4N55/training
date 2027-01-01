@@ -2,7 +2,22 @@
 import * as L from './logik.js';
 import * as FR from './freunde.js';
 import { SERVER } from './postfach.js';
-import { ich, freund, jetztStand, speichern, holen, profil, neuesFachNehmen, stoerung, stumm } from './abgleich.js';
+import {
+  ich,
+  freund,
+  jetztStand,
+  speichern,
+  holen,
+  profil,
+  neuesFachNehmen,
+  melden,
+  stoerung,
+  stumm,
+  bizGeht,
+  bizAn,
+  bizepsGeben,
+  bizVon,
+} from './abgleich.js';
 import { kaertchen } from './kaertchen.js';
 import { qrBild } from './qr.js';
 import { ARTEN } from './uebungen.js';
@@ -16,9 +31,9 @@ import { zeichne, blatt, oeffne, zu, alleZu } from './zeichnen.js';
 const heisst = s => `<b class="fname">${esc(s.name)}</b>`;
 
 /* ---------- Bausteine ---------- */
-// Das Foto, das man selbst ausgesucht hat, geht vor. Dann das Profilbild, dann Emoji oder Anfangsbuchstabe in der Farbe.
+// Das Profilbild, sonst Emoji oder Anfangsbuchstabe in der Farbe.
 const kopf = s => {
-  const f = S.freunde.fotos[s.id] || s.bild;
+  const f = s.bild;
   return f
     ? `<img class="fkreis" src="${esc(f)}" alt="">`
     : `<i class="fkreis ${s.emoji ? 'emo' : ''}" style="--f:${FR.FARBEN[s.farbe] || FR.FARBEN[0]}" aria-hidden="true">${FR.EMOJIS[s.emoji] || esc([...(s.name || '?')][0].toUpperCase())}</i>`;
@@ -97,8 +112,23 @@ const entwurf = () =>
   (V.fneu ||= ich()
     ? { ...ich() }
     : { id: FR.neueId(), name: '', letztes: true, beste: false, emoji: 0, farbe: 0, fotoan: true, ...(SERVER ? { auto: true } : {}) });
+const bizeps = (s, gross) =>
+  !bizGeht(s)
+    ? ''
+    : gross
+      ? `<button class="knopf zwei fbizgross" data-a="fbizeps" data-id="${s.id}" aria-pressed="${bizAn(s)}"><i aria-hidden="true">💪</i>${bizAn(s) ? 'Bizeps gegeben' : 'Bizeps geben'}</button>`
+      : `<button class="fbiz" data-a="fbizeps" data-id="${s.id}" aria-pressed="${bizAn(s)}" aria-label="Bizeps für das letzte Training von ${esc(s.name)}"><i aria-hidden="true">💪</i></button>`;
 const zeile = s =>
-  `<li><button class="r freund" data-a="freund" data-id="${s.id}">${kopf(s)}<span class="t">${heisst(s)}<span>${vonBis(s.wochen[4])} ${wocheHeisst(s.mo)}</span>${punkte(s.wochen[4])}</span><span class="frechts">${flammeKlein(s)}<small class="leise">${L.relativ(iso(new Date(s.zeit)))}</small></span></button></li>`;
+  `<li class="${bizGeht(s) ? 'mitbiz' : ''}"><button class="r freund" data-a="freund" data-id="${s.id}">${kopf(s)}<span class="t">${heisst(s)}<span>${vonBis(s.wochen[4])} ${wocheHeisst(s.mo)}</span>${punkte(s.wochen[4])}</span><span class="frechts">${flammeKlein(s)}<small class="leise">${L.relativ(iso(new Date(s.zeit)))}</small></span></button>${bizeps(s)}</li>`;
+// Wer dem letzten eigenen Training einen Bizeps gegeben hat
+const gefeiertVon = s => {
+  const l = bizVon(s.gesamt).map(f => esc(f.name));
+  return l.length
+    ? `<p class="fgefeiert"><i aria-hidden="true">💪</i><span><b>${l.length > 3 ? `${l.slice(0, 2).join(', ')} und ${l.length - 2} weitere` : l.join(', ').replace(/, ([^,]*)$/, ' und $1')}</b> ${l.length > 1 ? 'feiern' : 'feiert'} dein letztes Training</span></p>`
+    : '';
+};
+// Ein Scan reicht, wenn beide automatisch teilen
+const beide = s => SERVER && !!s.fach;
 export function freundeSeite() {
   const oben = `<div class="kopf"><h1>Freunde</h1>${einstKnopf()}</div>`,
     l = FR.sortiert(S.freunde.l);
@@ -109,8 +139,8 @@ export function freundeSeite() {
   if (SERVER) queueMicrotask(holen);
   return `${oben}<div class="paar fknoepfe"><button class="knopf" data-a="blatt" data-w="fcode">${sym('qr', 's')}Mein Code</button><button class="knopf zwei" data-a="blatt" data-w="fdazu">${sym('plus', 's')}Hinzufügen</button></div>
       ${SERVER && ich().auto === undefined ? `<section class="tafel ffrage"><h2>Von selbst aktualisieren?</h2><p class="leise">Dann sehen Freunde deinen neuen Stand ohne neuen Code${ich().foto && ich().fotoan ? ', dazu dein Profilbild' : ''}. Dein Handy verschlüsselt alles, bevor es auf den Server geht.</p><div class="paar"><button class="knopf zwei kl" data-a="fauto-wahl" data-w="">Nein</button><button class="knopf kl" data-a="fauto-wahl" data-w="1">Einschalten</button></div></section>` : ''}
-      ${freunde || `<section class="tafel fleer">${sym('freunde')}<h2>Noch keine Freunde</h2><p class="leise">Zeig deinen Code oder scann den von einem Freund.</p></section>`}
-      <h3 class="fzwischen">Das sehen deine Freunde</h3><ul class="liste fliste"><li><button class="r freund" data-a="fprofil-auf">${meins({ ...ich(), foto: SERVER && ich().auto && ich().fotoan ? ich().foto : '' })}<span class="t">${heisst(s)}<span>${vonBis(s.wochen[4])} diese Woche</span>${punkte(s.wochen[4])}</span><span class="frechts">${flammeKlein(s)}<small class="fwort">Ändern</small></span></button></li></ul>
+      ${freunde || `<section class="tafel fleer">${sym('freunde')}<h2>Noch keine Freunde</h2><p class="leise">Zeig deinen Code oder scann den von einem Freund.${SERVER && ich().auto ? ' Einer von euch reicht.' : ''}</p></section>`}
+      <h3 class="fzwischen">Das sehen deine Freunde</h3><ul class="liste fliste"><li><button class="r freund" data-a="fprofil-auf">${meins({ ...ich(), foto: SERVER && ich().auto && ich().fotoan ? ich().foto : '' })}<span class="t">${heisst(s)}<span>${vonBis(s.wochen[4])} diese Woche</span>${punkte(s.wochen[4])}</span><span class="frechts">${flammeKlein(s)}<small class="fwort">Ändern</small></span></button></li></ul>${gefeiertVon(s)}
       ${l.length ? `<p class="leise klein ffuss">${!SERVER || !l.some(f => f.fach) ? 'Den neuen Stand siehst du, wenn ihr eure Codes wieder austauscht.' : stoerung ? 'Gerade kommt nichts Neues an. Du siehst die letzten Stände.' : 'Neue Stände kommen von selbst.'}</p>` : ''}`;
 }
 
@@ -146,8 +176,8 @@ Object.assign(BL, {
         karteZeigen(s, l);
       },
       t: 'Mein Code',
-      r: `<button class="fqr" data-a="fgross" aria-pressed="false" aria-label="Code größer oder kleiner zeigen"><img class="fkarte" alt="Karte mit deinem Namen und dem QR-Code">${qrBild(l, 'QR-Code mit deinem Stand', FR.FARBEN[s.farbe])}</button><p class="fqrtext"><span class="leise">Dein Freund tippt auf Hinzufügen und hält die Kamera auf den Code. Tipp darauf, dann wird er größer.</span></p>
-        <p class="leise klein fdrin">Im Code: ${['Trainings der letzten fünf Wochen', s.letztes && 'letztes Training', s.beste?.length && 'beste Sätze'].filter(Boolean).join(', ')}.</p>${s.fach ? '<p class="leise klein fdrin">Mit diesem Code bekommt dein Freund auch neue Stände. Gib ihn nur Leuten, denen du das zeigen willst.</p>' : ''}`,
+      r: `<button class="fqr" data-a="fgross" aria-pressed="false" aria-label="Code größer oder kleiner zeigen"><img class="fkarte" alt="Karte mit deinem Namen und dem QR-Code">${qrBild(l, 'QR-Code mit deinem Stand', FR.FARBEN[s.farbe])}</button><p class="fqrtext"><span class="leise">Dein Freund tippt auf Hinzufügen und hält die Kamera auf den Code. ${s.fach ? 'Du musst nicht zurückscannen. ' : ''}Tipp darauf, dann wird er größer.</span></p>
+        <p class="leise klein fdrin">Im Code: ${['Trainings der letzten fünf Wochen', s.letztes && 'letztes Training', s.beste?.length && 'beste Sätze'].filter(Boolean).join(', ')}.</p>${s.fach ? '<p class="leise klein fdrin">Mit diesem Code bekommt dein Freund auch neue Stände und kann sich bei dir eintragen. Gib ihn nur Leuten, denen du das zeigen willst.</p>' : ''}`,
       f: `<button class="knopf" data-a="fschicken">Teilen</button>`,
     };
   },
@@ -183,7 +213,7 @@ Object.assign(BL, {
       geht = lage === 'neu' || lage === 'neuer';
     return {
       t,
-      r: `<div class="fkopf2">${kopf(s)}<p>${heisst(s)}<span class="leise">${alter(s)}</span></p></div><p class="fsatztext">${esc(x)}</p>${geht ? ansicht(s) : ''}`,
+      r: `<div class="fkopf2">${kopf(s)}<p>${heisst(s)}<span class="leise">${alter(s)}</span></p></div><p class="fsatztext">${esc(x)}${geht && beide(s) && ich()?.auto ? ` Nimmst du an, sieht ${esc(s.name)} auch deinen Stand.` : ''}</p>${geht ? ansicht(s) : ''}`,
       f: geht
         ? '<div class="paar"><button class="knopf zwei" data-a="fvor-nein">Ablehnen</button><button class="knopf" data-a="fvor-ok">Annehmen</button></div>'
         : '<button class="knopf" data-a="zu">Schließen</button>',
@@ -191,6 +221,12 @@ Object.assign(BL, {
   },
   fzurueck: ({ id }) => {
     const s = freund(id);
+    if (s && beide(s) && !ich())
+      return {
+        t: `${s.name} ist dabei`,
+        r: `<div class="fdabei">${kopf(s)}<h2>Soll ${esc(s.name)} dich auch sehen?</h2><p class="leise">Sag nur noch, wie du heißt. Dein Stand geht dann von selbst an ${esc(s.name)}, ein Code ist nicht nötig.</p></div>`,
+        f: '<div class="stapel"><button class="knopf" data-a="fzurueck">Profil anlegen</button><button class="knopf zwei" data-a="ffertig">Nicht jetzt</button></div>',
+      };
     return {
       t: s ? `${s.name} ist dabei` : 'Gespeichert',
       r: `<div class="fdabei">${s ? kopf(s) : ''}<h2>Willst du deinen Code zurückzeigen?</h2><p class="leise">Dann sieht ${esc(s?.name || 'dein Freund')} auch deinen Stand. Sonst folgst nur du.</p></div>`,
@@ -202,7 +238,7 @@ Object.assign(BL, {
     return s
       ? {
           t: s.name,
-          r: `<div class="fkopf2 ffoto"><label>${kopf(s)}<span class="fplus">${sym('plus', 's')}</span><input type="file" accept="image/*" data-i="ffoto" aria-label="Foto von ${esc(s.name)} wählen"></label><p><span class="leise">${alter(s)}${SERVER && s.fach ? (stumm.has(s.fach) ? ', gerade ohne Aktualisierung' : ', kommt von selbst') : ''}</span>${S.freunde.fotos[s.id] ? '<button class="fwort" data-a="ffoto-weg">Foto entfernen</button>' : `<span class="leise klein">${s.bild ? 'Eigenes Foto wählen' : 'Foto hinzufügen'}, nur auf deinem Handy</span>`}</p></div>${ansicht(s)}<button class="knopf weg fweg" data-a="ffolgen-weg" data-id="${s.id}">Nicht mehr folgen</button>`,
+          r: `<div class="fkopf2 ffoto">${kopf(s)}<p><span class="leise">${alter(s)}${SERVER && s.fach ? (stumm.has(s.fach) ? ', gerade ohne Aktualisierung' : ', kommt von selbst') : ''}</span></p></div>${s.melde && ich()?.auto ? `<p class="leise klein fmelde">${esc(s.name)} hat deinen Stand noch nicht. Er geht raus, sobald ihr beide Internet und die neueste Version habt.</p>` : ''}${bizeps(s, true)}${ansicht(s)}<button class="knopf weg fweg" data-a="ffolgen-weg" data-id="${s.id}">Nicht mehr folgen</button>`,
         }
       : { t: 'Freund', r: '<p class="leise">Diesem Freund folgst du nicht mehr.</p>' };
   },
@@ -266,6 +302,19 @@ async function schicken() {
 }
 Object.assign(A, {
   freund: ({ id }) => oeffne('freund', { id }),
+  fbizeps: async ({ id }) => {
+    const f = freund(id);
+    if (!f) return;
+    if (!ich()?.auto) return toast('Dafür muss „Automatisch teilen“ an sein. Du findest es bei deinem Profil.');
+    if (!(await bizepsGeben(f))) return;
+    const an = bizAn(freund(id));
+    if (V.blatt.length) blatt();
+    zeichne();
+    const b = $(`${V.blatt.length ? '#blatt' : '#inhalt'} [data-a=fbizeps][data-id="${id}"]`);
+    b?.focus({ preventScroll: true });
+    if (an) b?.classList.add('neu');
+    toast(an ? `Bizeps für ${f.name} 💪` : 'Bizeps zurückgenommen');
+  },
   fschicken: schicken,
   fgross: () => {
     const k = $('.fqr');
@@ -284,8 +333,15 @@ Object.assign(A, {
     }
     const neu = !ich(),
       an = e.auto && !ich()?.auto;
+    const warten = S.freunde.l.filter(f => f.melde);
+    if (!e.auto && warten.length) S.freunde = { ...S.freunde, l: S.freunde.l.map(f => ({ ...f, melde: undefined })) };
     if (!(await profil({ ...e, name }))) return;
     V.fneu = null;
+    if (V.fcodedanach && e.auto && warten.length) {
+      V.fcodedanach = false;
+      zeichne(true);
+      return toast(`${warten.at(-1).name} bekommt jetzt auch deinen Stand.`);
+    }
     if (V.blatt.length) zu();
     else if (V.fcodedanach) {
       V.fcodedanach = false;
@@ -308,15 +364,21 @@ Object.assign(A, {
   'fvor-ok': async () => {
     const { stand: s, lage } = V.blatt.at(-1);
     if (lage === 'neu' && S.freunde.l.length >= FR.HOECHSTENS) return toast(`Mehr als ${FR.HOECHSTENS} Freunde gehen nicht.`);
-    const alt = S.freunde;
-    if (!(await speichern(FR.annehmen(alt, s)))) {
+    const alt = S.freunde,
+      gleich = beide(s) && !!ich()?.auto; // Der eigene Code geht von selbst zurück, siehe abgleich.js
+    if (!(await speichern(FR.annehmen(alt, gleich ? { ...s, melde: true } : s)))) {
       S.freunde = alt;
       return;
     }
     V.tab = 'freunde';
     V.training = false;
     V.blatt.pop();
-    if (lage === 'neu') {
+    if (gleich) melden(true);
+    if (lage === 'neu' && gleich) {
+      blatt(true);
+      zeichne(true);
+      toast(`${s.name} ist dabei und bekommt auch deinen Stand.`);
+    } else if (lage === 'neu') {
       zeichne(true);
       oeffne('fzurueck', { id: s.id });
     } else {
@@ -326,8 +388,10 @@ Object.assign(A, {
     }
   },
   fzurueck: () => {
-    V.blatt.pop();
+    const { id } = V.blatt.pop(),
+      s = freund(id);
     if (ich()) return oeffne('fcode');
+    if (s && beide(s)) speichern({ ...S.freunde, l: S.freunde.l.map(f => (f.id === id ? { ...f, melde: true } : f)) });
     V.fcodedanach = true;
     blatt(true);
     zeichne(true);
@@ -350,14 +414,12 @@ Object.assign(A, {
       ))
     )
       return;
-    const { [id]: foto, ...fotos } = S.freunde.fotos;
-    await speichern({ ...S.freunde, l: S.freunde.l.filter(f => f.id !== id), fotos });
+    await speichern({ ...S.freunde, l: S.freunde.l.filter(f => f.id !== id) });
     zu();
     zeichne();
     toast(`Du folgst ${s.name} nicht mehr`, () => {
       if (freund(id)) return;
-      const n = FR.annehmen(S.freunde, s);
-      speichern(foto ? { ...n, fotos: { ...n.fotos, [id]: foto } } : n);
+      speichern(FR.annehmen(S.freunde, s));
       zeichne();
     });
   },
@@ -408,12 +470,6 @@ Object.assign(A, {
     toast('Getrennt. Dein neuer Code ist fertig.');
   },
 });
-A['ffoto-weg'] = () => {
-  const { [V.blatt.at(-1).id]: weg, ...fotos } = S.freunde.fotos;
-  speichern({ ...S.freunde, fotos });
-  blatt();
-  zeichne();
-};
 Object.assign(I, {
   fname: v => {
     entwurf().name = v;
@@ -427,7 +483,7 @@ Object.assign(I, {
   },
 });
 // Das Foto wird zum kleinen Quadrat aus der Mitte. So braucht es kaum Platz und verliert Ort und Aufnahmezeit. Ist es zu groß, wird es gröber, bis es passt.
-async function quadrat(datei, passt) {
+async function quadrat(datei) {
   const url = URL.createObjectURL(datei);
   try {
     const b = new Image();
@@ -449,7 +505,7 @@ async function quadrat(datei, passt) {
       x.fillRect(0, 0, g, g);
       x.drawImage(b, (b.naturalWidth - k) / 2, (b.naturalHeight - k) / 2, k, k, 0, 0, g, g);
       const f = c.toDataURL('image/jpeg', q);
-      if (passt(f)) return f;
+      if (FR.bildOk(f)) return f;
     }
     throw Error('Foto zu groß');
   } finally {
@@ -478,26 +534,10 @@ Object.assign(W, {
     el.value = '';
     if (!d) return;
     try {
-      e.foto = await quadrat(d, FR.bildOk);
+      e.foto = await quadrat(d);
       if (V.fneu === e && $('#fich')) neuMalen('[data-i=fmein]');
     } catch (x) {
       console.warn(x);
-      toast('Das Bild ließ sich nicht lesen. Nimm ein anderes.');
-    }
-  },
-  ffoto: async el => {
-    const d = el.files[0],
-      { id } = V.blatt.at(-1);
-    el.value = '';
-    if (!d) return;
-    try {
-      const f = await quadrat(d, FR.fotoOk);
-      if (!freund(id)) return;
-      await speichern({ ...S.freunde, fotos: { ...S.freunde.fotos, [id]: f } });
-      if (V.blatt.length) blatt();
-      zeichne();
-    } catch (e) {
-      console.warn(e);
       toast('Das Bild ließ sich nicht lesen. Nimm ein anderes.');
     }
   },

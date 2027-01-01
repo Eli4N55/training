@@ -17,6 +17,53 @@ export async function neuesFach() {
   return { geheim: hex(g), fach: hex(new Uint8Array(await crypto.subtle.digest('SHA-256', g)).subarray(0, 16)), key: hex(zufall(16)) };
 }
 
+/* ---------- Ein Scan reicht ---------- */
+// Wer einen Code scannt, legt seinen eigenen in einen Briefkasten vom anderen. Jeder hat vier davon, falls mehrere kurz nacheinander scannen.
+// Nummer und Geheimnis der Briefkästen folgen aus dem Schlüssel im Code, darum kann jeder Freund dort etwas einwerfen.
+// Lesen kann es nur der Empfänger: Der Brief ist zusätzlich mit seinem öffentlichen Schlüssel verschlossen (ECDH P-256, HKDF, AES-GCM). Sonst könnten Freunde die Codes untereinander mitlesen.
+export const PLAETZE = 4;
+const utf = t => new TextEncoder().encode(t),
+  sha = async (t, key) => new Uint8Array(await crypto.subtle.digest('SHA-256', new Uint8Array([...utf(t), ...ausHex(key)]))),
+  KURVE = { name: 'ECDH', namedCurve: 'P-256' };
+export async function briefkasten(key, i) {
+  const geheim = hex(await sha(`training-brief-${i}`, key));
+  return { geheim, fach: hex((await sha('', geheim)).subarray(0, 16)), key };
+}
+export async function neuerBrief() {
+  const k = await crypto.subtle.generateKey(KURVE, true, ['deriveBits']),
+    roh = async (art, x) => hex(new Uint8Array(await crypto.subtle.exportKey(art, x)));
+  return { pub: await roh('raw', k.publicKey), priv: await roh('pkcs8', k.privateKey) };
+}
+// Jeder Brief hat ein eigenes Schlüsselpaar und damit einen eigenen Schlüssel. Darum darf der Startwert hier fest sein.
+const NULL12 = new Uint8Array(12);
+async function briefSchluessel(privat, pub, einmal, empfaenger, art) {
+  const offen = await crypto.subtle.importKey('raw', pub, KURVE, false, []),
+    z = await crypto.subtle.deriveBits({ name: 'ECDH', public: offen }, privat, 256),
+    info = new Uint8Array([...utf('training-brief'), ...einmal, ...empfaenger]);
+  return crypto.subtle.deriveKey(
+    { name: 'HKDF', hash: 'SHA-256', salt: new Uint8Array(0), info },
+    await crypto.subtle.importKey('raw', z, 'HKDF', false, ['deriveKey']),
+    { name: 'AES-GCM', length: 128 },
+    false,
+    [art]
+  );
+}
+export async function verschliesse(t, pubHex) {
+  const k = await crypto.subtle.generateKey(KURVE, false, ['deriveBits']),
+    einmal = new Uint8Array(await crypto.subtle.exportKey('raw', k.publicKey)),
+    pub = ausHex(pubHex),
+    s = await briefSchluessel(k.privateKey, pub, einmal, pub, 'encrypt');
+  return new Uint8Array([...einmal, ...new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: NULL12 }, s, utf(t)))]);
+}
+export async function oeffneBrief(p, { pub, priv }) {
+  const einmal = p.subarray(0, 65),
+    privat = await crypto.subtle.importKey('pkcs8', ausHex(priv), KURVE, false, ['deriveBits']),
+    s = await briefSchluessel(privat, einmal, einmal, ausHex(pub), 'decrypt');
+  return new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: NULL12 }, s, p.subarray(65)));
+}
+// Ein Bizeps für das so und so vielte Training von jemandem. Wer dessen Code nicht hat, sieht nur acht zufällige Bytes.
+export const marke = async (key, n) => hex((await sha(`training-bizeps-${n}-`, key)).subarray(0, 8));
+
 const schluessel = (key, art) => crypto.subtle.importKey('raw', ausHex(key), 'AES-GCM', false, [art]);
 // Die Fachnummer ist mit abgesichert. So kann der Server kein fremdes Päckchen unterschieben.
 const art = (iv, fach) => ({ name: 'AES-GCM', iv, additionalData: ausHex(`01${fach}`) });

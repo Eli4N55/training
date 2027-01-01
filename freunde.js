@@ -21,7 +21,7 @@ export const EMOJIS = ['', '💪', '🔥', '⚡', '🚀', '🏆', '🦁', '🐺'
   FARBEN = ['#0a84ff', '#12a5ad', '#30a14e', '#ff8a1f', '#e5392f', '#e8438a', '#8f55e8', '#8e8e93'];
 export const BILDMAX = 10500; // Bytes für das Profilbild, damit das Päckchen ins Fach passt
 
-export const leer = () => ({ ich: null, l: [], fotos: {} }),
+export const leer = () => ({ ich: null, l: [] }),
   neueId = () => hex(crypto.getRandomValues(new Uint8Array(8)));
 const hex = b => [...b].map(x => x.toString(16).padStart(2, '0')).join('');
 // Steuerzeichen, Zeichen für die Schreibrichtung und gestapelte Akzente raus, dann kürzen
@@ -41,6 +41,7 @@ const text = (t, n) =>
         .trim();
 export const nameSauber = t => text(t, NAMELANG);
 const hexOk = (t, n) => typeof t === 'string' && t.length === n && /^[0-9a-f]+$/.test(t),
+  pubOk = t => hexOk(t, 130) && t.startsWith('04'),
   ausListe = (i, l) => (Number.isInteger(i) && i > 0 && i < l.length ? i : 0);
 const ganz = (x, max) => (Number.isFinite(x) ? Math.max(0, Math.min(max, Math.round(x))) : 0);
 const tagOk = d => typeof d === 'string' && /^20\d\d-\d\d-\d\d$/.test(d) && L.iso(L.vonIso(d)) === d;
@@ -160,8 +161,7 @@ export function pruefe(x, jetzt = Date.now()) {
       .filter(b => b.name && b.w);
   return s;
 }
-// Fotos wählt man selbst aus, sie stehen nie im Code und bleiben auf dem Gerät
-export const fotoOk = f => typeof f === 'string' && f.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(f);
+const fotoOk = f => typeof f === 'string' && f.length < 60000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+=*$/.test(f);
 // Ein Profilbild: wirklich ein JPEG, klein, und laut Kopfdaten höchstens 400 Punkte breit und hoch. Ein winziges Bild kann sonst riesig aufgehen.
 export function bildOk(f) {
   if (!fotoOk(f) || f.length > (BILDMAX * 4) / 3 + 40) return false;
@@ -204,15 +204,22 @@ export function pruefeAlles(x, jetzt = Date.now()) {
           fotoan: i.fotoan !== false,
           ...(typeof i.auto === 'boolean' ? { auto: i.auto } : {}),
           ...(hexOk(i.geheim, 64) && hexOk(i.fach, 32) && hexOk(i.key, 32) ? { geheim: i.geheim, fach: i.fach, key: i.key } : {}),
+          ...(pubOk(i.brief?.pub) && typeof i.brief.priv === 'string' && /^[0-9a-f]{100,400}$/.test(i.brief.priv)
+            ? { brief: { pub: i.brief.pub, priv: i.brief.priv } }
+            : {}),
         }
       : null;
-  // bild: das Profilbild aus dem Fach, bzeit: wie alt es ist, geholt: wann zuletzt nachgesehen wurde
+  // bild: das Profilbild aus dem Fach, bzeit: wie alt es ist, geholt: wann zuletzt nachgesehen wurde, pub: damit verschließt man Briefe an ihn
+  // melde: er bekommt noch meinen Code, biz: für sein wievieltes Training er meinen Bizeps hat, bizvon: für mein wievieltes ich seinen habe
   for (const f of Array.isArray(x?.l) ? x.l : []) {
     const s = pruefe(f, jetzt);
     if (s) {
       if (bildOk(f.bild)) s.bild = f.bild;
       if (f.bzeit > 0 && f.bzeit <= jetzt + 864e5) s.bzeit = f.bzeit;
       if (f.geholt > 0 && f.geholt <= jetzt) s.geholt = f.geholt;
+      if (pubOk(f.pub)) s.pub = f.pub;
+      if (f.melde === true) s.melde = true;
+      for (const k of ['biz', 'bizvon']) if (ganz(f[k], MAX.gesamt)) s[k] = ganz(f[k], MAX.gesamt);
     }
     if (s && !da.has(s.id) && s.id !== ich?.id && l.length < HOECHSTENS) {
       da.add(s.id);
@@ -222,7 +229,6 @@ export function pruefeAlles(x, jetzt = Date.now()) {
   return {
     ich,
     l,
-    fotos: Object.fromEntries(l.filter(f => fotoOk(x.fotos?.[f.id])).map(f => [f.id, x.fotos[f.id]])),
     ...(Array.isArray(x?.weg) && x.weg.length
       ? {
           weg: x.weg
@@ -239,10 +245,10 @@ export function einspielen(datei, hier) {
   const a = hier.ich,
     b = datei.ich,
     selbst = a?.fach && b?.id === a.id,
-    { auto, geheim, fach, key } = a || {};
+    { auto, geheim, fach, key, brief } = a || {};
   return pruefeAlles({
     ...datei,
-    ich: selbst ? { ...b, auto, geheim, fach, key } : b,
+    ich: selbst ? { ...b, auto, geheim, fach, key, brief } : b,
     weg: [...(hier.weg || []), ...(a?.fach && a.auto && !selbst && b?.fach !== a.fach ? [a] : [])],
     gesendet: undefined,
   });
@@ -254,7 +260,6 @@ export function dazu(datei, hier) {
   return vomHandy({
     ich: hier.ich || datei.ich,
     l: [...l.values()],
-    fotos: { ...datei.fotos, ...hier.fotos },
     weg: hier.weg,
     gesendet: hier.ich ? hier.gesendet : undefined,
   });
@@ -414,7 +419,7 @@ export function einordnen(s, { ich, l }) {
 }
 // Bild und Fach bleiben, auch wenn der neue Code gerade keines nennt. Ein anderes Fach wird gleich nachgesehen.
 export function annehmen(alle, s) {
-  const { bild, bzeit, geholt, fach, key } = alle.l.find(f => f.id === s.id) || {},
+  const { bild, bzeit, geholt, fach, key, pub, melde, biz, bizvon } = alle.l.find(f => f.id === s.id) || {},
     n = { ...s },
     neu = s.fach && s.fach !== fach;
   if (bild) n.bild ??= bild;
@@ -422,23 +427,44 @@ export function annehmen(alle, s) {
     n.fach = fach;
     n.key = key;
   }
+  if (biz) n.biz ??= biz;
+  if (bizvon) n.bizvon ??= bizvon;
   if (!neu) {
+    if (pub) n.pub ??= pub;
+    if (melde) n.melde ??= melde;
     if (bzeit) n.bzeit ??= bzeit;
     if (geholt) n.geholt ??= geholt;
   }
   return { ...alle, l: [...alle.l.filter(f => f.id !== s.id), n] };
 }
 
-/* ---------- Das Päckchen für das Fach: Länge vom Stand (zwei Bytes), Stand, danach das Bild ---------- */
-export function paeckchen(s, foto) {
+/* ---------- Das Päckchen für das Fach: Länge vom Stand (zwei Bytes), Stand, danach das Bild und am Ende der Anhang ---------- */
+// Anhang: je acht Bytes für jeden Bizeps, der öffentliche Schlüssel für Briefe, die Zahl der Bizeps und die Kennung TRA1. Ältere Versionen der App lesen darüber hinweg.
+const ENDE = [0x54, 0x52, 0x41, 0x31],
+  PUBLANG = 65,
+  bytes = t => (t.match(/../g) || []).map(x => parseInt(x, 16));
+function anhang(b) {
+  const n = b.length - 5,
+    a = n - PUBLANG - b[n] * 8;
+  if (a < 0 || ENDE.some((x, i) => b[n + 1 + i] !== x)) return { rest: b, marken: [] };
+  const pub = hex(b.subarray(n - PUBLANG, n));
+  return {
+    rest: b.subarray(0, a),
+    marken: Array.from({ length: b[n] }, (_, i) => hex(b.subarray(a + i * 8, a + i * 8 + 8))),
+    ...(pubOk(pub) ? { pub } : {}),
+  };
+}
+export function paeckchen(s, foto, { pub, marken }) {
   const { fach, key, ...ohne } = s,
     a = bytesAus(ohne),
     b = foto ? Uint8Array.from(atob(foto.split(',')[1]), c => c.charCodeAt(0)) : [],
-    p = new Uint8Array(2 + a.length + b.length);
+    z = [...bytes(marken.join('')), ...bytes(pub), marken.length, ...ENDE],
+    p = new Uint8Array(2 + a.length + b.length + z.length);
   p[0] = a.length >> 8;
   p[1] = a.length & 255;
   p.set(a, 2);
   p.set(b, 2 + a.length);
+  p.set(z, 2 + a.length + b.length);
   return p;
 }
 // Auch ein Freund kann Unsinn schicken. Alles wird geprüft wie ein Code, und die Kennung muss passen.
@@ -446,18 +472,26 @@ export function auspacken(p, f, jetzt = Date.now()) {
   const n = (p[0] << 8) | p[1],
     { stand: s } = n + 2 > p.length ? {} : ausBytes(p.subarray(2, 2 + n), jetzt);
   if (!s || s.id !== f.id) return null;
-  const b = p.subarray(2 + n),
+  const { rest: b, pub, marken } = anhang(p.subarray(2 + n)),
     bild = b.length && b.length <= BILDMAX ? `data:image/jpeg;base64,${btoa(Array.from(b, x => String.fromCharCode(x)).join(''))}` : null;
-  return { stand: s, bild: bildOk(bild) ? bild : null };
+  return { stand: s, bild: bildOk(bild) ? bild : null, pub, marken };
 }
 // Trägt ein, was im Fach lag. Ein älterer Stand ersetzt keinen neueren, den es schon per Code gab. Das Bild kommt nur aus dem Fach.
-export const ausFach = (f, { stand: s, bild }) =>
+export const ausFach = (f, { stand: s, bild, pub, bizvon }) =>
   s.zeit < (f.bzeit || 0)
     ? f
-    : { ...(s.zeit >= f.zeit ? { ...s, geholt: f.geholt } : f), fach: f.fach, key: f.key, bzeit: s.zeit, bild: bild || undefined };
+    : {
+        ...(s.zeit >= f.zeit ? { ...s, geholt: f.geholt, melde: f.melde, biz: f.biz } : f),
+        fach: f.fach,
+        key: f.key,
+        bzeit: s.zeit,
+        bild: bild || undefined,
+        pub: pub || f.pub,
+        bizvon,
+      };
 // Hat sich für Freunde etwas geändert? Die Uhrzeit allein zählt nicht.
-export function inhalt(s, foto) {
-  const t = JSON.stringify({ ...s, zeit: 0 }) + (foto || '');
+export function inhalt(s, foto, { pub, marken }) {
+  const t = JSON.stringify({ ...s, zeit: 0 }) + (foto || '') + pub + marken.join('');
   let a = 0x811c9dc5,
     b = 5381;
   for (let i = 0; i < t.length; i++) {
