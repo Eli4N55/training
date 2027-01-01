@@ -37,7 +37,7 @@ import { freundeSeite, ausLink, linkZeigen } from './seite-freunde.js';
 import { melden } from './abgleich.js';
 import './seite-einstellungen.js';
 
-const VERSION = '3.3.1';
+const VERSION = '3.3.2';
 V.version = VERSION;
 
 /* ==================== Handy quer, Uhr und andere Ereignisse ==================== */
