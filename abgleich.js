@@ -210,16 +210,22 @@ if (SERVER) {
     holen();
   });
 }
+// Alles, was von mir auf dem Server liegen kann: das Fach und die Briefkästen
+const meineFaecher = async p => [
+  { geheim: p.geheim, fach: p.fach },
+  ...(await Promise.all(Array.from({ length: PLAETZE }, (_, i) => briefkasten(p.key, i)))).map(({ geheim, fach }) => ({ geheim, fach })),
+];
 // Speichert das Profil. Mit „Automatisch teilen“ gehört ein Fach dazu, ohne wird es geleert. Fach und Schlüssel bleiben, damit es nach dem Einschalten ohne neuen Code weitergeht.
 export async function profil(p) {
   const vor = ich(),
     n = { ...p };
   if (n.auto && !n.geheim) Object.assign(n, await neuesFach());
   if (vor?.brief && vor.fach === n.fach) n.brief = vor.brief; // Der Entwurf kann älter sein
+  const alte = n.fach ? await meineFaecher(n) : [],
+    mein = x => alte.some(a => a.fach === x.fach);
   let weg = S.freunde.weg || [];
-  const mein = x => x.fach === n.fach;
   if (n.auto) weg = weg.filter(x => !mein(x));
-  else if (vor?.auto && vor.fach) weg = [...weg.filter(x => !mein(x)), { geheim: vor.geheim, fach: vor.fach }];
+  else if (vor?.auto && vor.fach) weg = [...weg.filter(x => !mein(x)), ...(await meineFaecher(vor))];
   const alt = S.freunde;
   if (!(await speichern({ ...alt, ich: n, weg, gesendet: vor?.auto === n.auto ? alt.gesendet : undefined }))) {
     S.freunde = alt;
@@ -232,18 +238,16 @@ export async function profil(p) {
 // „Alle Freunde trennen“: neues Fach mit neuem Schlüssel, das alte wird geleert
 export async function neuesFachNehmen() {
   const p = ich(),
-    neu = { ...p, ...(await neuesFach()), brief: undefined };
-  if (
-    !(await speichern({ ...S.freunde, ich: neu, weg: [...(S.freunde.weg || []), { geheim: p.geheim, fach: p.fach }], gesendet: undefined }))
-  )
-    return null;
+    neu = { ...p, ...(await neuesFach()), brief: undefined },
+    alte = await meineFaecher(p);
+  if (!(await speichern({ ...S.freunde, ich: neu, weg: [...(S.freunde.weg || []), ...alte], gesendet: undefined }))) return null;
   sperre = 0;
   melden(true);
   return neu;
 }
 // Vor „Alle Daten löschen“: Danach ist das Geheimnis weg, und das Fach ließe sich nicht mehr leeren. Ergebnis: Ist auf dem Server alles weg?
 export async function abmelden() {
-  const l = [...(S.freunde.weg || []), ...(ich()?.auto && ich().fach ? [ich()] : [])];
+  const l = [...(S.freunde.weg || []), ...(ich()?.auto && ich().fach ? await meineFaecher(ich()) : [])];
   if (!SERVER || !l.length) return true;
   clearTimeout(bald);
   const vor = S.freunde;

@@ -233,7 +233,7 @@ export function pruefeAlles(x, jetzt = Date.now()) {
       ? {
           weg: x.weg
             .filter(w => hexOk(w?.geheim, 64) && hexOk(w.fach, 32))
-            .slice(0, 20)
+            .slice(0, 50)
             .map(w => ({ geheim: w.geheim, fach: w.fach })),
         }
       : {}),
