@@ -40,6 +40,7 @@ Die App immer über das Symbol auf dem Home-Bildschirm öffnen. Auf dem iPhone s
 | `seite-verlauf.js` | Verlauf: Momentum, Kraft, Gewicht, Essen, Cardio und der Rückblick |
 | `seite-krafttest.js` | Krafttest im laufenden Training. Gerechnet wird in krafttest.js |
 | `seite-satz.js` | Ein Satz im laufenden Training: Anzeige, Gewicht, Wiederholungen und Reserve ändern |
+| `wischleisten.js` | Wischen auf der Seite: Übungen zur Seite, Woche und Monat weiter. Die Bewegung selbst steht in wischen.js |
 | `seite-training.js` | Laufendes Training: Sätze, Supersatz und Wischen |
 | `seite-abschluss.js` | Training beenden, Zusammenfassung, Bild zum Teilen und gespeicherte Trainings ändern |
 | `seite-wechsel.js` | Übung wechseln, verschieben und als Supersatz verbinden |
